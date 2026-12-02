@@ -29,12 +29,12 @@ Anything not listed here is not on the exam. Decks are in `decks/`. Slide number
 **Chapter:** `chapters/02-prompting-game-art.md`, "1. A prompt is a specification, and the engine reads the result". Also `00-the-toolchain.md`, "Instruction files"; `06-shader-foundations.md`, "Specifying a visible effect before any code exists".
 
 ### 3. The Godot editor interface (picture questions)
-**Know:** Scene dock (the nodes; Remote tab shows the running game), FileSystem dock (files under `res://`), Inspector (properties of the selected node), Node dock (its signals and groups). Along the top: 2D, 3D, Script. At the bottom: Output and Debugger. Run Project (F5) starts the main scene; Run Current Scene starts the open one.
+**Know:** Scene dock (the nodes; Remote tab shows the running game), FileSystem dock (files under `res://`), Inspector (properties of the selected node), Signals dock (its signals) and Groups dock (its groups), beside the Inspector; Godot before 4.6 had one Node dock for both. Along the top: 2D, 3D, Script. At the bottom: Output and Debugger. Run Project (F5) starts the main scene; Run Current Scene starts the open one.
 **Go to:**
 - [05 Godot editor and scenes, slide 3, "The docks: Scene, FileSystem, Inspector, Node"](decks/05%20Godot%20editor%20and%20scenes.html#3)
 - [05 Godot editor and scenes, slide 4, "Views, Output, Debugger, Settings, Run"](decks/05%20Godot%20editor%20and%20scenes.html#4)
 
-**Chapter:** `chapters/01-walker-and-godot.md`, "The project: a text file and a virtual file system" (Scene dock Remote tab). The FileSystem and Node docks are not defined in the chapters; the slide tags say so.
+**Chapter:** `chapters/01-walker-and-godot.md`, "The project: a text file and a virtual file system" (Scene dock Remote tab). The FileSystem, Signals and Groups docks are not defined in the chapters; the slide tags say so.
 
 ### 4. The Blender interface (very basic)
 **Know:** 3D viewport (see and edit the scene), Outliner (tree of objects and collections), Properties editor (settings for the selected thing), Timeline (frames and keyframes), Workspaces (saved layouts), Object Mode versus Edit Mode.

@@ -145,7 +145,7 @@ script = ExtResource("7")
 [connection signal="area_entered" from="LeftWall" to="LeftWall" method="_on_wall_area_entered"]
 ```
 
-Read it top to bottom. It is a complete description of part of the game. `ext_resource` lines name files the scene depends on. Each has a `uid://` identity and a `res://` path. `sub_resource` lines define things that live inside the scene, like the ball's 8×8 collision rectangle. `node` lines build the tree, each with a `parent`. `connection` lines are the signals you would otherwise wire up in the editor's Node dock.
+Read it top to bottom. It is a complete description of part of the game. `ext_resource` lines name files the scene depends on. Each has a `uid://` identity and a `res://` path. `sub_resource` lines define things that live inside the scene, like the ball's 8×8 collision rectangle. `node` lines build the tree, each with a `parent`. `connection` lines are the signals you would otherwise wire up in the editor's Signals dock.
 
 Two details matter when an agent edits this file by hand:
 

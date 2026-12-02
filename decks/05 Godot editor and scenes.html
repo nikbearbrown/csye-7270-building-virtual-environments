@@ -239,10 +239,10 @@ body.notes-open #notes{display:block}
       <div class="rule"></div>
       <span class="evidence">Conceptual illustration</span>
       <p class="eyebrow">The editor</p>
-      <h2 class="t-chart">The docks: Scene, FileSystem, Inspector, Node</h2>
+      <h2 class="t-chart">The docks: Scene, FileSystem, Inspector, Signals</h2>
       <div class="diagram build" data-build="tourA" style="flex-basis:700px"></div>
       <p class="source">Source: Chapter 1, “Nodes, scenes, and the scene tree”; Chapter 4, “Use It”; glossary, Scenes, nodes and signals; Godot 4.7.2 editor (not defined in the chapters).</p>
-      <div class="speaker-notes" hidden><p>Scene dock, Remote tab and Inspector are in Chapter 1 and 4; the Inspector is also a glossary row. FileSystem dock and Node dock are named by the editor, not the chapters. Mob count: a Mob every 0.5 s (Chapter 4) for 2 s gives 4.</p></div>
+      <div class="speaker-notes" hidden><p>Scene dock, Remote tab and Inspector are in Chapter 1 and 4; the Inspector is also a glossary row. FileSystem, Signals and Groups docks are named by the editor, not the chapters. Godot 4.6 split the old Node dock into separate Signals and Groups docks. Mob count: a Mob every 0.5 s (Chapter 4) for 2 s gives 4.</p></div>
     </section>
 
     <section class="slide s-diagram" aria-roledescription="slide" data-title="Views, Output, Debugger, Settings, Run">
@@ -607,7 +607,7 @@ body.notes-open #notes{display:block}
     scenedock: { n: "Scene dock, Remote tab", tag: "book", m: "Lists the scene's nodes; the Remote tab lists the running game's" },
     filedock: { n: "FileSystem dock", tag: "editor", m: "Lists every file in the project, under res://" },
     inspector: { n: "Inspector", tag: "gloss", m: "The editor panel for viewing and editing properties" },
-    nodedock: { n: "Node dock", tag: "editor", m: "Shows the selected node's signals and groups" },
+    nodedock: { n: "Signals and Groups docks", tag: "editor", m: "Beside the Inspector: the selected node's signals, and its groups" },
     views: { n: "2D, 3D and Script views", tag: "editor", m: "Tabs along the top: 2D and 3D edit scenes, Script edits code" },
     outdbg: { n: "Output and Debugger", tag: "editor", m: "Bottom panels: Output shows printed text, Debugger shows errors" },
     settings: { n: "Project Settings", tag: "book", m: "Project-wide values: physics rate, layer names, input actions, autoloads" },
@@ -648,7 +648,7 @@ body.notes-open #notes{display:block}
   function clear(g) { g.selectAll("*").remove(); }
 
   var MAPROWS = [
-    ["The editor", "Scene dock and Remote tab, FileSystem dock, Inspector, Node dock, 2D 3D and Script views, Output and Debugger, Project Settings, Run buttons", "Where you look, and what each part is for"],
+    ["The editor", "Scene dock and Remote tab, FileSystem dock, Inspector, Signals and Groups docks, 2D 3D and Script views, Output and Debugger, Project Settings, Run buttons", "Where you look, and what each part is for"],
     ["Scenes and nodes", "project, scene, node, script, scene tree, instance, group, autoload, resource, export preset and template", "How a game is built and kept together"],
     ["Clocks, input and signals", "_process, _physics_process, input action, just-pressed vs held, polling, event-driven, signal", "When code runs and how parts talk"],
     ["Bodies and contact", "Area2D, StaticBody2D, RigidBody2D, CharacterBody2D, collision shape, layer, mask, bitmask, area snapshot", "What can touch what, and what notices it"]
@@ -744,14 +744,13 @@ body.notes-open #notes{display:block}
     }
     /* right dock */
     eb(g, 510, 66, 250, 424, hl === "right");
-    [["Inspector", 516, 134, "insp"], ["Node", 656, 96, "node"]].forEach(function (t) {
+    [["Inspector", 516, 134, "insp"], ["Signals", 656, 96, "node"]].forEach(function (t) {
       var on = S.rtab === t[3];
       box(g, t[1], 72, t[2], 38, { stroke: on ? RED : FAMILIAR, sw: on ? 3 : 1.5, fill: on ? TINT : "#FFFFFF" });
       cap(g, t[1] + t[2] / 2, 99, t[0], { size: 24, anchor: "middle", weight: on ? 700 : 400 });
     });
     if (S.rtab === "node") {
-      box(g, 516, 120, 110, 34, { stroke: RED, sw: 3, fill: "#FFFFFF" }); cap(g, 571, 144, "Signals", { size: 24, anchor: "middle", weight: 700 });
-      box(g, 632, 120, 118, 34, { stroke: FAMILIAR, sw: 1.5, fill: "#FFFFFF" }); cap(g, 691, 144, "Groups", { size: 24, anchor: "middle" });
+      cap(g, 522, 150, "Player", { size: 24, weight: 700 });
       cap(g, 522, 198, "body_entered", { size: 24 }); cap(g, 540, 230, "→ Main", { size: 24, fill: RED, weight: 700 });
       cap(g, 522, 276, "hit", { size: 24 }); cap(g, 540, 308, "→ Main", { size: 24, fill: RED, weight: 700 });
     } else {
@@ -775,8 +774,8 @@ body.notes-open #notes{display:block}
 
   /* ---------- 1. the docks ---------- */
   function renderTourA(el, k, anim) {
-    var svg = svgFor(el, W, H, "The Godot editor: Scene dock, FileSystem dock, Inspector and Node dock", "A drawing of the editor with the Scene dock, FileSystem dock, main screen, Inspector and Node dock, bottom panel and top bar. Each step lights one part.");
-    var ey = base(svg, [{ id: "scenedock", s: 1 }, { id: "filedock", s: 2 }, { id: "inspector", s: 3 }, { id: "nodedock", s: 4 }], k, anim, ["Inspector", "properties of the selected node"], ["Node dock", "signals and groups of that node"]);
+    var svg = svgFor(el, W, H, "The Godot editor: Scene dock, FileSystem dock, Inspector and Signals dock", "A drawing of the editor with the Scene dock, FileSystem dock, main screen, Inspector and Signals dock, bottom panel and top bar. Each step lights one part.");
+    var ey = base(svg, [{ id: "scenedock", s: 1 }, { id: "filedock", s: 2 }, { id: "inspector", s: 3 }, { id: "nodedock", s: 4 }], k, anim, ["Inspector", "properties of the selected node"], ["Signals dock", "signals of that node; Groups dock beside it"]);
     var d = svg.append("g"), nm = 3 + Math.floor(2 / 0.5);
     function draw(t) {
       var s = { hl: [null, "scene", "files", "right", "right"][k], main: "2d", bot: "out", speed: k > 3 ? 192 : 160, rtab: "insp" };
@@ -787,7 +786,7 @@ body.notes-open #notes{display:block}
       clear(d); editor(d, s);
     }
     if (k === 0) draw(1); else run(d, [0, 4000, 2500, 3000, 1800][k], draw, anim);
-    note(svg, ey, ["", "Local: 3 nodes. While the game runs, Remote adds a Mob every 0.5 s: " + nm + " nodes after 2 s.", "Open or drag a scene from here: files under res://.", "Edit a value here: Speed 160.0 to 192.0 is one number.", "The Node tab lists the selected node's signals and who they call."][k]);
+    note(svg, ey, ["", "Local: 3 nodes. While the game runs, Remote adds a Mob every 0.5 s: " + nm + " nodes after 2 s.", "Open or drag a scene from here: files under res://.", "Edit a value here: Speed 160.0 to 192.0 is one number.", "The Signals dock lists the selected node's signals and who they call."][k]);
   }
 
   /* ---------- 2. views, bottom panels, settings, run ---------- */

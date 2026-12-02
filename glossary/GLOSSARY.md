@@ -159,7 +159,7 @@ Total: 25 decks, 763 term entries.
 | Scene dock, Remote tab | Lists the scene's nodes; the Remote tab lists the running game's. | in the book text |
 | FileSystem dock | Lists every file in the project, under res://. | editor or docs |
 | Inspector | The editor panel for viewing and editing properties. | in the glossary |
-| Node dock | Shows the selected node's signals and groups. | editor or docs |
+| Signals and Groups docks | Signals lists the selected node's signals; Groups lists its groups. Both sit beside the Inspector (one Node dock before Godot 4.6). | editor or docs |
 | 2D, 3D and Script views | Tabs along the top: 2D and 3D edit scenes, Script edits code. | editor or docs |
 | Output and Debugger | Bottom panels: Output shows printed text, Debugger shows errors. | editor or docs |
 | Project Settings | Project-wide values: physics rate, layer names, input actions, autoloads. | in the book text |
@@ -1272,6 +1272,7 @@ Total: 25 decks, 763 term entries.
 | Green channel convention | Materials and textures | Whether green points up (OpenGL, Godot) or down (DirectX). |
 | Grid (AStarGrid2D) | Game AI: perception, movement and pathfinding | Cells marked solid or free; the light tool for grid games. |
 | Group | Godot: the editor, scenes, nodes, signals and movement | A named tag on nodes; one call reaches every node in it. |
+| Groups dock | Godot: the editor, scenes, nodes, signals and movement | Lists the selected node's groups, beside the Inspector. |
 | Guiding the focus | Game design C: pacing and guidance | Making clear what the player should concentrate on. |
 | Hang | Walker and the toolchain | A run that never finishes. |
 | HDRP mask map | Materials and textures | Unity HDRP's packed map: red metallic, green AO, blue detail mask, alpha smoothness. |
@@ -1401,7 +1402,7 @@ Total: 25 decks, 763 term entries.
 | Neutral pose | Art principles: concept art and character art | The default pose a model is built in; some designs fail once the character moves. |
 | Niagara | The Unreal Editor interface | Unreal's visual-effects system: a system holds emitters; an emitter is a stack of modules. |
 | Node | Godot: the editor, scenes, nodes, signals and movement | The smallest building block: one object doing one job. |
-| Node dock | Godot: the editor, scenes, nodes, signals and movement | Shows the selected node's signals and groups. |
+| Node dock | Godot: the editor, scenes, nodes, signals and movement | Older Godot (before 4.6): one dock for signals and groups. Godot 4.6 and later split it into the Signals and Groups docks. |
 | Node scale | Blender to Godot: MCP, export and measuring a prop | A scale left on the node instead of baked into the mesh. |
 | Node, GameObject, Actor | Godot, Unity and Unreal: the differences | One object in the scene. A GameObject does nothing until components are added. |
 | Normal | Blender: the interface and modeling terms | The direction a surface faces. |
@@ -1590,6 +1591,7 @@ Total: 25 decks, 763 term entries.
 | Sight range | Game AI: perception, movement and pathfinding | How far an NPC can see. |
 | Signal | Godot: the editor, scenes, nodes, signals and movement | A named event a node emits; other nodes connect to it. |
 | Signal | Godot, Unity and Unreal: the differences | Godot's named event. Other nodes connect to it and run when it fires. |
+| Signals dock | Godot: the editor, scenes, nodes, signals and movement | Lists the selected node's signals, beside the Inspector; connect them here. |
 | Silhouette | 2D art and sound assets in the engine | The outline of an object; it should still read when filled black at game size. |
 | Silhouette | Art principles: concept art and character art | The outline of an object; it should still read when filled black at game size. |
 | Silhouette | Animation: principles and character animation | The solid outline of a pose; a clear action reads from the outline alone. |

@@ -28,7 +28,7 @@
 ## Part 2. Tools and game design
 
 ### 4. The Godot editor interface (picture questions)
-**Know:** Scene dock (the nodes; the Remote tab shows the running game), FileSystem dock (files under `res://`), Inspector (properties of the selected node), Node dock (its signals and groups). Along the top: 2D, 3D, Script. At the bottom: Output and Debugger. Run Project (F5) starts the main scene; Run Current Scene starts the open one.
+**Know:** Scene dock (the nodes; the Remote tab shows the running game), FileSystem dock (files under `res://`), Inspector (properties of the selected node), Signals dock (its signals) and Groups dock (its groups), beside the Inspector; Godot before 4.6 had one Node dock for both. Along the top: 2D, 3D, Script. At the bottom: Output and Debugger. Run Project (F5) starts the main scene; Run Current Scene starts the open one.
 **Go to:** Deck 05 Godot editor and scenes, slide 3, "The docks: Scene, FileSystem, Inspector, Node" · Deck 05 Godot editor and scenes, slide 4, "Views, Output, Debugger, Settings, Run"
 
 ### 5. The Blender interface (very basic)
