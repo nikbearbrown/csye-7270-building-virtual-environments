@@ -6,12 +6,14 @@ extends Node2D
 const LEVEL_WIDTH := 1280
 const VIEW := Vector2(640, 360)
 const RELOAD_DELAY := 1.2   # longer than SFX-FAIL (trimmed to 1.0 s), CHANGE-BRIEF failure case 6
+const BOSS_ROOM := "res://game/boss_room.tscn"   # A9: Enter on the Cleared screen loads it
 
 ## Tests set this so a fail or restart does not reload the scene underneath them.
 var test_mode := false
 var failed_reason := ""
 var cleared := false
 var restart_requested := false
+var continue_requested := false
 
 @onready var camera: Camera2D = $Camera2D
 @onready var player: CharacterBody2D = get_node_or_null("Player")
@@ -81,6 +83,18 @@ func restart_if_cleared() -> void:
 		return
 	get_tree().paused = false
 	get_tree().reload_current_scene()
+
+
+## A9: Enter on the Cleared screen loads the boss room. Like restart_if_cleared: ignored before the clear, and in
+## test_mode it only records the request.
+func continue_if_cleared() -> void:
+	if not cleared:
+		return
+	if test_mode:
+		continue_requested = true
+		return
+	get_tree().paused = false
+	get_tree().change_scene_to_file(BOSS_ROOM)
 
 
 func _on_player_hurt(hp: int) -> void:

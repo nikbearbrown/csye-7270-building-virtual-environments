@@ -83,7 +83,13 @@ func show_paused(on: bool) -> void:
 
 
 func show_cleared() -> void:
-	_show("CLEARED", "R to play again", true)
+	_show("CLEARED", "R to play again
+Enter: the great wolf", true)
+
+
+## A9 boss room: the great wolf is down. R fights it again.
+func show_boss_down() -> void:
+	_show("THE GREAT WOLF FALLS", "R to fight again", true)
 
 
 func hide_message() -> void:
@@ -94,6 +100,10 @@ func hide_message() -> void:
 
 func message_text() -> String:
 	return _message.text if _message.visible else ""
+
+
+func sub_text() -> String:
+	return _sub.text if _sub.visible else ""
 
 
 func _show(main_text: String, sub_text: String, dim: bool) -> void:
