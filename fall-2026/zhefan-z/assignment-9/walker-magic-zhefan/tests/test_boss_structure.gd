@@ -66,7 +66,8 @@ func run() -> void:
 		{"Sequence Stagger branch": ["Hit while telegraphing?", "Stagger"]},
 		{"Sequence Attack branch": ["Player in lunge range and visible?", "Lunge ready?", "Telegraph", "Lunge",
 			"Recover"]},
-		{"Sequence Chase branch": ["Player visible?", "Approach"]},
+		{"Sequence Hit chase branch": ["Was hit?", "Chase"]},
+		{"Sequence Sight chase branch": ["Player visible?", "Pause", "Chase"]},
 		"Patrol"]}
 	var got = shape(tree)
 	check("tree-is-the-briefs-in-priority-order", JSON.stringify(got) == JSON.stringify(want), {"tree": got})

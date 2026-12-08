@@ -12,7 +12,7 @@ extends SceneTree
 ##   control      - an empty scene (the brief's empty-scene baseline: this loop and the engine's idle frame);
 ##   room_0       - the boss room with its great wolf removed (the room, the player, the HUD);
 ##   room_4       - the boss room with 4 great wolves (x 380, 450, 520, 560; seeds 9-12), all seeing the player
-##                  in the open at x 340, so they patrol, approach, telegraph, lunge and recover; debug views off.
+##                  in the open at x 340, so they pause, chase, telegraph, lunge and recover; debug views off.
 ## Fixture (not gameplay): the player's HP is set very high so lunges never end the run.
 ## Per agent: (room_4 - control) / 4, the brief's comparison, which also charges the room to the wolves (an upper
 ## bound), and (room_4 - room_0) / 4, the wolves' own price. Headless: nothing is drawn.

@@ -10,16 +10,18 @@ extends CharacterBody2D
 ##      while LUNGE, hurt an overlapping player once.
 ## The tree never touches the player or the level. If no action commands a state this tick (the tick after RECOVER or
 ## STAGGER ends, before the next decision), the wolf is IDLE for that tick.
+## Revision 2026-12-08: it chases (R6 revised, R8). A hit while patrolling, pausing or chasing sets the blackboard's
+## "was_hit" for PROVOKED_TICKS ticks (cleared when it starts TELEGRAPH).
 ## Visual only: the clips (great_wolf.tscn) own the sprite's texture, position and rotation, the eye glow and the
 ## lunge warning line; this script writes Facing.scale.x and the flash uniform only.
 
 ## Emitted once, when the wolf enters DEAD. SFX-WOLF-DOWN and the boss room listen to it.
 signal defeated
 
-enum State { IDLE, PATROL, APPROACH, TELEGRAPH, LUNGE, RECOVER, STAGGER, DEAD }
+enum State { IDLE, PATROL, CHASE, TELEGRAPH, LUNGE, RECOVER, STAGGER, DEAD }
 
 const CLIPS := {
-	State.IDLE: &"idle", State.PATROL: &"patrol", State.APPROACH: &"approach", State.TELEGRAPH: &"telegraph",
+	State.IDLE: &"idle", State.PATROL: &"patrol", State.CHASE: &"chase", State.TELEGRAPH: &"telegraph",
 	State.LUNGE: &"lunge", State.RECOVER: &"recover", State.STAGGER: &"stagger", State.DEAD: &"dead",
 }
 
@@ -33,10 +35,14 @@ const STAGGER_TICKS := 40
 const LUNGE_DAMAGE := 2
 ## Mine (not in the brief).
 const LUNGE_SPEED := 450.0          # 24 ticks -> 180 px, a little past the lunge range
-const APPROACH_SPEED := 70.0
-const APPROACH_STOP := 90.0         # closer than this, the approach holds still
+## Revision 2026-12-08 (R6 revised, R8): the chase. 165 px/s is 1.5x the player's run (Tuning.RUN_SPEED 110), so she
+## cannot outrun it, and from the far wall (about 380 px outside the lunge range) it reaches range in about 2.3 s:
+## at most 7 casts at the 0.35 s cooldown, fewer than the 10 hits it takes.
+const CHASE_SPEED := 165.0
+const CHASE_STOP := 60.0            # closer than this, the chase holds still (no jitter on top of the player)
+const PROVOKED_TICKS := 180         # R8: a hit makes it chase for this long, unless R1 takes over first
 const PATROL_SPEED := 45.0
-const PAUSE_MIN_TICKS := 8          # the idle pause before each approach, drawn from `rng`
+const PAUSE_MIN_TICKS := 8          # R6: the seeded pause before a chase on sight, drawn from `rng`
 const PAUSE_MAX_TICKS := 24
 const HIT_FLASH_TICKS := 6
 const STAGGER_FLASH_TICKS := 12
@@ -51,7 +57,7 @@ const SIGHT_MASK := (1 << 0) | (1 << 5)
 @export var patrol_right := 560.0
 @export var min_x := 80.0
 @export var max_x := 560.0
-## The boss's only randomness: the idle pause before each approach. Tests set it before the wolf enters the tree.
+## The boss's only randomness: the pause before a chase on sight. Tests set it before the wolf enters the tree.
 @export var rng_seed := 9
 
 var hp := MAX_HP
@@ -69,6 +75,8 @@ var sight_end := Vector2.ZERO
 var sight_clear := false
 
 var _hits := 0                      # fireball hits since the last tree tick
+var _provoking_hit := false         # one of them landed while patrolling, pausing or chasing (R8)
+var _provoked_ticks := 0            # R8: ticks of chase left; the blackboard's "was_hit" is this > 0
 var _cmd_state: State = State.IDLE
 var _cmd_move := 0.0
 var _lunge_landed := false
@@ -106,6 +114,8 @@ func _physics_process(_delta: float) -> void:
 	_hits = 0
 	if _cmd_state != state:
 		_enter(_cmd_state)
+	# R8's flag: cleared when R1 takes over (TELEGRAPH), else counted down once per tick.
+	_provoked_ticks = 0 if state == State.TELEGRAPH else maxi(_provoked_ticks - 1, 0)
 	velocity = Vector2(_cmd_move, 0.0)
 	move_and_slide()
 	global_position.x = clampf(global_position.x, min_x, max_x)
@@ -135,6 +145,8 @@ func take_damage(amount: int) -> void:
 		return
 	hp = maxi(hp - amount, 0)
 	_hits += 1
+	if state in [State.PATROL, State.IDLE, State.CHASE]:
+		_provoking_hit = true
 	_flash_ticks = maxi(_flash_ticks, HIT_FLASH_TICKS)
 
 
@@ -144,6 +156,10 @@ func _sense() -> void:
 	var f := bb.facts
 	f[&"hp"] = hp
 	f[&"hit"] = _hits > 0
+	if _provoking_hit:
+		_provoked_ticks = PROVOKED_TICKS
+		_provoking_hit = false
+	f[&"was_hit"] = _provoked_ticks > 0
 	f[&"state"] = state
 	f[&"x"] = global_position.x
 	f[&"facing"] = facing

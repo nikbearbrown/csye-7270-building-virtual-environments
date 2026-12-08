@@ -16,9 +16,10 @@ extends SceneTree
 
 const GROUND_TOP := 327.0
 const SEED := 9
-## The leaf the view must show for each state ("IDLE": the approach's pause, or the tick after an action finished).
+## The leaf the view must show for each state ("IDLE": the pause before a chase on sight, or the tick after an action
+## finished). Revision 2026-12-08: Approach became Pause then Chase.
 const LEAF_OF := {"TELEGRAPH": ["Telegraph"], "LUNGE": ["Lunge"], "RECOVER": ["Recover"], "STAGGER": ["Stagger"],
-	"PATROL": ["Patrol"], "APPROACH": ["Approach"], "DEAD": ["Die"], "IDLE": ["Approach", "Recover", "Stagger"]}
+	"PATROL": ["Patrol"], "CHASE": ["Chase"], "DEAD": ["Die"], "IDLE": ["Pause", "Recover", "Stagger"]}
 
 
 class Sampler extends Node:
@@ -162,8 +163,8 @@ func run() -> void:
 		["walk_in", 100, "Telegraph", "RUNNING", "Root > Attack branch > Telegraph"],
 		["walk_in", 140, "Lunge", "RUNNING", "Root > Attack branch > Lunge"],
 		["walk_in", 170, "Recover", "RUNNING", "Root > Attack branch > Recover"],
-		["approach", 5, "Approach", "RUNNING", "Root > Chase branch > Approach"],
-		["approach", 28, "Approach", "SUCCESS", "Root > Chase branch > Approach"],
+		["approach", 5, "Pause", "RUNNING", "Root > Sight chase branch > Pause"],
+		["approach", 26, "Chase", "SUCCESS", "Root > Sight chase branch > Chase"],
 		["behind_rock", 50, "Patrol", "RUNNING", "Root > Patrol"],
 	]
 	for e: Array in expect:
