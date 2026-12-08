@@ -113,3 +113,13 @@ The starter and solution are greybox projects under `teach/`: a box for the boss
 Its evidence is the same headless rules test, with R6 and R8 assertions at 30, 60 and 144.
 
 **Not changed now (mine): the run animation.** Giving the wolves a run cycle would change the small wolf, which this assignment keeps fixed, and is not part of the technique. Both wolves keep sliding on one frame in this assignment; a run cycle for both is planned for the final project and listed as a known limitation.
+
+## Revision 2026-12-08 (evening) — the stagger lock
+
+**What was found.** Claude Code's R8 test showed that a player who casts on every cooldown (21 ticks, shorter than the 45-tick telegraph) staggers every telegraph and wins without moving: the great wolf died without ever lunging.
+
+**Change (mine): interrupt once, then dodge.** R3 is revised:
+
+- **R3 (revised)** A fireball hit during TELEGRAPH switches the boss to STAGGER on the hit tick, and that cycle's LUNGE never starts. **The next TELEGRAPH after a stagger cannot be staggered**: its warning line and eye glow turn gold instead of red, a hit still costs 1 HP, and the LUNGE follows after its 45 ticks. After that armoured cycle (LUNGE and RECOVER), the next TELEGRAPH can be staggered again.
+
+So the player interrupts the first telegraph and has to read the gold one and jump away. Evidence: the rules test, at 30, 60 and 144, including a still player casting on every cooldown who must now be lunged.
