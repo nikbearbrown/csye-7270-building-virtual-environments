@@ -10,6 +10,7 @@ const MAP := {
 	"mute_sfx": [KEY_N],
 	"restart": [KEY_R],
 	"next_level": [KEY_ENTER, KEY_KP_ENTER],   # A9: from the Cleared screen to the boss room (not ui_accept: Space is jump)
+	"debug_ai": [KEY_F3],                      # A9: the great wolf's debug view (features/boss/great_wolf_debug.gd)
 }
 
 
