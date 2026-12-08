@@ -1,6 +1,6 @@
-# CLAUDE.md — walker-magic-zhefan, Assignment 7
+# CLAUDE.md — walker-magic-zhefan, Assignment 9
 
-Treat `fall-2026/zhefan-z/assignment-7/` as the repository root; do not read or change anything outside it.
+Treat `fall-2026/zhefan-z/assignment-9/` as the repository root; do not read or change anything outside it.
 Paths below are relative to that folder. `res://` = `walker-magic-zhefan/`. No `AGENTS.md`; `README.md` is the reviewer's entry.
 
 ## Project context
@@ -134,5 +134,5 @@ The only gameplay change is the growl interrupt, re-pinned after play (`ff71bbb`
 or deleted (the 13 earlier suites in the baseline; A7 tests evolve with the brief). The capture overlays are debug-only and live in the capture harnesses under `tests/`.
 
 ## Unconfirmed
-- Test headers still name the A5/A6 folders (`tests/test_fireball_impact.gd:5`). Session transcripts are `.jsonl` files under
-  `C:\Users\lenovo\.claude\projects\E--7270-csye-7270-course-fall-2026-zhefan-z-assignment-7\`; read the last assistant message.
+- Test headers still name the A5/A6 folders (`tests/test_fireball_impact.gd:5`). Sessions run in the desktop app, whose
+  transcript has no result event: after a session, read the last assistant message, `git status` and `git diff` instead.
