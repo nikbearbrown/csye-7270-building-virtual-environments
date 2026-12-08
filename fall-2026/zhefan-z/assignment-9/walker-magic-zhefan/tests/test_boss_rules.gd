@@ -1,0 +1,333 @@
+extends SceneTree
+## Assignment 9, B3: the great wolf's observable rules R1-R7 (CHANGE-BRIEF.md "Implementation specification"), through
+## the real game loop of res://game/boss_room.tscn at a pinned rate (run at 30, 60 and 144).
+## The player moves only by key events (D) and casts only by mouse events (motion to the aim point, left click), all
+## through Input.parse_input_event, on even ticks so the schedule holds at 30 fps (two ticks per frame). Nothing here
+## ticks the tree or calls a condition, action, command(), take_damage() or any other decision or transition function.
+## The only writes are fixtures before the first tick: the player's and the wolf's start x, the wolf's rng_seed, and
+## in two R7 scenarios the wolf's start HP (1), so a single hit can land in a chosen state.
+## A Sampler (process_physics_priority 1000, after the wolf, the player and the fireballs) records each tick: the
+## wolf's state, HP, x and facing, the player's x and HP, and an oracle of its own: the distance between the two and a
+## ray from the wolf's eye to the player's centre against the world and the rock. The wolf senses at tick t + 1 what
+## the oracle records at the end of tick t.
+## A hit tick is a tick whose row shows the wolf's HP lower than the row before; "during X" means the row before
+## the hit tick shows X (a hit is resolved before the wolf's update in that tick).
+## From fall-2026/zhefan-z/assignment-9/:
+##   ./scripts/run-test.sh test_boss_rules.gd 60      # also 30 and 144
+## Prints one line per assertion, "PASS" or "FAIL", the rule, the id and what was observed (JSON); then
+## "WALKER TESTS: N checks / F failures"; exit code 1 on any failure.
+
+const GROUND_TOP := 327.0
+const SEED := 9
+const SIGHT_MASK := (1 << 0) | (1 << 5)
+
+
+class Sampler extends Node:
+	var ticks := 0
+	var rows: Array[Dictionary] = []
+	var player: Player
+	var wolf: GreatWolf
+	var defeats := 0
+
+	func _init() -> void:
+		process_physics_priority = 1000
+
+	func _physics_process(_delta: float) -> void:
+		var eye := wolf.global_position + Vector2(GreatWolf.EYE.x * wolf.facing, GreatWolf.EYE.y)
+		var centre := player.global_position + Vector2(0, -22)
+		var q := PhysicsRayQueryParameters2D.create(eye, centre, SIGHT_MASK, [wolf.get_rid()])
+		var blocked := not wolf.get_world_2d().direct_space_state.intersect_ray(q).is_empty()
+		rows.append({"t": ticks, "s": GreatWolf.State.keys()[wolf.state], "hp": wolf.hp,
+			"x": snappedf(wolf.global_position.x, 0.01), "f": wolf.facing, "px": snappedf(player.global_position.x, 0.01),
+			"php": player.hp, "dist": snappedf(wolf.global_position.distance_to(player.global_position), 0.01),
+			"vis": not blocked and not player.is_failing})
+		ticks += 1
+
+
+var results: Array[Dictionary] = []
+var failures := 0
+var room: Node
+var wolf: GreatWolf
+
+
+func _initialize() -> void:
+	call_deferred("run")
+
+
+func check(rule: String, id: String, passed: bool, observed: Dictionary) -> void:
+	results.append({"rule": rule, "id": id, "status": "PASS" if passed else "FAIL"})
+	if not passed:
+		failures += 1
+	print("%s %s %s %s" % ["PASS" if passed else "FAIL", rule, id, JSON.stringify(observed)])
+
+
+func key(code: Key, pressed: bool) -> void:
+	var ev := InputEventKey.new()
+	ev.keycode = code
+	ev.physical_keycode = code
+	ev.pressed = pressed
+	Input.parse_input_event(ev)
+
+
+var _mouse := Vector2.ZERO
+
+
+## The boss room's camera sits at the room's centre, so screen coordinates equal world coordinates.
+func send(e: Array) -> void:
+	match e[0]:
+		"key":
+			key(e[2], e[3])
+		"aim_wolf":
+			# The wolf's body centre now, plus `lead` px the way it faces (it may move while the fireball flies).
+			_mouse = wolf.global_position + Vector2(wolf.facing * float(e[2]), -28.0)
+			var motion := InputEventMouseMotion.new()
+			motion.position = _mouse
+			motion.global_position = _mouse
+			Input.parse_input_event(motion)
+		"click":
+			var ev := InputEventMouseButton.new()
+			ev.button_index = MOUSE_BUTTON_LEFT
+			ev.pressed = e[2]
+			ev.position = _mouse
+			ev.global_position = _mouse
+			Input.parse_input_event(ev)
+
+
+## A cast: aim at tick t, press at t + 2, release at t + 4.
+func cast_at(t: int, lead := 0.0) -> Array:
+	return [["aim_wolf", t, lead], ["click", t + 2, true], ["click", t + 4, false]]
+
+
+func play(sc: Dictionary) -> Dictionary:
+	room = load("res://game/boss_room.tscn").instantiate()
+	room.test_mode = true
+	wolf = room.get_node("Level/GreatWolf")
+	wolf.rng_seed = sc.get("seed", SEED)
+	wolf.position.x = sc.wolf_x
+	if sc.has("wolf_hp"):
+		wolf.hp = sc.wolf_hp
+	var player: Player = room.get_node("Player")
+	player.position = Vector2(sc.player_x, GROUND_TOP)
+	root.add_child(room)
+	var sampler := Sampler.new()
+	sampler.player = player
+	sampler.wolf = wolf
+	wolf.defeated.connect(func() -> void: sampler.defeats += 1)
+	root.add_child(sampler)
+	var pending: Array = sc.events.duplicate()
+	pending.sort_custom(func(a: Array, b: Array) -> bool: return a[1] < b[1])
+	var late := []
+	while sampler.ticks < sc.length:
+		while not pending.is_empty() and pending[0][1] <= sampler.ticks:
+			var e: Array = pending.pop_front()
+			if e[1] != sampler.ticks:
+				late.append({"event": str(e), "sent_before_tick": sampler.ticks})
+			send(e)
+		await process_frame
+	var rows := sampler.rows.slice(0, sc.length)
+	var out := {"rows": rows, "late": late, "defeats": sampler.defeats, "cleared": room.cleared,
+		"boss_down_text": room.hud.message_text()}
+	key(KEY_D, false)
+	send(["click", 0, false])
+	room.queue_free()
+	sampler.queue_free()
+	await process_frame
+	await process_frame
+	return out
+
+
+## [[state, first tick, length], ...]
+func runs(rows: Array) -> Array:
+	var out := []
+	for r: Dictionary in rows:
+		if out.is_empty() or out.back()[0] != r.s:
+			out.append([r.s, r.t, 0])
+		out.back()[2] += 1
+	return out
+
+
+func runs_text(rows: Array) -> String:
+	return ", ".join(runs(rows).map(func(x: Array) -> String: return "%s@%d x%d" % x))
+
+
+func first(rows: Array, from: int, pred: Callable) -> int:
+	for i in range(from, rows.size()):
+		if pred.call(rows[i]):
+			return i
+	return -1
+
+
+func hit_ticks(rows: Array, start_hp: int) -> Array:
+	var out := []
+	var prev := start_hp
+	for r: Dictionary in rows:
+		if r.hp < prev:
+			out.append(r.t)
+		prev = r.hp
+	return out
+
+
+func run_at(rows: Array, t: int) -> Array:
+	for r: Array in runs(rows):
+		if t >= r[1] and t < r[1] + r[2]:
+			return r
+	return []
+
+
+func scenarios() -> Dictionary:
+	var hits := []
+	for i in 14:
+		hits.append_array(cast_at(4 + 24 * i, 30.0))
+	return {
+		# R1, R2, R5: walk from behind the rock into the open and into range.
+		"walk_in": {"player_x": 200.0, "wolf_x": 500.0, "length": 260, "events": [
+			["key", 10, KEY_D, true], ["key", 96, KEY_D, false]]},
+		# R3, R5: in range from the start; a fireball lands during the first TELEGRAPH.
+		"hit_telegraph": {"player_x": 360.0, "wolf_x": 500.0, "length": 240, "events": cast_at(2)},
+		# R4: the same, the fireball landing during the LUNGE.
+		"hit_lunge": {"player_x": 360.0, "wolf_x": 500.0, "length": 140, "events": cast_at(36)},
+		# R6: visible beyond the lunge range.
+		"approach": {"player_x": 330.0, "wolf_x": 500.0, "length": 120, "events": []},
+		# R6 and R1's line of sight: within 160 px but behind the rock.
+		"behind_rock": {"player_x": 260.0, "wolf_x": 400.0, "length": 240, "events": []},
+		# R7: ten fireballs from behind the rock while the wolf patrols.
+		"ten_hits": {"player_x": 265.0, "wolf_x": 500.0, "length": 360, "events": hits},
+		# R7: the killing hit during TELEGRAPH, then during LUNGE (start HP 1).
+		"kill_in_telegraph": {"player_x": 360.0, "wolf_x": 500.0, "wolf_hp": 1, "length": 60, "events": cast_at(2)},
+		"kill_in_lunge": {"player_x": 360.0, "wolf_x": 500.0, "wolf_hp": 1, "length": 90, "events": cast_at(36)},
+		# The seeded idle pause: the approach again, same seed.
+		"approach_again": {"player_x": 330.0, "wolf_x": 500.0, "length": 120, "events": []},
+	}
+
+
+func run() -> void:
+	Controls.ensure()
+	await process_frame
+	var out := {}
+	var late := {}
+	var scs := scenarios()
+	for name: String in scs:
+		out[name] = await play(scs[name])
+		if not out[name].late.is_empty():
+			late[name] = out[name].late
+		print("# %s: %s" % [name, runs_text(out[name].rows)])
+	check("-", "every-event-on-its-tick", late.is_empty(), {"late": late})
+
+	# --- R1: TELEGRAPH within one decision tick of the player entering range in sight ---
+	var w: Array = out.walk_in.rows
+	var seen := first(w, 0, func(r: Dictionary) -> bool: return r.vis and r.dist <= 160.0)
+	var tel := first(w, 0, func(r: Dictionary) -> bool: return r.s == "TELEGRAPH")
+	check("R1", "walk-in-telegraph-within-one-tick", seen >= 0 and tel >= seen and tel - seen <= 1,
+		{"oracle_in_range_and_visible_tick": seen, "telegraph_tick": tel, "row": w[seen] if seen >= 0 else {}})
+	var h: Array = out.hit_telegraph.rows
+	check("R1", "in-range-at-start-telegraph-on-first-tick", h[0].s == "TELEGRAPH" and h[0].vis,
+		{"row0": h[0]})
+
+	# --- R2: TELEGRAPH 45 ticks, LUNGE on the next tick for 24 ---
+	var tr := run_at(w, tel) if tel >= 0 else []
+	var lr := run_at(w, tel + 45) if tel >= 0 else []
+	check("R2", "telegraph-lasts-45-ticks", not tr.is_empty() and tr[0] == "TELEGRAPH" and tr[2] == 45, {"run": tr})
+	check("R2", "lunge-starts-the-next-tick-and-lasts-24", not lr.is_empty() and lr[0] == "LUNGE" and lr[1] == tel + 45
+		and lr[2] == 24, {"run": lr})
+	var lunge_dx: float = w[tel + 45 + 23].x - w[tel + 44].x if lr.size() == 3 else 0.0
+	var lunge_hurt: bool = w[tel + 45 + 23].php == w[tel + 44].php - 2 if lr.size() == 3 else false
+	check("-", "the-lunge-moves-and-costs-the-player-2-hp", lunge_dx < -150.0 and lunge_hurt,
+		{"dx": lunge_dx, "player_hp_before_after": [w[tel + 44].php, w[mini(tel + 68, w.size() - 1)].php]})
+
+	# --- R5: RECOVER 40 after LUNGE, no TELEGRAPH until it ends ---
+	var rr := run_at(w, tel + 69) if tel >= 0 else []
+	var tel_in_recover := false
+	if rr.size() == 3:
+		for t in range(rr[1], rr[1] + rr[2]):
+			tel_in_recover = tel_in_recover or w[t].s == "TELEGRAPH"
+	check("R5", "recover-lasts-40-ticks-after-lunge", rr.size() == 3 and rr[0] == "RECOVER" and rr[1] == tel + 69
+		and rr[2] == 40 and not tel_in_recover, {"run": rr})
+
+	# --- R3: a hit during TELEGRAPH -> STAGGER on the hit tick; that cycle's LUNGE never starts ---
+	var hh := hit_ticks(h, GreatWolf.MAX_HP)
+	var ht: int = hh[0] if not hh.is_empty() else -1
+	var during: String = h[ht - 1].s if ht > 0 else ""
+	check("R3", "hit-during-telegraph-staggers-on-the-hit-tick", ht > 0 and during == "TELEGRAPH"
+		and h[ht].s == "STAGGER", {"hit_tick": ht, "before": during, "on_hit_tick": h[ht].s if ht >= 0 else ""})
+	var next_tel := first(h, ht + 1, func(r: Dictionary) -> bool: return r.s == "TELEGRAPH")
+	var lunge_between := first(h, 0, func(r: Dictionary) -> bool: return r.s == "LUNGE")
+	check("R3", "that-cycles-lunge-never-starts", ht > 0 and (lunge_between == -1 or lunge_between > next_tel)
+		and next_tel > ht, {"first_lunge": lunge_between, "next_telegraph": next_tel})
+
+	# --- R5: STAGGER 40; the next TELEGRAPH is a fresh one (the lunge branch was reset) ---
+	var sr := run_at(h, ht) if ht > 0 else []
+	check("R5", "stagger-lasts-40-ticks", sr.size() == 3 and sr[0] == "STAGGER" and sr[1] == ht and sr[2] == 40,
+		{"run": sr})
+	var ntr := run_at(h, next_tel) if next_tel > 0 else []
+	var after_next: String = h[next_tel + 45].s if next_tel > 0 and next_tel + 45 < h.size() else ""
+	check("R3", "after-stagger-a-full-45-tick-telegraph-then-lunge", ntr.size() == 3 and ntr[2] == 45
+		and after_next == "LUNGE", {"run": ntr, "tick_after": after_next})
+
+	# --- R4: a hit during LUNGE costs HP and does not cancel it ---
+	var l: Array = out.hit_lunge.rows
+	var lh := hit_ticks(l, GreatWolf.MAX_HP)
+	var lt: int = lh[0] if not lh.is_empty() else -1
+	var lrun := run_at(l, lt - 1) if lt > 0 else []
+	check("R4", "hit-during-lunge-costs-1-hp", lt > 0 and l[lt - 1].s == "LUNGE" and l[lt].hp == GreatWolf.MAX_HP - 1,
+		{"hit_tick": lt, "before": l[lt - 1].s if lt > 0 else "", "hp": l[lt].hp if lt >= 0 else -1})
+	var after_lunge: String = l[lrun[1] + 24].s if lrun.size() == 3 and lrun[1] + 24 < l.size() else ""
+	check("R4", "the-lunge-runs-its-24-ticks-then-recover", lrun.size() == 3 and lrun[0] == "LUNGE" and lrun[2] == 24
+		and after_lunge == "RECOVER", {"run": lrun, "tick_after": after_lunge})
+
+	# --- R6: visible beyond range -> approach; not visible -> patrol ---
+	var a: Array = out.approach.rows
+	var far_rows := a.filter(func(r: Dictionary) -> bool: return r.vis and r.dist > 160.0)
+	var far_states := {}
+	for r: Dictionary in far_rows:
+		far_states[r.s] = true
+	var approach_rows := a.filter(func(r: Dictionary) -> bool: return r.s == "APPROACH")
+	var closing: bool = approach_rows.size() > 1 and approach_rows.back().x < approach_rows[0].x
+	check("R6", "visible-beyond-range-approaches", not far_rows.is_empty() and not far_states.has("PATROL")
+		and far_states.keys().all(func(s: String) -> bool: return s in ["IDLE", "APPROACH"]) and closing,
+		{"states_while_far": far_states.keys(), "approach_ticks": approach_rows.size(),
+			"x_first_last_approach": [approach_rows[0].x if closing else 0.0, approach_rows.back().x if closing else 0.0]})
+	var b: Array = out.behind_rock.rows
+	var b_states := {}
+	var b_vis := false
+	var b_min_dist := INF
+	for r: Dictionary in b:
+		b_states[r.s] = true
+		b_vis = b_vis or r.vis
+		b_min_dist = minf(b_min_dist, r.dist)
+	check("R6", "behind-the-rock-patrols", not b_vis and b_states.keys() == ["PATROL"],
+		{"states": b_states.keys(), "ever_visible": b_vis})
+	check("R1", "within-160-behind-the-rock-no-telegraph", b_min_dist <= 160.0 and not b_states.has("TELEGRAPH"),
+		{"closest_px": b_min_dist})
+
+	# --- R7: each fireball 1 HP; at 0 HP DEAD on the hit tick whatever the state ---
+	var k: Array = out.ten_hits.rows
+	var kh := hit_ticks(k, GreatWolf.MAX_HP)
+	var kt: int = kh[9] if kh.size() >= 10 else -1
+	var dead_to_end := kt >= 0 and k.slice(kt).all(func(r: Dictionary) -> bool: return r.s == "DEAD" and r.hp == 0)
+	check("R7", "ten-hits-one-hp-each-then-dead-on-the-tenth", kh.size() == 10 and kt > 0 and k[kt - 1].s != "DEAD"
+		and dead_to_end and k[kt - 1].hp == 1, {"hit_ticks": kh, "state_before_tenth": k[kt - 1].s if kt > 0 else ""})
+	check("R7", "dead-once-and-the-room-shows-it", out.ten_hits.defeats == 1 and out.ten_hits.cleared
+		and out.ten_hits.boss_down_text == "THE GREAT WOLF FALLS", {"defeats": out.ten_hits.defeats,
+			"text": out.ten_hits.boss_down_text})
+	for sc_name: String in ["kill_in_telegraph", "kill_in_lunge"]:
+		var rows: Array = out[sc_name].rows
+		var xs := hit_ticks(rows, 1)
+		var xt: int = xs[0] if not xs.is_empty() else -1
+		var want := "TELEGRAPH" if sc_name == "kill_in_telegraph" else "LUNGE"
+		check("R7", sc_name.replace("_", "-") + "-dead-on-the-hit-tick", xt > 0 and rows[xt - 1].s == want
+			and rows[xt].s == "DEAD" and rows.slice(xt).all(func(r: Dictionary) -> bool: return r.s == "DEAD"),
+			{"hit_tick": xt, "before": rows[xt - 1].s if xt > 0 else "", "on": rows[xt].s if xt >= 0 else ""})
+
+	# --- The seeded idle pause ---
+	var pause := 0
+	for r: Dictionary in a:
+		if r.s == "APPROACH":
+			break
+		if r.s == "IDLE":
+			pause += 1
+	var same: bool = JSON.stringify(out.approach.rows) == JSON.stringify(out.approach_again.rows)
+	check("-", "seeded-pause-same-run-twice", same and pause >= GreatWolf.PAUSE_MIN_TICKS
+		and pause <= GreatWolf.PAUSE_MAX_TICKS, {"idle_pause_ticks": pause, "identical": same})
+
+	print("WALKER TESTS: %d checks / %d failures" % [results.size(), failures])
+	quit(1 if failures else 0)
