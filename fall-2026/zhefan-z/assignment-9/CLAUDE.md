@@ -6,7 +6,7 @@ Paths below are relative to that folder. `res://` = `walker-magic-zhefan/`. No `
 ## Project context
 
 **Engine.** Godot 4.7.2-stable (official build `ed1daf0bf`): `logs/baseline-before/test_wolf_60fps.log:1`, binary path in
-`scripts/run-test.sh:5`. Feature `"4.7"` (`walker-magic-zhefan/project.godot:15`); no physics rate set, so 60 ticks/s.
+`scripts/run-test.sh:6`. Feature `"4.7"` (`walker-magic-zhefan/project.godot:15`); no physics rate set, so 60 ticks/s.
 **Renderer.** Not set in `project.godot` `[rendering]`, so the default, Forward+ (`CHANGE-BRIEF.md:5`). 2D, 640×360
 viewport, window 1280×720, stretch `viewport`, integer scale (`project.godot:23–29`).
 
@@ -31,22 +31,39 @@ callback with `process_physics_priority = -1`, before their owner's script (`pla
 **Scenes.** `res://game/main.tscn` is the main scene (`project.godot:14`): `Level/Wolf`, `Player`, the following camera
 (`game/main.gd`), the cave lights and embers; pause and restart in `game/session_input.gd`.
 
-**Tests.** Every test runs through `scripts/run-test.sh <test-file.gd> <fps|realtime> [timeout-seconds]` from this
-folder in Git Bash. A number runs headless with `--fixed-fps`; `realtime` passes none; timeout 120 s by default. It fails
-on a non-zero exit or any `SHADER ERROR`, `SCRIPT ERROR`, `Failed loading resource`, `Failed to load resource` or
-`Parse Error` line (`scripts/run-test.sh`).
+**Checks.** Every check runs through `scripts/run-test.sh <test-file.gd> <fps|realtime> [timeout-seconds]` from this
+folder in Git Bash, for all three projects. The project is `GODOT_PROJECT` (default `walker-magic-zhefan`,
+`scripts/run-test.sh:7`) and the test is `res://tests/<file>` inside it (`:15`). A number runs headless with
+`--fixed-fps`; `realtime` passes none; timeout 120 s by default. The log is
+`logs/<project basename>_<test>_<rate>.log` (`:14`): `walker-magic-zhefan_…`, `solution_…`, `starter_…`. It fails on a
+non-zero exit or any `SHADER ERROR`, `SCRIPT ERROR`, `Failed loading resource`, `Failed to load resource` or
+`Parse Error` line (`:17`). A fresh copy has no `.godot` cache: import it once first
+(`<godot> --headless --path <project> --import`), or every texture fails to load.
+
+The game (`walker-magic-zhefan/tests/`):
 
 ```bash
 ./scripts/run-test.sh test_pin_behaviour.gd 60   # also 30 and 144; PIN_MODE=record re-records
-./scripts/run-test.sh test_anim_edges.gd 60      # also 30, 144; same for test_afterimage.gd
+./scripts/run-test.sh test_anim_edges.gd 60 300  # also 30, 144; test_afterimage, test_state_transitions the same (120 s)
 ./scripts/run-test.sh test_clip_run.gd 60        # same for test_clip_lunge, test_clip_flicker, test_anim_structure
 ./scripts/run-test.sh test_wolf.gd 60            # and the other 60-only baseline suites below
 ./scripts/run-test.sh test_hurt_tint.gd 30       # also 60 and 144; same for test_fireball_impact, test_fireball_trail
 ```
 
+The solution and the starter (`teach/solution/tests/`, `teach/starter/tests/`; identical check files, one per exercise:
+`ex1_sequence.gd`, `ex2_selector.gd`, `ex3_condition.gd`, `CHANGE-BRIEF.md:34–36, 73–77`; not written yet):
+
+```bash
+GODOT_PROJECT=teach/solution ./scripts/run-test.sh ex1_sequence.gd 60   # must pass; same for ex2_selector, ex3_condition
+GODOT_PROJECT=teach/starter ./scripts/run-test.sh ex1_sequence.gd 60    # must fail on an assertion, never a SCRIPT ERROR
+```
+
 Baseline (`logs/baseline-before/`, `2276069`), 13 suites, 0 failures: a3_assets 22, audio 13, cast 11, flow 14, player 11,
 sound_triggers 11, wolf 13, materials 32, fireball configs 54 and 32 at 60; hurt_tint 17, fireball_impact 14,
 fireball_trail 20 at 30, 60, 144. Shared clip checks: `tests/anim_checks.gd`.
+A9 baseline (`2d2c742` plus the A9 wrapper, `logs/walker-magic-zhefan_test_*.log`), 21 suites, 35 runs, 0 failures, 0
+wrapper error lines: the 13 above at the same counts, plus pin_behaviour 16, anim_edges 25, afterimage 6,
+state_transitions 17 at 30, 60, 144; clip_run 17, clip_lunge 18, clip_flicker 12, anim_structure 11 at 60.
 
 ## Headless facts
 
@@ -65,6 +82,8 @@ Confirmed on this machine (Godot 4.7.2) unless marked.
 
 ## Ownership
 
+- The tutorial's prose (`teach/TUTORIAL.md`) and the learning objectives (`CHANGE-BRIEF.md:30–37`) are the human's;
+  agents do not edit them.
 - Files in `walker-magic-zhefan/shaders/` are hand-written by the human and never edited by an agent: an agent may
   read them and suggest changes, but never creates, edits, moves, deletes or commits them.
 - Clips live as resources in the scene that owns them (`features/player/player.tscn`, `features/wolf/wolf.tscn`,
