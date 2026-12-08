@@ -131,6 +131,11 @@ func run() -> void:
 		finish()
 		return
 	var p: Player = room.get_node("Player")
+	# B2 put the great wolf in the room; this test is about the room, so the wolf is held still (as test_flow holds
+	# the small wolf). Its behaviour is tests/test_boss_rules.gd's.
+	var boss := room.get_node_or_null("Level/GreatWolf")
+	if boss:
+		boss.set_physics_process(false)
 	await ticks(20)
 	check("player-spawns-at-the-left-on-the-floor", p.is_on_floor() and absf(p.global_position.x - 60.0) < 1.0
 		and absf(p.global_position.y - GROUND_TOP) < 1.0, {"pos": p.global_position, "on_floor": p.is_on_floor()})
