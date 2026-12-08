@@ -100,3 +100,16 @@ The starter and solution are greybox projects under `teach/`: a box for the boss
 2. **Which clock?** The physics tick: one tree tick per 60 Hz physics frame, so a 4-agent cost is about four tree ticks per frame, measured against the 0.05 ms budget.
 3. **Deterministic enough to test?** A fixed frame rate, fixed spawn positions, input driven by script, and one seeded `RandomNumberGenerator` (the only randomness: a short idle pause before each approach).
 4. **Headless versus learner?** Objectives 1–3 are verified by the checks; objective 4 (explaining why an interrupt resets a branch) only a real learner can show.
+
+## Revision 2026-12-08 — after my first playtest
+
+**What I saw.** In the boss room I could stand far away and hit the great wolf with fireball after fireball: it only reacts inside 160 px, and a fireball flies much farther, so the fight had no threat. I also saw that both the small wolves and the great wolf slide across the floor on one run frame.
+
+**Change (mine): the great wolf chases.** R1–R5 and R7 stay as they are. R6 is replaced, and R8 is new:
+
+- **R6 (revised)** When the player is visible but beyond 160 px, the boss waits a short seeded pause (the only randomness) and then **chases** at a fast run until the player is within 160 px, where R1 takes over. When the player is not visible and the boss has not been hit, it patrols.
+- **R8 (new)** A fireball hit while the boss is patrolling, pausing or chasing makes it chase **at once**, toward the player, even without line of sight, until the player is within 160 px and visible (R1) or 180 ticks pass without that (then it patrols again).
+
+Its evidence is the same headless rules test, with R6 and R8 assertions at 30, 60 and 144.
+
+**Not changed now (mine): the run animation.** Giving the wolves a run cycle would change the small wolf, which this assignment keeps fixed, and is not part of the technique. Both wolves keep sliding on one frame in this assignment; a run cycle for both is planned for the final project and listed as a known limitation.
