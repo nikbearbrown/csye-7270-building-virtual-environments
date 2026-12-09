@@ -4,7 +4,7 @@
 **What you will build:** the decision-making of a boss: a box that patrols, winds up an attack when you come close, lunges, and can be knocked out of its wind-up.
 **Time:** about an hour for the three exercises.
 
-> **Authorship.** The explanations in this tutorial are mine, written in Chinese and translated into English by claude.ai. The commands, file names, the diagram and the "what the check prints" lines were added by claude.ai from the project and its logs, and checked by Claude Code against the starter.
+> **Authorship.** The explanations in this tutorial are mine, written in Chinese and translated into English by claude.ai; one sentence in section 3 was rewritten by me after the tryout (see `TRYOUT-2026-12-09.md`). The commands, file names, the diagram and the "what the check prints" lines were added by claude.ai from the project and its logs, and checked by Claude Code against the starter.
 
 ---
 
@@ -42,10 +42,27 @@ The root is a **Selector**, so the children are tried left to right, highest pri
 1. Open Godot 4.7 and import `teach/starter/project.godot`. Let it import once.
 2. Press F5. The boss (the box) stands still: that is expected, because three pieces of its brain are stubs. You will write them.
 3. All commands below are run from the `assignment-9` folder in Git Bash.
-4. `scripts/run-test.sh` has the path to Godot on my machine on its `GODOT=` line. Change it to where your Godot 4.7 console executable is.
+4. `scripts/run-test.sh` has the path to Godot on my machine on its `GODOT=` line (line 6). If the checks already run on your computer, leave it. Otherwise change only the path between the quotes to where your Godot 4.7 **console** executable is, written the Git Bash way (`/c/...` for `C:\...`, forward slashes):
+
+   ```bash
+   # before (my machine)
+   GODOT="/e/7270/godot/Godot_v4.7.2/Godot_v4.7.2-stable_win64_console.exe"
+   # after (an example: Godot unzipped into C:\Tools\Godot)
+   GODOT="/c/Tools/Godot/Godot_v4.7.2-stable_win64_console.exe"
+   ```
 5. Running a check rewrites its log in `logs/`. When your output differs from the committed log, `git status` shows that log as modified. That is expected.
 
 Each exercise has a check. On the starter it fails and tells you what is wrong; when your code is right, it passes.
+
+### How to read a check's output
+
+Each assertion prints one line: `PASS` or `FAIL`, its name, then, on a FAIL, a sentence telling you what went wrong. The `{...}` at the end of the line is what the check **observed**, for when you want the details; you can ignore it at first. For example:
+
+```
+FAIL ex1 telegraph-when-in-range: the boss never entered TELEGRAPH ... {"first_in_range_tick":45,"first_telegraph_tick":-1}
+```
+
+means: the player came into range at tick 45, and the boss's first wind-up was at tick `-1`, which means **never**. The last line, `EXERCISE 1: 4 checks / 3 failures`, is the score.
 
 ---
 
@@ -59,9 +76,7 @@ Each exercise has a check. On the starter it fails and tells you what is wrong; 
 
 `RUNNING` means the current action has not finished and needs several frames to move forward. For example, the wind-up takes 45 frames: on frame 1 it is not full yet, so it returns `RUNNING`.
 
-Why must the Sequence remember which child is `RUNNING`? Because when the next frame's tick comes in, if it does not know where it stopped last time, it starts again from the beginning. The great wolf would then restart its wind-up from frame 1 every frame, never reach 45 frames, and never lunge.
-
-> *Note added by claude.ai after Claude Code's check (2026-12-09):* in this project each action keeps its own timer, so what you actually see is slightly different: the wind-up does reach 45 ticks, but the lunge lasts only 1 tick before the wind-up starts again (`TELEGRAPH@45 x45, LUNGE@90 x1, TELEGRAPH@91 x45`). The attack never completes, and the ex1 check catches it.
+Why must the Sequence remember which child is `RUNNING`? Because otherwise, on the next frame, it starts again from the first child. In this project each action keeps its own timer, so what you actually see is this: the wind-up fills its 45 frames, the lunge lasts only 1 frame, and then the boss is back in its wind-up, so the attack never completes.
 
 **Run the check:**
 
