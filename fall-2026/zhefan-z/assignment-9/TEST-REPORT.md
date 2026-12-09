@@ -1,27 +1,247 @@
-# TEST-REPORT — Assignment 7
+# TEST-REPORT — Assignment 9: a behaviour tree for the great wolf
 
-- **Source revision:** the submitted commit named in the Canvas note. The film shows `ad7935f`; after it only documents, film records, re-run logs and one test (`tests/test_state_transitions.gd`) were added; no game script or scene changed. Verified in a fresh clone of the submitted commit before submission (result in the Canvas note).
-- **Godot** 4.7.2-stable (`ed1daf0bf`), **renderer** Forward+ (Vulkan), Windows, Git Bash, RTX 5060 Laptop GPU.
-- Every test ran through `scripts/run-test.sh` (fixed-fps headless unless stated), which fails on `SHADER ERROR`, `SCRIPT ERROR`, `Failed loading resource`, `Failed to load resource` and `Parse Error`. After every session `git diff --stat walker-magic-zhefan/shaders/` printed nothing.
-- Human checks are mine *(translated from my Chinese)*. Preview strips are fixture captures; in-game strips are windowed Movie Maker runs of scripted input (real engine output) with `--debug-collisions`, aligned with the tick log (at 60 fps frame n shows tick n − 1; in the 30 fps seam strip frame m shows tick 2m − 1).
+Written by Claude Code (agent) from the committed logs and records only. Every number below is copied from the log or
+record cited next to it. The Assignment 7 report this file replaces is still in git history at `0f67e4f6`.
 
-| Check | Evidence |
-|---|---|
-| **Baseline** | 13 earlier suites before the change (`2276069`, `logs/baseline-before/`): player 11, cast 11, wolf 13, flow 14, audio 13, sound_triggers 11, a3_assets 22, materials 32, fireball_impact_config 54, fireball_trail_config 32 at 60; hurt_tint 17, fireball_impact 14, fireball_trail 20 at 30, 60, 144; all 0 failures. After the change: the same counts and 0 failures in the full runs after wiring, after each visual upgrade and at `78b374d` |
-| **Pins** | `tests/test_pin_behaviour.gd`, 8 scenarios, every physics tick (player state, position, velocity; wolf state, position, HP, hitbox `monitoring`), real input via `Input.parse_input_event`. Before the change: 16 / 0 at 30, 60, 144 (`a9b4bc1`). Clips wired: unchanged. The growl-cancel change (`72f37b8`): only `hit_growl` and `kill` differ, both from tick 24 (GROWL → RECOVER). My brief predicted only `hit_growl`; `kill` also hits during GROWL, so its second fireball now misses — a finding, recorded, with the brief kept. Re-pinned after I played it, in its own commit (`ff71bbb`): only those two files changed. After the later changes: 16 / 0 at 30, 60, 144 at `a1b6f44`, `7a9a65e`, `272fb39` and `78b374d`; at `b1422ca` (step values) the pin at 60 with a byte-identical log. The pin measured the phases at 31 / 22 / 36 ticks, not the 30 / 21 / 36 first assumed (`wolf.gd:71` subtracts 1/60 and switches only at exactly 0) |
-| **Read-back** | `test_clip_run.gd` 17 / 0, `test_clip_lunge.gd` 18 / 0, `test_clip_flicker.gd` 12 / 0 (60 fps, `b1422ca`). Each runs the published `track_problems()` verbatim (every track resolves to a real node and property); key times against the brief within half a frame period; `is_equal_approx(step, 1/fps)` (run 0.1, lunge 1/60, flicker 0.01); `loop_mode` as the brief says (`LOOP_LINEAR` run and flicker, `LOOP_NONE` lunge); `value_track_get_update_mode` discrete on every value frame track; every frame key < `hframes × vframes` (4); the run's seam; key value types match the property (caught integer keys on float properties twice) |
-| **Mutations** | Each from a sparse `git worktree` of HEAD, removed after (`50aac04`, `logs/mutation-a7-M*_60fps.log`). **M1** lunge track subname renamed in the clip only: exit 1, `track_problems()` reports "FrontPivot has no property rotaton". **M2** run `loop_mode = LOOP_NONE`: exit 1. **M3** run frame key = `hframes × vframes` (4): exit 1. **M4** `.godot` deleted, `--import`, every read-back: passes with 0 error lines — the clips are scene text, not imported, so they do not depend on the cache (it proves no more than that). Additional, earlier: a Godot 3 `loop = true` loads as `loop_mode = 1` on 4.7.2 (harmless, so my predicted failure F1 does not occur); a continuous frame track; a track to a missing node; the growl cancel removed — each caught except the harmless one |
-| **Fresh cache** | A clean local clone of HEAD: `--import` once, both clip read-backs pass (17 / 0, 18 / 0) |
-| **State machine** | `test_anim_structure.gd` 11 / 0: every player and wolf state the code requests maps to an existing clip, read through `current_animation`; `autoplay` empty; both clip players on the physics callback; a source scan: no script writes a property a clip keys; one AnimationPlayer per sprite. `test_state_transitions.gd` asserts, from runs driven by real input through the real game loop, that every transition in the brief's state-machine table occurs (no transition function called directly). The pin and edges drive it through real input too |
-| **Edges** | `test_anim_edges.gd` 25 / 0 at 30, 60, 144 (`b33642a`), identical results at every rate. A fireball hit one tick before, on, and one tick after each boundary (GROWL start, GROWL → LUNGE, LUNGE → RECOVER, RECOVER → PATROL): cancel in GROWL, no cancel in LUNGE, HP only in RECOVER and PATROL; a hit "on" a boundary is handled before the wolf's update that tick, so it follows the phase before. Also: a killing hit in each phase; Esc mid-lunge freezes position, state and clip on the same tick and resumes aligned; RUN → jump → land → RUN restarts at frame 0; clip frame = phase tick on all 119 lunge-clip ticks. It found a cancel drawing frame 54 instead of 53 (fixed by seeking 52); the lunge capture's tick log showed a growl after a one-tick PATROL starting at frame 1 (fixed with `process_physics_priority = -1`; the extended check fails without it) |
-| **Frame strips (fixture)** | Run: `captures/run/game-r0/`, `game-r1/` (r1 reverted), r2 tick log, `game-r2-seam/`. Lunge: `captures/lunge/game-r0/` (left and right), logged rig values equal the phase table at growl + 0, 25, 31, 37, 53, 65; my reading of each boundary frame is in `TUNING.md` (2026-11-14). Visual upgrades: `captures/look/`. Each read in `TUNING.md` |
-| **The cycle seam (HUMAN CHECK)** | The mage running over five-plus wraps at normal speed (`tests/capture_run_seam.gd -- watch`): smooth, no hitch, no repeated frame, no jump. Machine reading of the same run (`captures/run/game-r2-seam/`, 30 fps): six wraps, no repeated cell; 6/6/6/7 ticks per cell on entry, 5/6/6/7 after |
-| **The action in play (HUMAN CHECK)** | The lunge triggered in normal play many times, a hit landed in each of GROWL, LUNGE and RECOVER: the three phases read as distinct. From sight distance only an early growl hit arrives in time (first 12 of 31 ticks, `tests/probe_growl_cancel.gd`); I kept that timing |
-| **Registration (HUMAN CHECK)** | Watching the five-wrap run, the mage doesn't drift up, down or sideways. Machine: offset (−31, −67) and position fixed on every RUN tick; feet on row 66 in cells 0–2 and 64 in cell 3 (the airborne frame, by design); torso centroid within 0.84 px across the cells |
-| **Against the background (HUMAN CHECK)** | Both clips over the darkest art (the pit) and the lightest (the lit ground): both readable. Robe-to-cave contrast measured 3.07, above 2.74 before A7 |
-| **Two clocks** | `tests/probe_two_clocks.gd` at 30, 60, 144: the lunge clip's time equals phase time on all 89 ticks (largest difference 1.4e-15 s; it never moves between ticks). Gameplay's overlap check in `wolf.gd`'s LUNGE branch first runs on the tick after LUNGE starts and last on the tick it switches to RECOVER, so it reads clip frames 32–53 against the active section 31–52: **largest disagreement 1/60 s ≈ 0.0167 s** (the probe sees `monitoring` on for 31–53 because switching it off is deferred; the film capture's frame log, sampled after the deferred call runs, shows it on for 31–52). The wolf's removal after death runs on the frame clock (tick 79 at 60 fps, 80 at 30 and 144); gameplay never reads it |
-| **Claude against me** | Claude estimated a 2.6–3.3 px step at the waist seam; I saw none, and neither did it at 4× in the game strip. Claude measured run r1's hat rows exactly as predicted; I rejected r1 in play. Claude read the visual upgrades as matching its values; I first found them not noticeable |
+- **Source revision:** the game and the tests were last changed in `e07a93c3`; `teach/starter` and `teach/solution`
+  were last changed in `acc2af21`. Every later commit changes documents and records only.
+- **Engine:** Godot 4.7.2-stable, official build `ed1daf0bf`. Every log's first line reads
+  `Godot Engine v4.7.2.stable.official.ed1daf0bf`.
+- **Renderer:** Forward+, the default, because `walker-magic-zhefan/project.godot` sets none under `[rendering]`.
+  The checks run headless, so they draw nothing; the cost logs record `"renderer":""`.
+- **Machine:** Windows, recorded in the cost logs as `"os":"Windows 10.0.26300"` and
+  `"cpu":"AMD Ryzen 9 8945HX with Radeon Graphics"`, `"logical_cores":32`. Commands run in Git Bash.
+- **Wrapper:** every check runs through `scripts/run-test.sh`, headless with `--fixed-fps` unless noted. A run fails
+  on a non-zero exit or on any `SHADER ERROR`, `SCRIPT ERROR`, `Failed loading resource`, `Failed to load resource`
+  or `Parse Error` line.
+- **Shaders:** after every session, `git diff --stat walker-magic-zhefan/shaders/` printed nothing.
+- **Human checks** are Zhefan Zhang's, from `PLAYTEST-2026-12-09.md`, `teach/TRYOUT-2026-12-09.md` and, for the
+  walkthrough, my record `teach/WALKTHROUGH-2026-12-09.md`.
 
-## What no headless run shows
+## Baseline: 35 runs before and after
 
-Whether either motion reads or feels committed, whether the cycle wraps cleanly to the eye, and how the darker cave reads: those are the strips and my checks above. A passing headless suite shows the clips are structured as the brief says and that the state machines play them on the right states.
+There are 21 suites and 35 runs. Every run reports 0 failures, both before the change (the logs as committed in
+`acb4804a`) and after it (`logs/walker-magic-zhefan_test_*.log`, from the full run committed in `e07a93c3`). No
+count changed:
+
+| Suite | Rates | Checks, before = after |
+|---|---|---|
+| a3_assets | 60 | 22 |
+| audio | 60 | 13 |
+| cast | 60 | 11 |
+| flow | 60 | 14 |
+| player | 60 | 11 |
+| sound_triggers | 60 | 11 |
+| wolf | 60 | 13 |
+| materials | 60 | 32 |
+| fireball_impact_config | 60 | 54 |
+| fireball_trail_config | 60 | 32 |
+| clip_run | 60 | 17 |
+| clip_lunge | 60 | 18 |
+| clip_flicker | 60 | 12 |
+| anim_structure | 60 | 11 |
+| hurt_tint | 30, 60, 144 | 17 |
+| fireball_impact | 30, 60, 144 | 14 |
+| fireball_trail | 30, 60, 144 | 20 |
+| pin_behaviour | 30, 60, 144 | 16 |
+| anim_edges | 30, 60, 144 | 25 |
+| afterimage | 30, 60, 144 | 6 |
+| state_transitions | 30, 60, 144 | 17 |
+
+The 13 suites from before Assignment 7 have the same counts in `logs/baseline-before/`. The small wolves' pin
+(`test_pin_behaviour`) still passes 16 / 0 at every rate: the change did not move them.
+
+## Technique behaviour: rules R1–R8
+
+`walker-magic-zhefan/tests/test_boss_rules.gd` drives the real game loop. Input comes from `Input.parse_input_event`,
+the fireball is cast at a chosen tick, and the generator is seeded. The test never calls the tree's tick.
+
+The result is `WALKER TESTS: 36 checks / 0 failures` at 30, 60 and 144 fps
+(`logs/walker-magic-zhefan_test_boss_rules_{30,60,144}fps.log`). The 36 PASS lines, observed values included, are
+identical at all three rates, so every tick count is the same at every rate.
+
+| Rule | Assertions | Observed (60 fps log; the same at 30 and 144) |
+|---|---|---|
+| R1 TELEGRAPH within one tick of the player coming within 160 px and in sight | 3: walk-in within one tick; in range at start, first tick; within 160 behind the rock, no telegraph | walk_in `PATROL@0 x83, TELEGRAPH@83 x45`; behind_rock `PATROL@0 x240` |
+| R2 TELEGRAPH lasts 45 ticks, LUNGE the next tick for 24 | 2 | `{"run":["TELEGRAPH",83,45]}`, then `LUNGE@128 x24` |
+| R3 (revised) a hit during TELEGRAPH staggers on the hit tick, and that cycle's LUNGE never starts; the next TELEGRAPH is gold and cannot be staggered; afterwards the next can be | 8: stagger on the hit tick; that cycle's lunge never starts; a full 45-tick telegraph after the stagger; first telegraph red and staggered; the next gold and armoured; a hit in it costs 1 HP and does not stagger; a still caster in range is lunged; after the armoured cycle, staggerable again | hit_telegraph `TELEGRAPH@0 x20, STAGGER@20 x40, IDLE@60 x1, TELEGRAPH@61 x45, LUNGE@106 x24`. Armoured: `"clip":"telegraph_armoured"`, `"eye_g":0.8`, `"line_g":0.8`. Hits inside it: `"hits_in_it":[68,92]`, then `"after":"LUNGE"`. Still caster: `{"lunge":["LUNGE",106,24],"player_hurt_tick":116,"wolf_hp":5}` |
+| R4 a hit during LUNGE costs HP and does not cancel it | 2 | hit_lunge `TELEGRAPH@0 x45, LUNGE@45 x24, RECOVER@69 x40` |
+| R5 RECOVER 40 ticks after LUNGE, and STAGGER 40 | 2 | `RECOVER@152 x40`; `{"run":["STAGGER",20,40]}` |
+| R6 (revised) visible beyond range: a seeded pause, then a fast chase; not visible and not hit: patrol | 4 | approach `IDLE@0 x24, CHASE@24 x4, TELEGRAPH@28`; `{"chase_ticks":21,"measured_px_per_s":165.0,"player_run_px_per_s":110.0}` |
+| R7 each fireball costs 1 HP; dead at 0, whatever the state | 4 | ten_hits ends `TELEGRAPH@242 x5, DEAD@247 x113`; kill_in_telegraph `DEAD@20`; kill_in_lunge `LUNGE@45 x4, DEAD@49` |
+| R8 a hit while patrolling, pausing or chasing starts a chase at once, without line of sight, until R1 or 180 ticks | 8 | provoked_expires `PATROL@0 x38, CHASE@38 x180, PATROL@218`; hit_while_chasing `CHASE@38 x266` (the clock restarts); hit_in_pause `IDLE@40 x7, CHASE@47`; far_shooter reaches R1 alive (`"wolf_hp_then":4`) |
+| Unnumbered | 3: every event on its tick; the lunge moves and costs the player 2 HP; the seeded pause gives the same run twice | |
+
+**Other suites:**
+
+| Suite | Result | Log |
+|---|---|---|
+| `test_boss_structure.gd` | 12 / 0 at 60. Covers the tree as the brief gives it, in priority order; the brief's numbers (`"Telegraph":45`, `"Lunge":24`, `"Recover":40`, `"Stagger":40`, `"hp":10`, `"range":160.0`); one AnimationPlayer on the physics callback; no boss script writing a keyed property; the armoured clip being the telegraph in gold | `logs/walker-magic-zhefan_test_boss_structure_60fps.log` |
+| `test_boss_entry.gd` | 12 / 0 at 60. Enter on the CLEARED screen loads the boss room | `logs/walker-magic-zhefan_test_boss_entry_60fps.log` |
+
+The entry log also ends with Godot's exit warnings: `4 ObjectDB instances were leaked` and
+`2 resources still in use`. They are not among the wrapper's failure patterns.
+
+**Mutations:** each was planted, run, and then reverted. All exited with failures on assertions; none had a `SCRIPT ERROR`.
+
+| Mutation | Failures | Which | Log |
+|---|---|---|---|
+| The Sequence forgets its running child | 7 of 21 at 60 | R2 lunge length, R4 ×2, R5 ×2, R7 kill in lunge, the lunge's damage | `logs/mutation-a9-sequence-forgets-running-child_60fps.log` |
+| The Selector does not reset the branch it leaves | 1 of 21 at 60 | R3: `{"run":["TELEGRAPH",61,25],"tick_after":"LUNGE"}` | `logs/mutation-a9-selector-no-reset_60fps.log` |
+| Line of sight ignores the rock | 3 of 21 at 60 | R1 ×2, R6 behind the rock | `logs/mutation-a9-sight-ignores-rock_60fps.log` |
+| The tree is ticked on `_process` | 5 of 21 at 60 | R3 stagger on the hit tick, R5 stagger length, R7 ×3 | `logs/mutation-a9-tree-on-process-clock_60fps.log` |
+| No chase after a hit | 8 of 31 at each rate | all eight R8 assertions | `logs/mutation-a9-no-chase-after-hit_{30,60,144}fps.log` |
+| The armour is never set | 4 of 36 at each rate | the four armour assertions of R3 | `logs/mutation-a9-armour-never-set_{30,60,144}fps.log` |
+
+The totals differ because each mutation ran against the rules test as it stood then: 21 checks after B3, 31 after
+the chase, 36 after the armour. Two failures the brief predicted did not happen. The ray never hits the boss's own
+collider: R1 passes in scenario 1. The off debug view shows nothing: in `test_boss_debug`,
+`off-by-default-hidden-and-idle` gives `{"ticks_shown_or_working":0}`, and the cost runs had `"debug_view_on":false`.
+
+## Price
+
+`walker-magic-zhefan/tests/cost_boss.gd` uses the Assignment 6 method: 60 warm-up frames, 300 timed frames, three
+fresh processes with the cases in rotated order, `--fixed-fps 60` and the debug view off. In the loaded case 4 great
+wolves see the player, and each tree ticked 300 times (`"tree_ticks_each":[300,300,300,300]`).
+
+Logs: `logs/walker-magic-zhefan_cost_boss_60fps_run{1,2,3}.log`.
+
+| Run | Empty scene, µs/frame | Room without wolves | Room with 4 wolves | Per agent vs the empty scene | Per agent vs the room without wolves (2 SE) |
+|---|---|---|---|---|---|
+| 1 | 3.81 | 201.69 | 331.45 | 81.91 | **32.44** (2.48) |
+| 2 | 4.49 | 207.95 | 328.34 | 80.96 | **30.10** (2.60) |
+| 3 | 4.01 | 204.80 | 326.85 | 80.71 | **30.51** (2.69) |
+
+**Budget: 50 µs (0.05 ms) per agent per frame, on the AMD Ryzen 9 8945HX.** The figure judged against it is the
+comparison with the room without wolves: about 30–32 µs per agent, within budget in all three runs.
+
+That is the wolves' own price: the same room, with and without its four wolves, divided by four. The comparison with
+the empty scene, 81 µs, also charges the agents for the room itself, which costs about 202–208 µs a frame with no
+wolf in it. So that number is an upper bound, not the agents' cost. Judging against the room without wolves follows
+Assignment 6, which compared an effect against the same scene with the effect off. Zhefan chose it on 2026-12-08.
+
+The brief's text names the empty-scene baseline. Even the room-without-wolves figure includes each wolf's sprite,
+clips and physics, so the tree alone costs less.
+
+These runs were made at `fb91e367`, before the chase (`91e99346`) and the armour (`e07a93c3`); their states seen are
+`LUNGE, TELEGRAPH, PATROL, RECOVER, IDLE, APPROACH`. They were not repeated after those changes (see Open).
+
+## Exercise checks
+
+There is one check per exercise, the same file in `teach/starter/tests/` and `teach/solution/tests/`. Each runs
+through the real loop, at 60 fps.
+
+| Check | Assertions | Starter | Solution |
+|---|---|---|---|
+| `ex1_sequence.gd` | stops at a failing condition; telegraph when in range; telegraph never restarts; telegraph, then lunge, then recover | `4 checks / 3 failures`, exit 1 (`logs/starter_ex1_sequence_60fps.log`) | `4 checks / 0 failures` (`logs/solution_ex1_sequence_60fps.log`) |
+| `ex2_selector.gd` | nobody in sight: patrols; in range, the attack comes first; one branch acts per tick; a hit during the telegraph staggers | `4 / 3` (`logs/starter_ex2_selector_60fps.log`) | `4 / 0` (`logs/solution_ex2_selector_60fps.log`) |
+| `ex3_condition.gd` | in range and in sight: telegraphs; beyond 160: no telegraph; behind the rock: no telegraph | `3 / 1` (`logs/starter_ex3_condition_60fps.log`) | `3 / 0` (`logs/solution_ex3_condition_60fps.log`) |
+
+Every starter failure is on an assertion; the starter logs contain no `SCRIPT ERROR`.
+
+**Each check isolates its exercise.** These runs show it:
+- The starter with only the ex1 solution: ex1 4 / 0, ex2 4 / 3, ex3 3 / 1 (`logs/starter-plus-ex1_*.log`).
+- The starter with the ex1 and ex2 solutions: ex1 4 / 0, ex2 4 / 0, ex3 3 / 1 (`logs/starter-plus-ex2_*.log`).
+
+**Wrong answers.** These are the brief's typical wrong answers, each imported fresh with 0 error lines
+(`logs/teach-wrong-answers/`). Each prints the brief's message:
+
+| Wrong answer | Result | Message | Log |
+|---|---|---|---|
+| ex1: restart from child 0 every tick | 2 failures | `TELEGRAPH restarted every tick: your Sequence forgets which child was RUNNING` | `logs/wrong-ex1_ex1_sequence_60fps.log` |
+| ex2: tick every child | 1 failure | `the boss patrolled and telegraphed in one tick: your Selector must stop at the first child that does not fail` | `logs/wrong-ex2_ex2_selector_60fps.log` |
+| ex3: distance only | 1 failure | `the boss telegraphed through the rock: check line of sight, not only distance` | `logs/wrong-ex3_ex3_condition_60fps.log` |
+
+## Debug visualization
+
+Automated: `test_boss_debug.gd`, `20 checks / 0 failures` at 30, 60 and 144 fps
+(`logs/walker-magic-zhefan_test_boss_debug_{30,60,144}fps.log`, PASS lines identical across rates). It checks:
+- the view is off by default and does no work;
+- F3 turns it on (`"on_from_tick":2`) and off again;
+- the leaf shown at chosen ticks (Telegraph, Stagger, Lunge, Recover, Patrol, Pause, Chase);
+- `every-tick-the-leaf-matches-the-state` gives `{"count":0,"mismatches":[]}`;
+- `shows-the-armour-flag` gives `"ticks_showing_armoured":130`, `"wrong":[]`;
+- the ray is red behind the rock and green in the open;
+- `range-circle-is-160-px` gives `{"radius":160.0}`.
+
+**HUMAN CHECK** (`PLAYTEST-2026-12-09.md`, 2026-12-09): "shows the right leaf over the boss, and ARMOURED during
+the gold wind-up." The playtest records nothing by eye about the circle or the ray; only the test covers them.
+
+## In play (HUMAN CHECK)
+
+From `PLAYTEST-2026-12-09.md`, Zhefan's notes:
+
+- **2026-12-08, first playtest:** from far away, the great wolf could be hit again and again, because it reacted only
+  inside 160 px. Both wolves slide on one run frame.
+- **2026-12-09, second playtest, sound off, several fights:**
+  - the chase "comes after me; clear";
+  - the red wind-up and the stagger with its flash are clear at normal speed;
+  - the gold wind-up can be told apart and jumped away from;
+  - behind the rock, the boss goes back to patrolling;
+  - the defeat screen appears, and R restarts the fight.
+
+  No change was needed.
+
+## Fresh-clone walkthrough (HUMAN CHECK)
+
+This record is mine (the agent's), not a human's, from `teach/WALKTHROUGH-2026-12-09.md`. I made two runs from a
+local clone of this branch at `E:/7270/walk-a9`.
+
+**Run 1:**
+- The Windows checkout printed `Filename too long` errors and left out 26,241 files.
+- The rest worked once `core.longpaths` was set.
+- On the starter, the checks gave `4 / 3`, `4 / 3` and `3 / 1`. With each solution file pasted in, they gave `4 / 0`,
+  `4 / 0` and `3 / 0`.
+- Six tutorial changes followed: the long-path step, the `GODOT=` line, "among its FAIL lines", the full stub paths,
+  the logs note and the F5 description.
+
+**Run 2:**
+- The same results.
+- The challenge was measured in the clone: without the reset, the next wind-up after the stagger was `TELEGRAPH@62 x24`;
+  with it, `TELEGRAPH@62 x45`.
+- Five more changes followed, recorded in that file. They are committed in `0f14aed6` and listed in `638b1b56`.
+- Not verified end to end: a fresh clone after `git config --global core.longpaths true`.
+
+## Tryout (HUMAN CHECK)
+
+From `teach/TRYOUT-2026-12-09.md`, Zhefan's record:
+- **Who:** Zhefan's roommate, who programs but is not in this course.
+- **What:** exercise 1, from the tryout package, using only the tutorial.
+- **Result:** passed (`4 checks / 0 failures`, from `4 checks / 3 failures`) in about 30 minutes, with no help.
+- **Where they were slow:** GDScript syntax, and what the tree nodes return.
+
+They explained all five ideas back. Their explanation of objective 4, which no check covers, matches the challenge.
+
+## Inspect-and-revise cycles
+
+1. **Far-side shooting, then the chase.**
+   - **Found:** in the 2026-12-08 playtest, the boss could be hit from far away and never reacted.
+   - **Revised:** CHANGE-BRIEF revision 2026-12-08 (`f305e33d`): R6 revised and R8 added.
+   - **Built and tested:** `91e99346`. R6 and R8 assertions pass at 30, 60 and 144. Removing the chase fails all 8
+     R8 assertions at each rate.
+2. **The stagger lock, then the armour.**
+   - **Found:** while writing the R8 test, its far-side scenario expected a lunge and never saw one. A player casting
+     on every 21-tick cooldown staggers every 45-tick wind-up.
+   - **Revised:** CHANGE-BRIEF revision "the stagger lock" (`fb8f6ff4`): R3 revised.
+   - **Built and tested:** `e07a93c3`. The still caster is now lunged (`"lunge":["LUNGE",106,24]`). Never setting the
+     armour fails 4 assertions at each rate.
+3. **The tryout, then three tutorial changes.**
+   - **Found:** the roommate found section 3's sentence and note contradictory, was afraid of editing the path, and
+     found the `{...}` confusing.
+   - **Revised:** `4f1ef0cd`. Section 3's sentence, rewritten by Zhefan; a before/after example for the `GODOT=` line;
+     a new part, "How to read a check's output". Its example matches the starter's real ex1 line
+     (`{"first_in_range_tick":45,"first_telegraph_tick":-1}`, `logs/starter_ex1_sequence_60fps.log`).
+
+## Open
+
+- **The far-side damage gap.** A still player starting 440 px away (`"start_distance":439.25`), casting on every
+  cooldown, kills the boss during its armoured wind-up: far_shooter shows `STAGGER@170 x40, IDLE@210 x1,
+  TELEGRAPH@211 x31, DEAD@242`. At 45 ticks, that wind-up would end, and the lunge start, at tick 256.
+
+  The committed check asks only that the wolf reach R1 alive (`"wolf_hp_then":4`), and it passes. A stronger check
+  ("the still caster is lunged") was tried and not kept; how much HP would close the gap is not in a kept log. Zhefan
+  chose to leave the numbers (10 HP, the A2 damage) for the final project's balancing (`DEBUGGING.md` #8).
+- **The one-frame run.** Both wolves slide across the floor on one run frame (playtest 2026-12-08). It is deferred to
+  the final project (CHANGE-BRIEF revision 2026-12-08); a run cycle would change the small wolf, which this
+  assignment keeps fixed.
+- **The price was not re-measured after the chase and the armour.** The three cost runs are from `fb91e367`.
