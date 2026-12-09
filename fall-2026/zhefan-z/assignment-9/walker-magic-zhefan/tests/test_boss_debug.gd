@@ -34,7 +34,8 @@ class Sampler extends Node:
 	func _physics_process(_delta: float) -> void:
 		rows.append({"t": ticks, "s": GreatWolf.State.keys()[wolf.state], "leaf": view.shown_leaf,
 			"status": view.shown_status, "path": " > ".join(view.shown_path), "blocked": view.shown_ray_blocked,
-			"visible": view.visible, "working": view.is_physics_processing() or view.is_processing()})
+			"visible": view.visible, "working": view.is_physics_processing() or view.is_processing(),
+			"shown_arm": view.shown_armoured, "arm": wolf.armoured})
 		ticks += 1
 
 
@@ -179,6 +180,14 @@ func run() -> void:
 				mismatches.append({"scenario": name, "row": r})
 	check("every-tick-the-leaf-matches-the-state", mismatches.is_empty(), {"mismatches": mismatches.slice(0, 5),
 		"count": mismatches.size()})
+
+	# R3 revised: while on, the view shows the armour flag exactly when the wolf has it (hit_telegraph: the stagger at
+	# tick 20 arms it until the RECOVER after the next lunge ends, past the view's last tick).
+	var shown_on := h.filter(func(r: Dictionary) -> bool: return r.visible)
+	var arm_wrong := shown_on.filter(func(r: Dictionary) -> bool: return r.shown_arm != r.arm)
+	var arm_ticks := shown_on.filter(func(r: Dictionary) -> bool: return r.shown_arm).size()
+	check("shows-the-armour-flag", arm_wrong.is_empty() and arm_ticks > 0 and arm_ticks < shown_on.size(),
+		{"ticks_on": shown_on.size(), "ticks_showing_armoured": arm_ticks, "wrong": arm_wrong.slice(0, 3)})
 
 	var w: Array = out.walk_in
 	var b: Array = out.behind_rock

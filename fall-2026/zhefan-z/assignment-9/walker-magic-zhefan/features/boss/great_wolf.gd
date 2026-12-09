@@ -12,6 +12,9 @@ extends CharacterBody2D
 ## STAGGER ends, before the next decision), the wolf is IDLE for that tick.
 ## Revision 2026-12-08: it chases (R6 revised, R8). A hit while patrolling, pausing or chasing sets the blackboard's
 ## "was_hit" for PROVOKED_TICKS ticks (cleared when it starts TELEGRAPH).
+## Revision 2026-12-08 (evening): interrupt once, then dodge (R3 revised). A stagger makes the wolf `armoured` until
+## its next LUNGE and RECOVER have run: while armoured, a hit during TELEGRAPH costs 1 HP and does not stagger, and the
+## telegraph plays its gold clip (telegraph_armoured) instead of the red one.
 ## Visual only: the clips (great_wolf.tscn) own the sprite's texture, position and rotation, the eye glow and the
 ## lunge warning line; this script writes Facing.scale.x and the flash uniform only.
 
@@ -24,6 +27,8 @@ const CLIPS := {
 	State.IDLE: &"idle", State.PATROL: &"patrol", State.CHASE: &"chase", State.TELEGRAPH: &"telegraph",
 	State.LUNGE: &"lunge", State.RECOVER: &"recover", State.STAGGER: &"stagger", State.DEAD: &"dead",
 }
+## R3 revised: TELEGRAPH's clip while armoured (the same tracks, the warning line and eye glow in gold).
+const ARMOURED_TELEGRAPH_CLIP := &"telegraph_armoured"
 
 ## CHANGE-BRIEF.md R1-R7 (ticks at the 60 Hz physics rate).
 const MAX_HP := 10
@@ -67,6 +72,9 @@ var target: Node2D                  # the player; set by the boss room
 var rng := RandomNumberGenerator.new()
 var bb := Blackboard.new()
 var tree: BTNode
+## R3 revised: set on entering STAGGER; cleared when the RECOVER after the next LUNGE ends. While set, a hit during
+## TELEGRAPH does not stagger. Written only by _enter().
+var armoured := false
 
 ## The last line-of-sight ray (global), for the debug view: from, to, and where it was blocked (or `to`).
 var sight_from := Vector2.ZERO
@@ -80,6 +88,7 @@ var _provoked_ticks := 0            # R8: ticks of chase left; the blackboard's 
 var _cmd_state: State = State.IDLE
 var _cmd_move := 0.0
 var _lunge_landed := false
+var _armoured_lunged := false       # the armoured cycle's LUNGE has started; its RECOVER's end clears the armour
 var _flash_ticks := 0
 var _flash_on := false
 
@@ -161,6 +170,7 @@ func _sense() -> void:
 		_provoking_hit = false
 	f[&"was_hit"] = _provoked_ticks > 0
 	f[&"state"] = state
+	f[&"armoured"] = armoured
 	f[&"x"] = global_position.x
 	f[&"facing"] = facing
 	var valid: bool = target != null and is_instance_valid(target) and not target.get("is_failing") \
@@ -190,11 +200,20 @@ func _line_of_sight() -> bool:
 	return sight_clear
 
 
-## State entry: the clip from its first frame, and the lunge hitbox. The only code that plays the AnimationPlayer.
+## State entry: the armour (R3 revised), the clip from its first frame, and the lunge hitbox. The only code that plays
+## the AnimationPlayer.
 func _enter(next: State) -> void:
 	var prev := state
 	state = next
-	anim.play(CLIPS[next])
+	if next == State.STAGGER:
+		armoured = true
+		_armoured_lunged = false
+	elif next == State.LUNGE and armoured:
+		_armoured_lunged = true
+	elif prev == State.RECOVER and _armoured_lunged:
+		armoured = false
+		_armoured_lunged = false
+	anim.play(ARMOURED_TELEGRAPH_CLIP if next == State.TELEGRAPH and armoured else CLIPS[next])
 	anim.seek(0.0, true)
 	if next == State.LUNGE:
 		_lunge_landed = false

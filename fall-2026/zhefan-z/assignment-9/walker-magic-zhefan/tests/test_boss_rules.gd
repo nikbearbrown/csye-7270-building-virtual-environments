@@ -8,7 +8,9 @@ extends SceneTree
 ## in two R7 scenarios the wolf's start HP (1), so a single hit can land in a chosen state, and in two R8 scenarios the
 ## wolf's left bound (min_x 430, so it cannot reach the player behind the rock and R1 never takes over).
 ## A Sampler (process_physics_priority 1000, after the wolf, the player and the fireballs) records each tick: the
-## wolf's state, HP, x and facing, the player's x and HP, the blackboard's "was_hit" fact (read only), and an oracle of its own: the distance between the two and a
+## wolf's state, HP, x and facing, the player's x and HP, the blackboard's "was_hit" fact (read only), the armour
+## flag, the clip playing and the green of the warning line's and the eye glow's modulate (gold ~0.8, red ~0.35;
+## R3 revised, 2026-12-08 evening), and an oracle of its own: the distance between the two and a
 ## ray from the wolf's eye to the player's centre against the world and the rock. The wolf senses at tick t + 1 what
 ## the oracle records at the end of tick t.
 ## A hit tick is a tick whose row shows the wolf's HP lower than the row before; "during X" means the row before
@@ -45,7 +47,10 @@ class Sampler extends Node:
 		rows.append({"t": ticks, "s": GreatWolf.State.keys()[wolf.state], "hp": wolf.hp,
 			"x": snappedf(wolf.global_position.x, 0.01), "f": wolf.facing, "px": snappedf(player.global_position.x, 0.01),
 			"php": player.hp, "dist": snappedf(wolf.global_position.distance_to(player.global_position), 0.01),
-			"vis": not blocked and not player.is_failing, "wh": bool(wolf.bb.facts.get(&"was_hit", false))})
+			"vis": not blocked and not player.is_failing, "wh": bool(wolf.bb.facts.get(&"was_hit", false)),
+			"arm": wolf.armoured, "clip": str(wolf.anim.current_animation),
+			"line_g": snappedf((wolf.get_node("Facing/WarningLine") as CanvasItem).modulate.g, 0.01),
+			"eye_g": snappedf((wolf.get_node("Facing/Body/Eyes") as CanvasItem).modulate.g, 0.01)})
 		ticks += 1
 
 
@@ -174,6 +179,16 @@ func hit_ticks(rows: Array, start_hp: int) -> Array:
 	return out
 
 
+## R3 revised: a row of an ordinary telegraph (not armoured, the red clip) and of an armoured one (the gold clip).
+func red_telegraph(r: Dictionary) -> bool:
+	return not r.arm and r.clip == "telegraph" and r.line_g < 0.4
+
+
+func gold_telegraph(r: Dictionary) -> bool:
+	return r.arm and r.clip == str(GreatWolf.ARMOURED_TELEGRAPH_CLIP) and r.line_g > 0.7 and r.eye_g > 0.7 \
+		and r.eye_g < 0.9
+
+
 func run_at(rows: Array, t: int) -> Array:
 	for r: Array in runs(rows):
 		if t >= r[1] and t < r[1] + r[2]:
@@ -185,6 +200,9 @@ func scenarios() -> Dictionary:
 	var hits := []
 	for i in 14:
 		hits.append_array(cast_at(4 + 24 * i, 30.0))
+	var still := []
+	for i in 10:
+		still.append_array(cast_at(2 + 24 * i))
 	var far := []
 	for i in 12:
 		far.append_array(cast_at(4 + 24 * i))
@@ -222,6 +240,9 @@ func scenarios() -> Dictionary:
 			"events": cast_at(4, 30.0) + cast_at(100)},
 		# The playtest: standing still at the far side and casting at the cooldown (every 24 ticks) is not safe.
 		"far_shooter": {"player_x": 60.0, "wolf_x": 500.0, "length": 300, "events": far},
+		# R3 revised: a still player in range casting on every cooldown (every 24 ticks): a stagger, the armoured (gold)
+		# telegraph and its lunge, then a telegraph that can be staggered again.
+		"still_in_range": {"player_x": 360.0, "wolf_x": 500.0, "length": 230, "events": still},
 	}
 
 
@@ -420,6 +441,49 @@ func run() -> void:
 		and fst - fsh[0] <= 150, {"start_distance": fs[0].dist, "first_hit": fsh[0] if not fsh.is_empty() else -1,
 			"telegraph_tick": fst, "distance_then": fs[fst].dist if fst >= 0 else -1.0,
 			"wolf_hits_before": hits_before, "wolf_hp_then": fs[fst].hp if fst >= 0 else -1, "runs": runs_text(fs)})
+
+	# --- R3 revised: interrupt once, then dodge ---
+	var sr3: Array = out.still_in_range.rows
+	var sh := hit_ticks(sr3, GreatWolf.MAX_HP)
+	var tels := runs(sr3).filter(func(x: Array) -> bool: return x[0] == "TELEGRAPH")
+	var hits_in := func(x: Array) -> Array: return sh.filter(func(t: int) -> bool: return t > x[1] and t <= x[1] + x[2])
+	# The first telegraph: staggered on its hit tick (R3), red, not armoured.
+	var t1: Array = tels[0] if tels.size() > 0 else []
+	var t1_hits: Array = hits_in.call(t1) if t1.size() == 3 else []
+	var t1_end: int = t1[1] + t1[2] if t1.size() == 3 else -1
+	check("R3", "first-telegraph-red-and-staggered", t1.size() == 3 and not t1_hits.is_empty()
+		and t1_end == t1_hits[0] and sr3[t1_end].s == "STAGGER"
+		and sr3.slice(t1[1], t1_end).all(red_telegraph), {"telegraph": t1, "hits_in_it": t1_hits, "after": sr3[t1_end].s if t1_end > 0 else ""})
+	# The next one: armoured, gold, a hit costs 1 HP and does not stagger, the LUNGE follows after 45 ticks.
+	var t2: Array = tels[1] if tels.size() > 1 else []
+	var t2_hits: Array = hits_in.call(t2) if t2.size() == 3 else []
+	var t2_rows: Array = sr3.slice(t2[1], t2[1] + t2[2]) if t2.size() == 3 else []
+	var gold: bool = not t2_rows.is_empty() and t2_rows.all(gold_telegraph)
+	check("R3", "after-a-stagger-the-next-telegraph-is-gold-and-armoured", gold,
+		{"telegraph": t2, "first_row": t2_rows[0] if not t2_rows.is_empty() else {}})
+	var t2_end: int = t2[1] + t2[2] if t2.size() == 3 else -1
+	var hp_ok: bool = not t2_hits.is_empty()
+	for t: int in t2_hits:
+		hp_ok = hp_ok and sr3[t].hp == sr3[t - 1].hp - 1 and sr3[t].s == "TELEGRAPH"
+	check("R3", "a-hit-during-the-armoured-telegraph-costs-1-hp-and-does-not-stagger", hp_ok and t2[2] == 45
+		and t2_end < sr3.size() and sr3[t2_end].s == "LUNGE", {"telegraph": t2, "hits_in_it": t2_hits,
+			"after": sr3[t2_end].s if t2_end > 0 and t2_end < sr3.size() else ""})
+	# The stagger lock is closed: the still caster is lunged (2 HP) by the armoured lunge, the wolf still alive.
+	var lunge_run: Array = run_at(sr3, t2_end) if t2_end > 0 else []
+	var hurt := first(sr3, maxi(t2_end, 0), func(r: Dictionary) -> bool: return r.php <= Tuning.MAX_HP - GreatWolf.LUNGE_DAMAGE)
+	check("R3", "a-still-player-in-range-casting-on-every-cooldown-is-lunged", lunge_run.size() == 3
+		and lunge_run[0] == "LUNGE" and hurt >= lunge_run[1] and hurt < lunge_run[1] + lunge_run[2] and sr3[hurt].hp > 0,
+		{"lunge": lunge_run, "player_hurt_tick": hurt, "player_hp": sr3[hurt].php if hurt >= 0 else -1,
+			"wolf_hp": sr3[hurt].hp if hurt >= 0 else -1})
+	# After that armoured LUNGE and RECOVER: not armoured, red again, and a hit staggers.
+	var t3: Array = tels[2] if tels.size() > 2 else []
+	var t3_hits: Array = hits_in.call(t3) if t3.size() == 3 else []
+	var t3_end: int = t3[1] + t3[2] if t3.size() == 3 else -1
+	var rec: Array = run_at(sr3, t2_end + 24) if t2_end > 0 else []
+	check("R3", "after-the-armoured-lunge-and-recover-the-next-telegraph-can-be-staggered", t3.size() == 3
+		and rec.size() == 3 and rec[0] == "RECOVER" and not t3_hits.is_empty() and t3_end == t3_hits[0]
+		and t3_end < sr3.size() and sr3[t3_end].s == "STAGGER" and sr3.slice(t3[1], t3_end).all(red_telegraph),
+		{"recover": rec, "telegraph": t3, "hits_in_it": t3_hits, "runs": runs_text(sr3)})
 
 	# --- R7: each fireball 1 HP; at 0 HP DEAD on the hit tick whatever the state ---
 	var k: Array = out.ten_hits.rows

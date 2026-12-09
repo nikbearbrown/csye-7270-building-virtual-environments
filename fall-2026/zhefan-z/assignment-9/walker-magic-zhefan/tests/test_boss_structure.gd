@@ -5,8 +5,10 @@ extends SceneTree
 ## - Sequence and Selector are the library's (features/ai/bt/), the leaves are conditions and actions;
 ## - the brief's numbers: 10 HP, lunge 2 HP, range 160 px, TELEGRAPH 45, LUNGE 24, RECOVER 40, STAGGER 40 ticks;
 ## - the A2 wolf images at 2x; one AnimationPlayer on the physics callback; a clip per state, every clip keying the
-##   same tracks, the timed states' clips as long as the state; the telegraph clip shows the eye glow and the warning
+##   same tracks, the timed states' clips as long as the state; the telegraph clips show the eye glow and the warning
 ##   line, no other clip does; the stagger clip has its own pose (rotation);
+## - R3 revised (2026-12-08 evening): the armoured telegraph's clip is the telegraph clip with the line and the eye
+##   glow in gold, the ordinary one's line red;
 ## - no boss or tree script writes a property the clips key (a scan of the source, checked against a planted write);
 ## - the RandomNumberGenerator is seeded from rng_seed.
 ## From fall-2026/zhefan-z/assignment-9/:
@@ -149,13 +151,47 @@ func run() -> void:
 	var stagger_rot: float = shows["stagger"].rotation
 	var own_pose := true
 	for c: String in shows:
-		var is_t := c == "telegraph"
+		var is_t := c in ["telegraph", str(GreatWolf.ARMOURED_TELEGRAPH_CLIP)]   # R3 revised: two telegraph clips
 		if (shows[c].Eyes and shows[c].WarningLine) != is_t or (shows[c].Eyes or shows[c].WarningLine) != is_t:
 			only_telegraph = false
 		if c != "stagger" and shows[c].rotation == stagger_rot:
 			own_pose = false
 	check("telegraph-shows-eyes-and-warning-line-only-it", only_telegraph, {"clips": shows})
 	check("stagger-has-its-own-pose", own_pose and absf(stagger_rot) > 0.1, {"stagger_rotation": stagger_rot})
+
+	# R3 revised: the armoured clip is the telegraph clip, key for key, except the two modulate tracks, which are gold
+	# (red ~1, green ~0.8, blue low) where the ordinary line is red (green low).
+	var t := ap.get_animation(&"telegraph")
+	var g := ap.get_animation(GreatWolf.ARMOURED_TELEGRAPH_CLIP) if ap.has_animation(GreatWolf.ARMOURED_TELEGRAPH_CLIP) \
+		else null
+	var diffs := []
+	var golds := {}
+	var gold_ok := g != null and g.length == t.length and g.get_track_count() == t.get_track_count()
+	if gold_ok:
+		for i in t.get_track_count():
+			var path := str(t.track_get_path(i))
+			var j := g.find_track(t.track_get_path(i), Animation.TYPE_VALUE)
+			if j < 0 or g.track_get_key_count(j) != t.track_get_key_count(i):
+				gold_ok = false
+				continue
+			for k in t.track_get_key_count(i):
+				var tv: Variant = t.track_get_key_value(i, k)
+				var gv: Variant = g.track_get_key_value(j, k)
+				if not is_equal_approx(t.track_get_key_time(i, k), g.track_get_key_time(j, k)):
+					gold_ok = false
+				if path.ends_with(":modulate"):
+					var gc: Color = gv
+					golds[path] = [gc.r, gc.g, gc.b]
+					gold_ok = gold_ok and gc.r > 0.9 and gc.g > 0.7 and gc.g < 0.9 and gc.b < 0.35
+					if path == "Facing/WarningLine:modulate":
+						var tc: Color = tv
+						gold_ok = gold_ok and tc.r > 0.9 and tc.g < 0.4
+				elif tv != gv:
+					diffs.append(path)
+	var line_white := (wolf.get_node("Facing/WarningLine") as Line2D).default_color == Color.WHITE \
+		and (wolf.get_node("Facing/WarningLine/Head") as Line2D).default_color == Color.WHITE
+	check("armoured-telegraph-is-the-telegraph-in-gold", gold_ok and diffs.is_empty() and line_white,
+		{"gold_modulates": golds, "other_differences": diffs, "line_base_white": line_white})
 
 	var keyed_paths := []
 	for p: String in tracks.values()[0]:

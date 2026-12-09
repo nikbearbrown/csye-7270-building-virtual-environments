@@ -15,6 +15,7 @@ extends RefCounted
 ## The root Selector re-checks the higher priorities every tick; when Stagger takes over from the running attack
 ## branch, the Selector resets that branch (BTSelector), so the lunge it interrupted never resumes.
 ## "Lunge ready?" is my reading of the brief: the player can be hit (not failing, cleared or blinking after a hit).
+## "Hit while telegraphing?" ignores hits while the wolf is armoured (R3 revised, 2026-12-08 evening).
 ## "Was hit?" reads the wolf's "was_hit" fact: set by a hit while patrolling, pausing or chasing, cleared when R1 takes
 ## over (TELEGRAPH) or after GreatWolf.PROVOKED_TICKS ticks (great_wolf.gd).
 
@@ -42,8 +43,9 @@ static func is_dead(bb: Blackboard) -> bool:
 	return bb.facts[&"hp"] <= 0
 
 
+## R3 revised: a hit counts only while the telegraph is not armoured (the one after a stagger is; great_wolf.gd).
 static func hit_while_telegraphing(bb: Blackboard) -> bool:
-	return bb.facts[&"hit"] and bb.facts[&"state"] == GreatWolf.State.TELEGRAPH
+	return bb.facts[&"hit"] and bb.facts[&"state"] == GreatWolf.State.TELEGRAPH and not bb.facts[&"armoured"]
 
 
 static func in_lunge_range(bb: Blackboard) -> bool:

@@ -51,7 +51,9 @@ The game (`walker-magic-zhefan/tests/`):
 ```
 
 The solution and the starter (`teach/solution/tests/`, `teach/starter/tests/`; identical check files, one per exercise:
-`ex1_sequence.gd`, `ex2_selector.gd`, `ex3_condition.gd`, `CHANGE-BRIEF.md:34–36, 73–77`; not written yet):
+`ex1_sequence.gd`, `ex2_selector.gd`, `ex3_condition.gd`, `CHANGE-BRIEF.md:34–36, 73–77`;
+`teach/solution/tests/ex1_sequence.gd`, `teach/solution/tests/ex2_selector.gd`, `teach/solution/tests/ex3_condition.gd`
+and the same three under `teach/starter/tests/`):
 
 ```bash
 GODOT_PROJECT=teach/solution ./scripts/run-test.sh ex1_sequence.gd 60   # must pass; same for ex2_selector, ex3_condition

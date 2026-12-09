@@ -2,7 +2,7 @@ extends Node2D
 ## A9 B4: the great wolf's debug view, toggled by the `debug_ai` action (F3); off by default.
 ## When on, over the wolf: the active path through its behaviour tree (root to the node where this tick's tick
 ## ended) and that node's name and answer, the 160 px lunge-range circle, and the line-of-sight ray, green when it
-## reaches the player and red up to where it is blocked.
+## reaches the player and red up to where it is blocked; and, while the wolf is armoured (R3 revised), "ARMOURED" in gold.
 ## Reads the wolf, its tree and its blackboard; writes only this node. When off it is hidden and does no per-tick work
 ## (physics processing off, nothing drawn), so it costs nothing while the game is measured.
 
@@ -11,6 +11,7 @@ const BLOCKED := Color(1.0, 0.25, 0.2, 0.9)
 const RANGE := Color(1.0, 0.85, 0.3, 0.55)
 const TEXT := Color(0.95, 0.95, 1.0, 1.0)
 const DIM := Color(0.7, 0.72, 0.8, 1.0)
+const GOLD := Color(1.0, 0.8, 0.2, 1.0)
 const FONT_SIZE := 8
 
 var enabled := false
@@ -19,6 +20,7 @@ var shown_path: PackedStringArray = []
 var shown_leaf := ""
 var shown_status := ""
 var shown_ray_blocked := false
+var shown_armoured := false
 var circle_radius := GreatWolf.LUNGE_RANGE
 
 @onready var wolf: GreatWolf = get_parent()
@@ -42,6 +44,7 @@ func _set_enabled(on: bool) -> void:
 		shown_path = []
 		shown_leaf = ""
 		shown_status = ""
+		shown_armoured = false
 	queue_redraw()
 
 
@@ -69,6 +72,7 @@ func _read() -> void:
 	shown_leaf = node.name
 	shown_status = BTNode.status_name(node.last_status)
 	shown_ray_blocked = not wolf.sight_clear
+	shown_armoured = wolf.armoured
 
 
 func _draw() -> void:
@@ -88,3 +92,5 @@ func _draw() -> void:
 		FONT_SIZE + 2, TEXT)
 	draw_string(font, Vector2(-120, top + 11), " > ".join(shown_path), HORIZONTAL_ALIGNMENT_CENTER, 240, FONT_SIZE,
 		DIM)
+	if shown_armoured:
+		draw_string(font, Vector2(-80, top - 11), "ARMOURED", HORIZONTAL_ALIGNMENT_CENTER, 160, FONT_SIZE + 2, GOLD)
