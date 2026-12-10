@@ -344,6 +344,16 @@ Everything I say in a session is recorded here or in the matching assignment's l
 - **What I understand now / still do not understand:** Not yet stated by me.
 - **Evidence and next step:** `assignments/08-final-project-pitch-film.md` on GitHub. Next: update the Canvas page; say whether the due date moves to Tuesday; when the GDD tool's art and sound sections are published, fix Assignment 8's line that says the tool has none.
 
+### 2026-12-10 — Claude Desktop on the Northeastern account, no API key
+
+- **Date and what I was working on:** 2026-12-10. Setup instructions for all three of my classes.
+- **I tried / expected:** I said *"For all classes, create a document on, you don't really need the Claude API, how somebody can download Claude Desktop, just like we are doing right now. Point Claude Desktop and give them access to their data, and have the language models run locally through the Northeastern Claude account rather than having to use an API key. So make a README on instructions, post it to all 3 classes, and show me the README."*
+- **What happened:** A new page, `prerequisites/claude-desktop/README.md`, is in this repository and in the INFO 7375 Prompt Engineering and INFO 7375 Computational Skepticism repositories. It covers the first Northeastern sign-in, requesting a Premium seat, installing the app, giving Claude one course folder in the Code tab, Chat for students without Premium, and sending prompts from scripts with `claude -p` instead of an API key. Two findings shaped it. Northeastern's portal lists Claude Code only under Claude Premium, a seat granted by request, so the page tells students to request one. And the language model does not run on the student's computer: the app, the files and the commands do, and the model answers from Anthropic's servers through Northeastern's plan. The page says so plainly.
+- **What I did:** Asked for it.
+- **What Claude or another person contributed:** Claude Code (Opus 5.5) read Northeastern's Claude portal and Anthropic's documentation on 2026-12-10, wrote the page, and ran its two `claude -p` examples, which worked with no API key set. It pushed the page. This repository has no prerequisites index, so nothing in it links to the page yet; the Canvas page needs the link. I have not read it.
+- **What I understand now / still do not understand:** Not yet stated by me. Open: whether every student should request a Premium seat.
+- **Evidence and next step:** `prerequisites/claude-desktop/README.md`. Next: read it; post the link on Canvas.
+
 ---
 
 ## GitHub pushes
@@ -375,3 +385,4 @@ Everything I say in a session is recorded here or in the matching assignment's l
 | 2026-11-20 | Log my request for the pitch video outline: the game in brief, every GDD section, an appendix |
 | 2026-11-20 | Log Assignment 8 rebuilt around the GDD, with the seven questions kept |
 | 2026-11-20 | Assignment 8: build the pitch film from the GDD, keep the seven questions, add the appendix |
+| 2026-12-10 | docs(prerequisites): Claude Desktop with the Northeastern account, no API key needed |
