@@ -354,6 +354,16 @@ Everything I say in a session is recorded here or in the matching assignment's l
 - **What I understand now / still do not understand:** Not yet stated by me. Open: whether every student should request a Premium seat.
 - **Evidence and next step:** `prerequisites/claude-desktop/README.md`. Next: read it; post the link on Canvas.
 
+### 2026-12-10 — No API key in student work, and Claude needs an internet connection
+
+- **Date and what I was working on:** 2026-12-10. The Claude Desktop setup page (the entry above).
+- **I tried / expected:** I said *"Yeah, so they should not include any API key because, again, you should not be putting API keys on the GitHub. And the entire point is that they don't need an API key. Yes, the model does not run on their laptop. So they need an internet connection. If you think the obvious, that they need an internet connection, is added, add that. Yes, they need an internet connection to run. The entire point is they do not need an API key to run, nor do I need an API key to validate because I'll run it locally as well."*
+- **What happened:** The Claude Desktop page now says, in its summary and in Step 6, that no API key goes in code, a repository or GitHub, and that work is checked by running it locally on the instructor's computer, signed in to Claude, so code that needs a key will not run there. It also says Claude needs an internet connection and does not work offline: a "What you need" list and a troubleshooting row. The same change is in the other two course repositories.
+- **What I did:** Made the calls.
+- **What Claude or another person contributed:** Claude Code (Opus 5.5) made the changes and wrote this entry.
+- **What I understand now / still do not understand:** Not yet stated by me.
+- **Evidence and next step:** `prerequisites/claude-desktop/README.md`. Next: read it.
+
 ---
 
 ## GitHub pushes
@@ -386,3 +396,4 @@ Everything I say in a session is recorded here or in the matching assignment's l
 | 2026-11-20 | Log Assignment 8 rebuilt around the GDD, with the seven questions kept |
 | 2026-11-20 | Assignment 8: build the pitch film from the GDD, keep the seven questions, add the appendix |
 | 2026-12-10 | docs(prerequisites): Claude Desktop with the Northeastern account, no API key needed |
+| 2026-12-10 | docs(prerequisites): Claude needs an internet connection; no API key in code, repositories or GitHub |
