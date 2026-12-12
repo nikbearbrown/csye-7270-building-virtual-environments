@@ -1,125 +1,101 @@
-# CHANGE-BRIEF — Assignment 9: a behaviour tree for the great wolf
+# CHANGE-BRIEF — Assignment 10: finishing The Little Flame Witch
 
-Zhefan Zhang (zhefan-z) · 2026-12-08 · game `walker-magic-zhefan`, from Assignment 7 at `840b501`
+Zhefan Zhang (zhefan-z) · 2026-12-12 · game `walker-magic-zhefan`, from Assignment 9 at `b0bc5a2f`
 
-**Authorship.** The technique, the boss, its numbers and the scenarios are my choices. claude.ai drafted this brief from them, including the learning objectives and the exercise plan, and I accepted them; if I rewrite the objectives in my own words, that goes in a dated revision below.
+**Authorship.** Every decision here is mine: the export target and downloading the templates, what is saved, the 3D gallery, which pitch items to finish (including the HD-2D cave as a backdrop and the story scenes), no tag. claude.ai drafted the text, the save rules (from Module 15's corrected rules), the test contract and the predictions from those decisions; I accepted them. Dated revisions go below.
 
-This is the first piece of my Assignment 8 pitch (*The Little Flame Witch*): the great-wolf boss, its brain written as a behaviour tree. The small wolves keep their Assignment 7 state machine; nothing about them changes.
+**Versioning.** No `a10` tag: the course repository is shared, and per-student tags are not used (the instructor, 2026-10-09), as in Assignments 3–9. The submitted commit SHA on branch `zhefan-z/assignment-10` identifies the version; the clean-clone check clones that branch and checks out that commit.
 
-## The technique
+## 1. The element: the great wolf's behaviour tree, finished
 
-A **behaviour tree** written from scratch in GDScript (Godot has none built in): a tree of nodes ticked from the root once per decision, where each node returns SUCCESS, FAILURE or RUNNING. Composite nodes (Sequence, Selector) decide which child runs; leaf nodes are conditions (is the player in range?) and actions (telegraph, lunge, stagger). It is worth teaching because it is how most action games organise an enemy with several behaviours and priorities, and because the RUNNING status (an action that takes many frames) is where people go wrong.
+**Technique unchanged** from Assignment 9: a behaviour tree written from scratch (`features/ai/bt/`) that is the great wolf's whole decision-making. It already runs in real play: level 1's CLEARED screen leads, with Enter, to the boss room. Finishing it means it keeps doing its job with the new systems live around it:
 
-**Where it does real work:** the great wolf, the boss of a new boss room (level 2 in my GDD). Level 1 still ends exactly as before (the WIN screen at the exit); from that screen, Enter loads the boss room. The tree replaces nothing that exists; it is the boss's whole decision-making. The boss is the Assignment 2 wolf sprite at twice the size, with 10 HP and a lunge that costs the player 2 HP (my Assignment 2 decisions).
+- **the title menu and the pause menu:** the tree must not tick while the game is paused, and a wind-up paused halfway must resume with the same remaining ticks;
+- **persistence:** defeating the wolf records the fight's time; the tree must not know about saving;
+- **the restart and the end screen:** R after the wolf falls, and the new end screen, must start a fresh fight with a fresh tree;
+- **the wolves' run cycle** (pitch item, below): an animation change only; the tree's decisions must not change.
 
-**The tree:**
+**Scenes it works in:** `game/boss_room.tscn` (both sides of the rock), reached from level 1 and from the title menu's Continue/Start flow. The `teach/` greybox projects keep their own tree and stay as they are.
 
-```
-Selector (root, priority order)
-├── Sequence: Dead?            → Die
-├── Sequence: Hit while telegraphing? → Stagger
-├── Sequence: Player in lunge range and visible?, Lunge ready? → Telegraph → Lunge → Recover
-├── Sequence: Player visible?  → Approach
-└── Patrol
-```
+**The Module 14 minimum for a behaviour-tree character**, checked in the first run: at least three behaviours with tree priorities (Die, Stagger, Attack, Hit chase, Sight chase, Patrol: yes); **hysteresis where a boundary could flicker** (the 160 px lunge range: to be inspected; if a player standing at 160 px can make it switch between Pause/Chase and Telegraph tick by tick, I will add a margin, for example enter at 160 px and leave at 176 px); a **read-only state property** that tests read instead of internals (to be confirmed).
 
-## The learner
+## 2. The test contract
 
-A Godot programmer who can write GDScript and has used signals and `_physics_process`, but has never written game AI or a behaviour tree. They have played action games with bosses, so they know what "the boss winds up before it attacks" looks like, but not how to code priorities between behaviours.
+Tests read only: the great wolf's read-only state and its HP; positions of the wolf and the player; the player's HP; the HUD's visible text; which scene is current; the focus owner in a menu; the save file's contents at the path the test set. Tests move the player only through `Input.parse_input_event` and fire only through mouse events. They never call the tree's tick, a decision function, the save code's internal functions, or a menu button's `pressed` handler directly; a menu is driven by key events (`ui_up`, `ui_down`, `ui_accept`, `ui_cancel`, Esc). Frame-counted tests run at a pinned rate (`60`, and the boss rules also at `30` and `144`); audio tests keep their earlier modes.
 
-## Learning objectives
+## 3. Save rules (written before any code)
 
-After the tutorial, the learner can:
+**What:** the best time to defeat the great wolf, from entering the boss room to the wolf's DEAD tick.
 
-1. **write a Sequence** that runs its children in order, stops at the first FAILURE, and returns RUNNING while a child is still running → Exercise 1, check `ex1_sequence.gd`;
-2. **write a Selector** that tries its children in priority order and returns the first that does not fail → Exercise 2, check `ex2_selector.gd`;
-3. **write a condition leaf** that reads the blackboard (distance and line of sight) without changing the game → Exercise 3, check `ex3_condition.gd`;
-4. **explain why an interrupt has to reset a running branch**, so the boss does not resume a lunge it was knocked out of → the challenge, and the tryout.
+- **Path:** `user://best_time.json` by default; the path is a property the save code reads, so a test can inject its own. On Windows `user://` is `%APPDATA%\Godot\app_userdata\<project name>\`.
+- **Format:** JSON, `{"version": 1, "best_ticks": <int>}` — whole physics ticks at 60 Hz, so no float rounding; the HUD shows it as seconds with two decimals.
+- **Reading, in this order:** read the file; parse it; read `version` **before any other field**.
+  - **Missing file:** no best time yet; no warning; playable.
+  - **Corrupt** (not JSON, not an object, `version` missing or not an integer, `best_ticks` missing, not an integer, or not positive): warn once on the HUD and in the log; treat as no best time; playable. The corrupt file is kept, renamed `best_time.corrupt.json`, the first time a new best is saved.
+  - **Newer version** (`version` > 1): warn; show no best time; **never overwrite it**, whatever else happens this session; playable.
+  - **Valid:** the whole file is validated before the live best time changes.
+- **Writing:** only when a fight's time beats the best (or there was none) and the file is not a newer version: write `best_time.json.tmp`, then rename it over `best_time.json`.
+- **Unwritable** (the folder or file cannot be written): warn; keep the new best in memory for this session; playable.
+- **Tests:** a test-mode session saves nothing unless the test sets a path; tests set paths inside a scratch folder; one test asserts the real save folder is unchanged. **Backstop on Windows:** every test run with `APPDATA` pointed at `../scratch-appdata`; whether Godot honours that override on this machine is checked first and recorded, before relying on it.
 
-## Implementation specification
+## 4. The front door
 
-**Observable rules** (60 Hz physics, one tree tick per physics tick):
+- **Title screen** (the new main scene): Start, 3D Gallery, Quit — `Button`s with `accessibility_name`, focus on Start set when the scene starts (`grab_focus.call_deferred()`), the best time shown if there is one.
+- **Pause menu** on Esc during play: Resume, Restart, Title, Quit, keyboard only, focus on Resume when it opens; Esc again resumes.
+- **End screen** after the great wolf falls: the fight's time, the best time and whether it is new; Enter returns to the title.
+- **Title screen art:** my generated witch portrait over the cave, labelled generated in the credits.
+- **Story scenes:** three short, skippable scenes with my generated portraits in a dialogue box: the opening (the witch, curious), before the great wolf (the wolf snarling, the witch determined), and after it falls (the wolf calm, the witch victorious). One or two lines each; any key advances, Esc skips. The tree does not tick while a scene is open.
+- **3D Gallery:** the Assignment 3 prop room (rock, crystal, chest) with the mage as before, now walkable, with the rock's box collider stopping her: this is where the Assignment 3 Blender assets and a 3D collision live in the finished game. Esc returns to the title.
 
-- **R1** When the player is within 160 px and in line of sight, the boss starts TELEGRAPH within one decision tick.
-- **R2** TELEGRAPH lasts 45 ticks (0.75 s; the small wolf's growl is 31), then LUNGE starts on the next tick and lasts 24 ticks.
-- **R3** A fireball hit during TELEGRAPH switches the boss to STAGGER on the hit tick; that cycle's LUNGE never starts.
-- **R4** A hit during LUNGE costs HP but does not cancel the lunge.
-- **R5** After LUNGE comes RECOVER for 40 ticks, and no new TELEGRAPH starts until it ends. STAGGER lasts 40 ticks too.
-- **R6** When the player is visible but beyond the lunge range, the boss approaches; when the player is not visible (behind the rock in scenario 2), it patrols.
-- **R7** Each fireball costs the boss 1 HP; at 0 HP (after 10 hits) it dies, whatever it was doing.
+## 4b. The HD-2D cave (my game's look)
 
-**Readability** (the instructor's Assignment 8 note: the warning, lunge and interruption must read at normal speed with the sound off): during TELEGRAPH the boss's eyes glow and a warning line shows the lunge's path; STAGGER has its own pose and a brief flash.
+Both rooms get a **real 3D cave behind the 2D gameplay**, the boss room first, then level 1 with the same cave pieces once the boss room passes my look check; the fallback my Assignment 8 pitch named for the 2D-to-3D risk: the gameplay layer (bodies, collision, the tree, every test) does not change; a 3D scene is rendered behind it.
 
-**Scenarios:** (1) the flat boss room; (2) the same room with a rock that blocks line of sight.
+- **What:** low-poly cave walls and floor built in Godot from primitives, with my Assignment 3 rock, crystal and chest (`.glb`) placed in it; a cold cave light and warm fire lights; depth of field and fog; a 3D camera that follows the player's x so the cave moves with parallax behind the pixel sprites.
+- **Must not change:** every test's result; the 2D scene's node paths; gameplay. Visual only.
+- **Evidence:** every suite unchanged; frame time measured with and without the backdrop on the RTX 5060 Laptop GPU; my look check in play (readable at normal speed with the sound off, sprites not lost against the cave).
+- **Level 1:** the same backdrop, reusing the boss room's cave pieces. Level 1 is what Assignment 7's pin and most earlier tests load, so its node paths and every tick of every test must stay the same; its Assignment 7 torch lights, embers and colour grade stay in front of the backdrop, and I check again that the mage and the wolf stay readable against it (Assignment 7 measured the robe-to-cave contrast at 3.07). If time runs short, level 1 keeps its 2D background and the ledger says so.
 
-**Boundaries:** player movement, collision, input, the game-state authority from Assignment 7 (one AnimationPlayer per sprite, played only by the state code), the small wolves, level 1, earlier effects and animations, and every earlier test stay unchanged. The tree reads game state through a blackboard and writes only the boss's own state.
+## 5. Export
 
-**Debug view:** an input action (`debug_ai`, F3) toggles a view showing the active path through the tree, the current leaf above the boss, the lunge-range circle and the line-of-sight ray.
+- **Target:** Windows Desktop. **Renderer:** Forward+ (Vulkan), the one I built on. **No renderer change**, so no earlier feature is put at risk; decals, compute shaders, particle trails and SDF collision all stay supported on Forward+.
+- **Preset:** `export_presets.cfg` committed, excluding `tests/`, `teach/`, `youtube/`, `logs/` and `*.md`; no credentials (`.godot/export_credentials.cfg` never committed).
+- **Templates:** installed by me on 2026-12-12 through the editor's Export Template Manager (Official Releases mirror), **Windows x86_64 only**, not the full set (about 1.3 GB); they live in the editor's template folder, not the repository.
+- **State I expect to claim:** **export-ready**: a release export to `build/windows/`, launched and played by me, its SHA-256 recorded; the package kept out of git.
 
-**Evidence split:**
+## 6. The pitch ledger (my Assignment 8 "will exist" list, with my predictions)
 
-| Rule | Evidence |
+| Will exist (A8) | Predicted |
 |---|---|
-| R1–R7 | Headless tests through the real loop: the player driven by `Input.parse_input_event`, a fireball cast at a chosen tick, seeded `RandomNumberGenerator`, fixed 30/60/144 fps; never calling the tree's tick directly |
-| Readability | My eyes, at normal speed with the sound off |
-| Debug view shows the decision the tests assert | My eyes, toggled in play |
+| The two to three 3D cave levels and the HD-2D camera | **Changed**: two levels (level 1 and the boss room), gameplay in 2D; both rooms have a real 3D cave behind the 2D gameplay, with a following camera, depth of field and lights (section 4b) |
+| The sprites placed in 3D | **Changed**: in both rooms the sprites stand in front of the 3D cave rather than inside it; in the 3D Gallery the mage is a billboard inside the A3 prop room |
+| The look (GDD section 10) | **Changed**: depth of field, fog and fire lights in the 3D cave behind both rooms; the cave lights, embers and lunge afterimage (A7) and the red/gold telegraph and stagger flash (A9); hit-stop, camera shake and a boss title card dropped |
+| The four story scenes in the game | **Changed**: three scenes (opening, before and after the great wolf); the campfire scene is dropped with the campfire |
+| The heal spell | **Dropped** (time) |
+| The great-wolf boss | **Delivered** (A9, now finished) |
+| Spikes and a rolling boulder | **Dropped** (time) |
+| The chest-and-campfire rest point | **Dropped** (time); the chest appears in the 3D Gallery |
+| A title and an end screen | **Delivered** (this assignment) |
+| The Windows export | **Delivered** if the release export runs (this assignment) |
+| A test report for the slice | **Delivered** (`TEST-REPORT.md`) |
 
-**Budget:** at most 4 agents running a tree (the boss now; up to 3 more later), at 60 fps: **at most 0.05 ms of CPU per agent per frame**, measured with the Assignment 6 cost method (empty-scene baseline, 60 warm-up frames, 300 timed frames, three fresh processes, `--fixed-fps 60`, debug view off).
+**Also finishing (my A9 known limitation):** a **run cycle for both wolves**, keyed on the Assignment 7 cutout rig (front and rear pivots), so no new art. This changes the small wolf's animation, which Assignment 7's pin compares tick by tick. **Why it may change:** both wolves visibly slide on one frame, which I saw in my Assignment 9 playtest. **What must not change:** every wolf's state, position, HP and timing. The re-pin is its own commit, after I have watched it in play, as in Assignment 7.
 
-## Exercise plan
+## 7. Predictions
 
-The starter and solution are greybox projects under `teach/`: a box for the boss, a capsule for the player, a block for the rock, the tree library, and one scene per scenario.
+- **The gap my Assignment 9 tests do not cover (the audit will probe it):** the player hides behind the rock right after hitting the wolf. The wolf chases on the hit (R8) without line of sight, reaches the rock, and is within 160 px but not "visible", so the attack branch never fires; I predict it stands at or on the player for the rest of the 180 ticks without attacking or patrolling. Nobody specified what a hit-chase should do when it arrives without sight. A second probe: a player standing exactly at the 160 px boundary.
+- **Where the existing tests' runs will save once persistence exists:** test-mode sessions save nothing, by rule. But I predict that `test_boss_rules.gd` (R7 kills the wolf) and `test_boss_entry.gd` would record a best time through game code if that rule were missing; the real-folder test and the `APPDATA` backstop are there to catch it.
+- **Files a fresh-clone import will create that are not committed:** `.godot/` in each of the three projects (ignored), and `.uid` files for any new script or resource that was not imported before committing; the clean-clone check will list them with `git status --short`.
+- **Without templates:** `--export-release` fails with a "no export template found" error naming the 4.7.2 template path; `--export-pack` succeeds, because it needs no templates.
 
-| Exercise | Starter provides | Learner writes | Check asserts | Typical wrong answer → message |
-|---|---|---|---|---|
-| 1 Sequence | The tree, all leaves, a Sequence whose `tick()` returns SUCCESS | `Sequence.tick()` | With the player in range, the boss enters TELEGRAPH, then LUNGE, then RECOVER, in order | Restarting from child 0 every tick → "TELEGRAPH restarted every tick: your Sequence forgets which child was RUNNING" |
-| 2 Selector | A working Sequence, a Selector that returns FAILURE | `Selector.tick()` | A hit during TELEGRAPH leads to STAGGER; with nobody in sight the boss patrols | Ticking every child → "the boss patrolled and telegraphed in one tick: your Selector must stop at the first child that does not fail" |
-| 3 Condition | A working tree, `PlayerInRange` returning false | `PlayerInRange.tick()` using distance and a line-of-sight ray | In scenario 1 the boss telegraphs; in scenario 2, behind the rock, it does not | Distance only → "the boss telegraphed through the rock: check line of sight, not only distance" |
+**Predicted failure cases, and the checks:**
 
-**Challenge** (no check): make the stagger interrupt reset the lunge branch, and explain what goes wrong if it does not.
-
-## Predicted learner challenges
-
-1. Treating RUNNING like SUCCESS, so a Sequence moves on before the telegraph has finished.
-2. Getting the Selector's priority order backwards, so patrol wins over attacking.
-3. Writing the condition to change state (for example, setting the boss's target) instead of only reading.
-
-## Predicted implementation failures
-
-| Failure | Check that would catch it |
-|---|---|
-| A Sequence that forgets its running child, so TELEGRAPH restarts every tick and never ends | R2's tick count |
-| The stagger interrupt does not reset the running lunge branch, so the lunge resumes after the stagger | R3: no LUNGE in that cycle |
-| The tree ticks on `_process` instead of the physics tick, so tick counts change with the frame rate | R2 and R5 at 30, 60 and 144 fps |
-| The line-of-sight ray hits the boss's own collider and never sees the player | R1 in scenario 1 |
-| The debug view keeps drawing when off and costs time | the cost run with the view off, against the budget |
-
-## Short answers
-
-1. **Built into Godot?** No. Godot 4 has no behaviour tree; I write the nodes myself.
-2. **Which clock?** The physics tick: one tree tick per 60 Hz physics frame, so a 4-agent cost is about four tree ticks per frame, measured against the 0.05 ms budget.
-3. **Deterministic enough to test?** A fixed frame rate, fixed spawn positions, input driven by script, and one seeded `RandomNumberGenerator` (the only randomness: a short idle pause before each approach).
-4. **Headless versus learner?** Objectives 1–3 are verified by the checks; objective 4 (explaining why an interrupt resets a branch) only a real learner can show.
-
-## Revision 2026-12-08 — after my first playtest
-
-**What I saw.** In the boss room I could stand far away and hit the great wolf with fireball after fireball: it only reacts inside 160 px, and a fireball flies much farther, so the fight had no threat. I also saw that both the small wolves and the great wolf slide across the floor on one run frame.
-
-**Change (mine): the great wolf chases.** R1–R5 and R7 stay as they are. R6 is replaced, and R8 is new:
-
-- **R6 (revised)** When the player is visible but beyond 160 px, the boss waits a short seeded pause (the only randomness) and then **chases** at a fast run until the player is within 160 px, where R1 takes over. When the player is not visible and the boss has not been hit, it patrols.
-- **R8 (new)** A fireball hit while the boss is patrolling, pausing or chasing makes it chase **at once**, toward the player, even without line of sight, until the player is within 160 px and visible (R1) or 180 ticks pass without that (then it patrols again).
-
-Its evidence is the same headless rules test, with R6 and R8 assertions at 30, 60 and 144.
-
-**Not changed now (mine): the run animation.** Giving the wolves a run cycle would change the small wolf, which this assignment keeps fixed, and is not part of the technique. Both wolves keep sliding on one frame in this assignment; a run cycle for both is planned for the final project and listed as a known limitation.
-
-## Revision 2026-12-08 (evening) — the stagger lock
-
-**What was found.** Claude Code's R8 test showed that a player who casts on every cooldown (21 ticks, shorter than the 45-tick telegraph) staggers every telegraph and wins without moving: the great wolf died without ever lunging.
-
-**Change (mine): interrupt once, then dodge.** R3 is revised:
-
-- **R3 (revised)** A fireball hit during TELEGRAPH switches the boss to STAGGER on the hit tick, and that cycle's LUNGE never starts. **The next TELEGRAPH after a stagger cannot be staggered**: its warning line and eye glow turn gold instead of red, a hit still costs 1 HP, and the LUNGE follows after its 45 ticks. After that armoured cycle (LUNGE and RECOVER), the next TELEGRAPH can be staggered again.
-
-So the player interrupts the first telegraph and has to read the gold one and jump away. Evidence: the rules test, at 30, 60 and 144, including a still player casting on every cooldown who must now be lunged.
+1. A boss test records a best time into the real `user://` (hash the real save folder before and after the whole suite).
+2. On Windows, renaming the temporary file over an existing save fails, leaving only `best_time.json.tmp` (a round-trip test that saves twice and reads back).
+3. After returning from the pause menu or a game, no menu button has focus, so the keyboard does nothing (a test reads the focus owner after each scene start and after resume).
+4. Pausing during a wind-up changes its length (a test pauses for 30 ticks mid-telegraph and asserts 45 unpaused telegraph ticks).
+5. The export pack ships `tests/`, `teach/`, `youtube/` or logs (the pack listing).
+6. The run cycle changes more than the animation in the small wolf's pin (a diff of the pin's fields).
+7. Adding the backdrop to level 1 changes a node path or a tick in Assignment 7's pin (the pin and every earlier suite rerun after it).
+8. The 3D backdrop makes the pixel sprites hard to read, or costs enough frame time to matter (my look check; frame time with and without it).
+9. A story scene left open lets the tree tick, or input during it moves the player (a test opens a scene and asserts the wolf's state and the player's position do not change).
