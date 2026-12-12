@@ -29,7 +29,7 @@ extends SceneTree
 ##    from H across bearing b, 8 m wide; her spot P is 8 m from H behind it.
 ##  - She is PLACED 7 m to the side of H (in clear sight, within 10 m): the
 ##    enemy wakes (R1/R2); on the first CHASING tick she is PLACED at P.
-##  - 180 ticks (3 s) are sampled.
+##  - 360 ticks (6 s) are sampled; A4 is read at 3 s (180 ticks) as before.
 
 const Rig = preload("res://tests/a9_rig.gd")
 const TYPE := "thug"
@@ -38,7 +38,15 @@ const WALL_WIDTH := 8.0
 const WALL_THICK := 0.8
 const BEHIND := 8.0
 const SIDE := 7.0
-const TICKS := 180
+## The sampling window. Revised 2026-12-12 (user: "change it as
+## recommended"): the first version sampled 3 s, which did not allow for the
+## detour. The run's rebaked path round the wall is 13.374 m (F2 prints it)
+## and a thug walks 2.52 m/s (Enemy.current_speed(), A6 prints it): about
+## 5.3 s, 318 ticks. 6 s covers that walk; A6 prints the predicted tick
+## (path length / speed * 60) beside the tick the enemy really got there.
+const TICKS := 360
+## A4 ("it did not stop at the wall") stays at 3 s, as first written.
+const A4_TICK := 180
 
 var r
 
@@ -159,8 +167,12 @@ func run() -> void:
 	var c_local: Vector2 = wall_local(start_e, centre, b, side)
 	r.note("start: enemy (%.3f, %.3f), %.3f m from her, wall-local (%.3f, %.3f)" % [start_e.x, start_e.z, d_start, c_local.x, c_local.y])
 
-	# ---- 180 ticks ------------------------------------------------------------
+	# ---- 360 ticks (A4 is read at tick 180) ------------------------------------
 	var t0: int = r.tick()
+	var a4_e := Vector3.ZERO
+	var a4_d := -1.0
+	var a4_local := Vector2.ZERO
+	var reach_at := -1
 	var bent_at := -1
 	var bent_ratio := 0.0
 	var max_ratio := 0.0
@@ -190,20 +202,34 @@ func run() -> void:
 		if timer > last_timer + 0.0001: resets.append(t)
 		last_timer = timer
 		if moving_until < 0 and straight <= float(e.attack_profile.reach) + 0.5: moving_until = t
+		if reach_at < 0 and straight <= float(e.attack_profile.reach): reach_at = t
+		if t == A4_TICK:
+			a4_e = pos
+			a4_d = r.flat(pos, player.global_position)
+			a4_local = loc
 		if t % 30 == 0: trail.append("%d:(%.2f,%.2f):%.2f:x%.2f:%s" % [t, loc.x, loc.y, straight, ratio, Enemy.State.keys()[e.state]])
 	var end_e := e.global_position
 	var d_end: float = r.flat(end_e, player.global_position)
-	var end_local: Vector2 = wall_local(end_e, centre, b, side)
+	r.note("end of window (tick %d): enemy (%.3f, %.3f), %.3f m from her; at tick %d: (%.3f, %.3f), %.3f m from her" % [
+		TICKS, end_e.x, end_e.z, d_end, A4_TICK, a4_e.x, a4_e.z, a4_d])
 	r.note("trail (tick:wall-local along,across:distance to her:path ratio:state): %s" % str(trail))
 	r.note("path first bent at tick %d (x%.3f), largest ratio x%.3f; widest %.3f m across; reached her reach at tick %d; re-path ticks %s" % [
 		bent_at, bent_ratio, max_ratio, max_across, moving_until, str(resets)])
 	r.check("R4", "A1", "within the first re-path (19 ticks) its navigation path is longer than 1.2 x the straight line to her (tick %d, x%.3f)" % [bent_at, bent_ratio],
 		bent_at >= 1 and bent_at <= 19)
-	r.check("R4", "A2", "over 3 s its distance to her falls by more than 3 m (positive control F4: %.3f -> %.3f m)" % [d_start, d_end], d_end < d_start - 3.0)
-	r.check("R4", "A3", "on no tick does it stand inside the wall's footprint or off open ground", inside.is_empty() and shut.is_empty(),
+	r.check("R4", "A2", "over %.0f s its distance to her falls by more than 3 m (positive control F4: %.3f -> %.3f m)" % [TICKS / 60.0, d_start, d_end], d_end < d_start - 3.0)
+	r.check("R4", "A3", "on no tick of the %d does it stand inside the wall's footprint or off open ground" % TICKS, inside.is_empty() and shut.is_empty(),
 		"inside %s, off open ground %s" % [str(inside), str(shut)])
-	r.check("R4", "A4", "it did not stop at the wall: at 3 s it is past the wall on her side or within reach of her (wall-local along %.3f m, %.3f m from her)" % [end_local.x, d_end],
-		end_local.x > WALL_THICK * 0.5 or d_end <= float(e.attack_profile.reach) + 0.5)
+	r.check("R4", "A4", "it did not stop at the wall: at 3 s it is past the wall on her side or within reach of her (wall-local along %.3f m, %.3f m from her)" % [a4_local.x, a4_d],
+		a4_local.x > WALL_THICK * 0.5 or a4_d <= float(e.attack_profile.reach) + 0.5)
+	# The predicted tick: the rebaked path length (F2, `after`) over the speed
+	# the enemy reports, in physics ticks. Both are read from the run.
+	var reach: float = float(e.attack_profile.reach)
+	var path_len: float = r.polyline_length(after)
+	var speed: float = e.current_speed()
+	var predicted: float = path_len / maxf(speed, 0.001) * 60.0
+	r.check("R4", "A6", "within %d ticks it comes within its attack reach (%.1f m) of her (first tick %d; predicted %.0f = %.3f m / %.3f m/s * 60)" % [
+		TICKS, reach, reach_at, predicted, path_len, speed], reach_at >= 1 and reach_at <= TICKS)
 	var window_end: int = moving_until if moving_until >= 0 else TICKS
 	var gaps: Array[int] = []
 	for i in range(1, resets.size()):

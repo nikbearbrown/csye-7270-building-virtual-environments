@@ -1,0 +1,25 @@
+The user decided A2 (translated: "change it as recommended"). The step 3
+test is committed as delivered with A2 failing (1553c0b2); this change is
+its own commit.
+
+The error was the plan's 3 s window, which did not allow for the detour:
+the rebaked path is 13.374 m and a thug walks 2.52 m/s, about 5.3 s. Change
+tests/test_a9_r4_path.gd only:
+- Sample 6 s (360 ticks) instead of 3 s, and say in a comment why (path
+  length over speed, read from the run, not a free number).
+- Keep A2's expected value: over the window its distance to her falls by
+  more than 3 m. Do not lower the 3 m.
+- Add A6: within the window it comes within its attack reach of her
+  (attack_profile.reach, 2.4 m for a thug, read from the enemy), and
+  print the tick it first did so beside the predicted tick
+  (path length / speed * 60).
+- A3 (never inside the wall or off open ground) and A5 (re-path cadence)
+  cover the whole window; A4 stays at 3 s as it was.
+Change nothing else: no other assertion's expected value, no fixture, no
+other file.
+
+Run it through the wrapper twice and show the real output; the two runs
+must print the same values:
+./scripts/run-test.sh test_a9_r4_path.gd 60 600
+If A2 or A6 still fails, report it with the output; do not weaken it. Do
+not commit.
