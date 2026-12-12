@@ -1,6 +1,6 @@
 extends Node3D
 enum {IDLE, CHASING, RETURNING}
-var exercise = 1
+@export var exercise := 1
 var state = IDLE
 var home = Vector3.ZERO
 var enemy = Node3D.new()
@@ -13,7 +13,6 @@ var cooldown = 0.0
 var speed = 4.0
 var status = Label.new()
 var elapsed = 0.0
-var auto_run = true
 var wall
 var trace = Node3D.new()
 
@@ -96,7 +95,6 @@ func clear_ray():
 	return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 func _physics_process(dt):
-	if not auto_run: return
 	elapsed += dt
 	if exercise != 2:
 		var v = Input.get_vector("ui_left","ui_right","ui_up","ui_down")

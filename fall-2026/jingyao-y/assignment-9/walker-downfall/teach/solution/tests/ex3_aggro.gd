@@ -8,8 +8,7 @@ func check(ok, message):
 func steps(n):
 	for i in n: await physics_frame
 func run():
-	lab = preload("res://lab.gd").new()
-	lab.exercise = 3
+	lab = preload("res://ex3_aggro.tscn").instantiate()
 	root.add_child(lab)
 	await physics_frame
 	await scenario()
