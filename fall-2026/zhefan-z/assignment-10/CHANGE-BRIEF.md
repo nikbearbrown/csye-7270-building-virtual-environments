@@ -145,3 +145,23 @@ What the inspection found, and my decisions. The original sections above stay as
   game's 3D assets from Assignment 3 with real 3D collision.
 - The HD-2D cave backdrop (section 4b) is how my 3D assets reach the
   levels.
+
+## Revision 5 (2026-12-12, after my look check of run 4)
+- The rock is a hiding place. The witch can walk behind it; she is
+  drawn behind it and the rock turns half transparent while she
+  overlaps it, so she stays visible. The great wolf is too big to
+  follow (revision 3). Fireballs are stopped by the rock, so hiding
+  is only defence: to attack, she has to come out. The doubled
+  interval stays.
+- The run cycle looked like the body's front and back halves
+  twitching. Try once more with the body in one piece: the whole
+  wolf bobs with its stride, leans forward a little, squashes and
+  stretches. If that still looks wrong to me, the run cycle is
+  dropped and the ledger says so.
+- The look is still too plain, and level 1 has no backdrop yet. My
+  aim since Assignment 8: look lavish by simple means, in the
+  effects and the backdrop, in the HD-2D spirit (Octopath
+  Traveler's light and depth; the glowing particles and foreground
+  silhouettes of games like Ori and Hollow Knight). Gameplay,
+  timing and every test result stay as they are; readability with
+  the sound off comes first; frame time is measured.
