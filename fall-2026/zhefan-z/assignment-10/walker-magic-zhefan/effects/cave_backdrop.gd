@@ -32,6 +32,10 @@ const FOLLOW := 5.0
 ## environment). Level 1 keeps the darker background of its Assignment 7 grade (Background/Darken, a CanvasModulate,
 ## does not reach the 3D cave), so its sprites keep their contrast.
 @export var brightness := 1.0
+## A10 run 5: with no player (the title screen), the camera drifts by itself: `drift` units to each side over
+## `drift_period` seconds.
+@export var drift := 0.0
+@export var drift_period := 40.0
 @export var flat_paths: Array[NodePath] = []
 
 ## Pooled lights for fireballs and flashes, and how far behind the gameplay plane they sit (they light the floor and
@@ -41,6 +45,7 @@ const LIGHT_Z := -0.8
 
 var enabled := true
 var _free_lights: Array[OmniLight3D] = []
+var _time := 0.0
 var _following := {}    # Node2D (a fireball) -> OmniLight3D
 var _flashes := []      # [light, time left, duration, peak energy]
 
@@ -77,6 +82,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	_time += delta
 	camera.position.x = lerpf(camera.position.x, _target_x(), 1.0 - exp(-FOLLOW * delta))
 	for target: Variant in _following.keys():   # untyped: a fireball may have been freed since the last frame
 		var l: OmniLight3D = _following[target]
@@ -141,5 +147,5 @@ func _release(l: OmniLight3D) -> void:
 
 func _target_x() -> float:
 	if _player == null or not is_instance_valid(_player):
-		return 0.0
+		return drift * sin(TAU * _time / drift_period)
 	return (_player.global_position.x - center_x) / PX * PARALLAX
