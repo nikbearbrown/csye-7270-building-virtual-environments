@@ -44,9 +44,9 @@
     (`run-test.sh:5`); log `logs/<test>_60fps.log` (`:24`).
   - Baseline (present, game only: lists the root `tests/test_*.gd`): `./scripts/run-baseline.sh <label> [jobs]`
     (`run-baseline.sh:2,19`); slow suites 1200 s (`:10,13`).
-  - Starter (PLANNED, `teach/starter/` absent): `GODOT_PROJECT=teach/starter ./scripts/run-test.sh <check>.gd 60`;
+  - Starter: `GODOT_PROJECT=teach/starter ./scripts/run-test.sh <check>.gd 60`;
     log `logs/starter_<check>_60fps.log` (`run-test.sh:11,23-24`).
-  - Solution (PLANNED, `teach/solution/` absent): `GODOT_PROJECT=teach/solution ./scripts/run-test.sh <check>.gd 60`
+  - Solution: `GODOT_PROJECT=teach/solution ./scripts/run-test.sh <check>.gd 60`
     (example name `ex1_activation.gd`, `run-test.sh:6`); log `logs/solution_<check>_60fps.log`.
   - Exercise 3 (PLANNED): one run at 60, like the others. The check itself runs its scenario at
     `Engine.physics_ticks_per_second` 30, 60 and 120, because `--fixed-fps` pins the frame rate, not
@@ -108,8 +108,8 @@ Exactly one node writes each piece of state. Never add a second writer.
 
 ## Unconfirmed
 
-- AGENTS.md does not exist; `teach/` does not exist; check file names are not fixed by the brief.
-- Renderer: no engine log in this repo shows Forward+/D3D12 (the A7 log is not here); `README.md` is still A7's.
+- Run `bash scripts/check-teach.sh` for ex1_activation, ex2_path, ex3_aggro and ex4_return in both projects. Each script is under its project’s tests/ folder.
+- Windowed capture confirmed Forward+ / D3D12 in logs/a9_field.log.
 - `shaders/particles_generated.gdshader` (A6) is not in `shaders/` here. `CHANGE-BRIEF.md` line refs may drift.
 
 ## Resolved in review (agent, accepted by the user)
