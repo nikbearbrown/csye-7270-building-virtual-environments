@@ -1,0 +1,48 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS PRE P1 Engine.physics_ticks_per_second is 60  60
+PASS PRE P2 Engine.time_scale is 1  1.0
+PASS PRE P3 main.tscn built a GameManager
+  seeds: fixed_map_seed 1729, game.seed_rng(1729) after the scene is built
+  seed(1729) after the floor is built
+FIXTURE (between ticks) game._clear_field(): the floor's own enemies, posts and containers removed
+FIXTURE (between ticks) player.invulnerable = true
+FIXTURE (between ticks) threat.value = 0
+PASS PRE P4 one physics tick per step (--fixed-fps 60)  1
+PASS PRE P5 physics delta is 1/60 s  0.016666667
+PASS PRE P6 in the field, the simulation running
+PASS PRE P7 navigation is ready (F4)
+PASS PRE P8 the floor is cleared: no enemy, no guard post
+  area: candidates tried 1; home (0.000, -22.000); bearing (0.2588, 0.9659)
+PASS PRE P9 found a 13 x 11 m open area with room to stand at the five key spots and clear sight across it
+  navmesh path H -> P before the wall: 3 points, 8.000 m for 8.000 m straight (x1.000)
+PASS R4 F1 fixture: before the wall the navmesh path from H to P is straight (under 1.05 x the line) and the line of sight clear  x1.000
+FIXTURE (between ticks) navmesh wall added at (1.035, -18.136): 8.0 m wide, 0.8 m thick, 3.0 m tall, collision layer 1, child of the NavigationRegion3D; floor navmesh baked again (73 ms)
+  region navmesh: 804 polygons before, 817 after, same object false; wall in tree true, parent @NavigationRegion3D@3200
+  navmesh path polled for 3 ticks after the bake
+  navmesh path H -> P with the wall: 13 points, 13.374 m (x1.672), ends 0.000 m from P
+PASS R4 F2 fixture: with the wall the navmesh path from H to P goes round it (over 1.2 x the line) and still reaches P  x1.672
+PASS R4 F3 fixture: the wall blocks the line of sight from H to P
+  wall route: 1, a test wall in the rebaked navmesh
+PLACED (between ticks) player at (2.578, 8.456), aimed (28.284, 6.284): away while the enemy is spawned
+FIXTURE (between ticks) spawned thug at (0.000, -22.000) via GameManager._spawn_enemy
+PASS PRE P10 the enemy is NORMAL, IDLE, radius 10 m, at H  0.000 m from H
+PLACED (between ticks) player at (-6.761, -20.188), aimed (-6.761, -20.188): 7 m to the side of the enemy, in clear sight, to wake it
+PASS R4 F4 fixture: seen from the side, the enemy is CHASING (tick 1)
+PLACED (between ticks) player at (2.071, -14.273), aimed (2.071, -14.273): behind the wall, 8 m from H
+  start: enemy (-0.041, -21.989), 8.000 m from her, wall-local (-4.000, 0.042)
+  trail (tick:wall-local along,across:distance to her:path ratio:state): ["30:(-3.33,1.11):7.42:x1.75:CHASING", "60:(-2.67,2.18):7.02:x1.58:CHASING", "90:(-2.00,3.25):6.83:x1.57:CHASING", "120:(-1.33,4.30):6.85:x1.28:CHASING", "150:(-0.39,4.84):6.54:x1.31:CHASING", "180:(0.76,4.87):5.85:x1.14:CHASING"]
+  path first bent at tick 1 (x1.677), largest ratio x1.857; widest 5.021 m across; reached her reach at tick -1; re-path ticks [20, 39, 58, 77, 96, 115, 134, 153, 172]
+PASS R4 A1 within the first re-path (19 ticks) its navigation path is longer than 1.2 x the straight line to her (tick 1, x1.677)
+FAIL R4 A2 over 3 s its distance to her falls by more than 3 m (positive control F4: 8.000 -> 5.851 m)
+PASS R4 A3 on no tick does it stand inside the wall's footprint or off open ground  inside [], off open ground []
+PASS R4 A4 it did not stop at the wall: at 3 s it is past the wall on her side or within reach of her (wall-local along 0.763 m, 5.851 m from her)
+PASS R4 A5 while it walks to her the path is renewed every 0.3 s (18 +- 1 ticks; gaps [19, 19, 19, 19, 19, 19, 19, 19])
+FIXTURE (between ticks) wall removed
+  the wall is removed; the navmesh is not baked again (the test ends)
+PASS PRE P12 no threat patrol entered during the test (threat 1.27)
+RESULT: 20 checks, 1 failures
+WARNING: 204 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 25 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

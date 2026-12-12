@@ -213,6 +213,52 @@ func add_wall(centre: Vector3, along: Vector3, width: float, thickness: float) -
 	fixture("wall added at (%.3f, %.3f): %.1f m wide, %.1f m thick, %.1f m tall, collision layer 1, not in the navmesh" % [centre.x, centre.z, width, thickness, WALL_HEIGHT])
 	return wall
 
+## (Added in plan step 3.) The same box as add_wall, but a child of the
+## floor's NavigationRegion3D (world_map._generated_root,
+## continuous_world_map.gd:120, 323), and the floor's navmesh baked again with
+## the game's own world_map._build_navigation_mesh() (:2836-2847; the game
+## does the same for a boss arena's gate, game_manager.gd:1290), so the
+## navmesh knows the wall. The bake parses the region's static colliders
+## (PARSED_GEOMETRY_STATIC_COLLIDERS, SOURCE_GEOMETRY_ROOT_NODE_CHILDREN). The
+## map is flushed with NavigationServer3D.map_force_update and two ticks
+## pass. The caller asserts that the path really bends round it.
+func add_nav_wall(centre: Vector3, along: Vector3, width: float, thickness: float) -> StaticBody3D:
+	var wall := StaticBody3D.new()
+	wall.name = "A9TestNavWall"
+	wall.collision_layer = 1
+	wall.collision_mask = 0
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(width, WALL_HEIGHT, thickness)
+	shape.shape = box
+	wall.add_child(shape)
+	var region: NavigationRegion3D = game.world_map._generated_root
+	region.add_child(wall)
+	var dir := Vector3(along.x, 0.0, along.z).normalized()
+	wall.global_basis = Basis.looking_at(dir, Vector3.UP)
+	wall.global_position = Vector3(centre.x, game.ground_y(centre) + WALL_HEIGHT * 0.5, centre.z)
+	var started := Time.get_ticks_msec()
+	game.world_map._build_navigation_mesh()
+	NavigationServer3D.map_force_update(game.world_map.navigation_map_rid())
+	fixture("navmesh wall added at (%.3f, %.3f): %.1f m wide, %.1f m thick, %.1f m tall, collision layer 1, child of the NavigationRegion3D; floor navmesh baked again (%d ms)" % [
+		centre.x, centre.z, width, thickness, WALL_HEIGHT, Time.get_ticks_msec() - started])
+	await step(2)
+	NavigationServer3D.map_force_update(game.world_map.navigation_map_rid())
+	return wall
+
+## (Added in plan step 3.) The length of a navigation path from `from` to
+## `to` on the floor's map (NavigationServer3D.map_get_path, read-only, as
+## game_manager.gd:4590 and tests/test_guards.gd:90 query it), and its end.
+func nav_path(from: Vector3, to: Vector3) -> PackedVector3Array:
+	var rid := game.world_map.navigation_map_rid()
+	return NavigationServer3D.map_get_path(rid, NavigationServer3D.map_get_closest_point(rid, from), NavigationServer3D.map_get_closest_point(rid, to), true)
+
+func polyline_length(path: PackedVector3Array, flat_only: bool = true) -> float:
+	var total := 0.0
+	for i in range(1, path.size()):
+		total += flat(path[i - 1], path[i]) if flat_only else path[i - 1].distance_to(path[i])
+	return total
+
 func remove_wall(wall: StaticBody3D) -> void:
 	if not is_instance_valid(wall): return
 	fixture("wall removed")

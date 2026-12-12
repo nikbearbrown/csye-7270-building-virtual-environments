@@ -1,0 +1,33 @@
+Plan step 2 is committed (9b52f9d3) after review. Plan step 3 is approved:
+R4, pursuit by path (scenario S3).
+
+Implement only that step: tests/test_a9_r4_path.gd as your plan describes
+it, using tests/a9_rig.gd. You may add helpers to tests/a9_rig.gd (a
+navmesh-aware wall, say); do not change what its existing functions do, and
+re-run the R1, R2 and R3 tests afterwards if you touch it. Change no game
+code and no other file.
+
+Keep in mind brief r2 (2): while chasing, the enemy's target is her current
+position every tick, and _step_toward refuses a step that crosses a
+sight-blocking body. So a wall that is not in the navmesh makes the enemy
+stop at its face; R4 needs a wall the navmesh knows (your plan's rebake),
+or, if the rebake precondition fails, the plan's fallback: a pillar or
+cliff the seeded floor already has (as tests/test_guards.gd:245-266 finds
+one). Say which you used and why. Reading
+_nav_agent.get_current_navigation_path() is allowed (read-only, brief r2
+Q2); setting target_position or forcing a re-path is not.
+
+The same rules as steps 1 and 2: real loop at 60 ticks/s and time_scale 1
+(preconditions), seed 1729 with seed_rng and seed(), PLACED / FIXTURE lines
+for every declared fixture (r2 Q4, r3), never a write to state, aggro,
+home_position, _rearm_timer or facing, never a decision-function call. One
+PASS/FAIL line per assertion naming the rule and id, positive controls, a
+RESULT line, exit 1 on failure.
+
+Run the test through the wrapper twice and show the real output; the two
+runs must print the same values:
+./scripts/run-test.sh test_a9_r4_path.gd 60 600
+If an assertion fails, report it with the output; do not weaken an
+expected value or delete an assertion. List what still needs a human at a
+screen (the path line bending round the wall in the debug view is one).
+Do not commit.
