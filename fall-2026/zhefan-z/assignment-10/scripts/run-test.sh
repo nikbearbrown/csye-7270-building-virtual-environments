@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # scripts/run-test.sh <test-file.gd> <fps|realtime> [timeout-seconds]
 # Project path from GODOT_PROJECT (default: walker-magic-zhefan).
-# Run from fall-2026/zhefan-z/assignment-9/ in Git Bash.
+# Run from fall-2026/zhefan-z/assignment-10/ in Git Bash.
 set -o pipefail
 GODOT="/e/7270/godot/Godot_v4.7.2/Godot_v4.7.2-stable_win64_console.exe"
 project="${GODOT_PROJECT:-walker-magic-zhefan}"

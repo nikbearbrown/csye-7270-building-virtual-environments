@@ -1,6 +1,6 @@
 # CLAUDE.md — walker-magic-zhefan, Assignment 9
 
-Treat `fall-2026/zhefan-z/assignment-9/` as the repository root; do not read or change anything outside it.
+Treat `fall-2026/zhefan-z/assignment-10/` as the repository root; do not read or change anything outside it.
 Paths below are relative to that folder. `res://` = `walker-magic-zhefan/`. No `AGENTS.md`; `README.md` is the reviewer's entry.
 
 ## Project context
