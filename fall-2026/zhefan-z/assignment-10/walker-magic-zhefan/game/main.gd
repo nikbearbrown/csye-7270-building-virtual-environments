@@ -14,6 +14,10 @@ var failed_reason := ""
 var cleared := false
 var restart_requested := false
 var continue_requested := false
+## A10: Quit in the pause menu, in test_mode (recorded instead of quitting).
+var quit_requested := false
+## A10: the pause menu (ui/pause_menu.gd), added under UI in _ready.
+var pause_menu: PauseMenu
 
 @onready var camera: Camera2D = $Camera2D
 @onready var player: CharacterBody2D = get_node_or_null("Player")
@@ -44,6 +48,14 @@ func _ready() -> void:
 			audio.connect_game(player, wolves)
 	if hud:
 		hud.set_mutes(is_bus_muted("Music"), is_bus_muted("SFX"))
+	var ui := get_node_or_null("UI")
+	if ui:
+		pause_menu = PauseMenu.new()
+		ui.add_child(pause_menu)
+		pause_menu.resume_chosen.connect(toggle_pause)
+		pause_menu.restart_chosen.connect(restart_room)
+		pause_menu.title_chosen.connect(go_to_title)
+		pause_menu.quit_chosen.connect(quit_game)
 
 
 func _process(_delta: float) -> void:
@@ -61,6 +73,30 @@ func toggle_pause() -> void:
 		hud.show_paused(tree.paused)
 	if audio:
 		audio.set_paused(tree.paused)
+	if pause_menu:
+		if tree.paused:
+			pause_menu.open()
+		else:
+			pause_menu.close()
+
+
+## A10, the pause menu: Restart reloads this room; Title goes to the title screen; Quit ends the game (in test_mode it
+## is only recorded).
+func restart_room() -> void:
+	get_tree().paused = false
+	get_tree().reload_current_scene()
+
+
+func go_to_title() -> void:
+	get_tree().paused = false
+	get_tree().change_scene_to_file(Session.TITLE)
+
+
+func quit_game() -> void:
+	if test_mode:
+		quit_requested = true
+		return
+	get_tree().quit()
 
 
 ## M / N. Bus mutes are global, so they also hold across a restart.

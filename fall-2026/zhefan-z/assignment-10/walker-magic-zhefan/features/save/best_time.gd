@@ -106,6 +106,26 @@ static func record(fight_ticks: int) -> Dictionary:
 	return result
 
 
+## A10 run 3, for the title screen: the best time at `p`, in ticks (0 for none), without setting `path`.
+## If `p` is this session's path, the live best (the file merged with a best kept in memory); otherwise the file's
+## best if the whole file is valid. Reading a file that is not this session's changes no state and warns nothing.
+static func peek(p: String) -> int:
+	if p.is_empty():
+		return 0
+	if p == path:
+		load_best()
+		return best_ticks
+	if not FileAccess.file_exists(p):
+		return 0
+	var keep_status := status
+	var keep_corrupt := _corrupt_on_disk
+	var ticks := _parse(FileAccess.get_file_as_string(p))
+	var valid := status == "valid"
+	status = keep_status
+	_corrupt_on_disk = keep_corrupt
+	return ticks if valid else 0
+
+
 ## Seconds with two decimals, e.g. 242 ticks -> "4.03 s".
 static func format_ticks(ticks: int) -> String:
 	return "%.2f s" % (float(ticks) / TICKS_PER_SECOND)

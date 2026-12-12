@@ -8,6 +8,8 @@ extends Node2D
 ## fights it again. Enter does nothing here (there is no level 3).
 
 const RELOAD_DELAY := 1.2   # as level 1 (game/main.gd)
+## A10: in a game from the title, the after-scene opens this many ticks after the great wolf falls (1 s to see it).
+const AFTER_STORY_DELAY := 60
 ## Physics layer 6 (bit 5): sight blockers. Only line-of-sight rays read it.
 const SIGHT_LAYER := 1 << 5
 ## A10 (CHANGE-BRIEF revision 3): physics layer 7 (bit 6), also on the rock: only the great wolf collides with it
@@ -25,6 +27,12 @@ var continue_requested := false   # never set here; kept so SessionInput's calls
 var fight_tick := -1
 ## A10: what BestTime.record() returned for this fight ({} until the wolf falls).
 var fight_result := {}
+## A10: Quit in the pause menu, in test_mode (recorded instead of quitting).
+var quit_requested := false
+## A10: the pause menu (ui/pause_menu.gd), added under UI in _ready.
+var pause_menu: PauseMenu
+## A10, a game started from the title (Session.active): ticks left before the after-scene opens once the wolf is down.
+var _after_countdown := -1
 
 @onready var player: CharacterBody2D = $Player
 @onready var hud: Control = $UI/HUD
@@ -50,10 +58,25 @@ func _ready() -> void:
 	# damaged, newer or unreadable.
 	BestTime.load_best()
 	hud.show_save_warning(BestTime.warning)
+	pause_menu = PauseMenu.new()
+	$UI.add_child(pause_menu)
+	pause_menu.resume_chosen.connect(toggle_pause)
+	pause_menu.restart_chosen.connect(restart_room)
+	pause_menu.title_chosen.connect(go_to_title)
+	pause_menu.quit_chosen.connect(quit_game)
+	# A10: in a game from the title, the before-scene, once per game. It pauses the tree, so the fight's clock below
+	# and the great wolf's tree start only when it closes.
+	if Session.first_time("before"):
+		StoryScene.play(self, "before")
 
 
 func _physics_process(_delta: float) -> void:
 	fight_tick += 1
+	if _after_countdown > 0:
+		_after_countdown -= 1
+		if _after_countdown == 0:
+			_after_countdown = -1
+			StoryScene.play(self, "after").finished.connect(_to_end_screen)
 
 
 func toggle_pause() -> void:
@@ -63,6 +86,29 @@ func toggle_pause() -> void:
 	tree.paused = not tree.paused
 	hud.show_paused(tree.paused)
 	audio.set_paused(tree.paused)
+	if tree.paused:
+		pause_menu.open()
+	else:
+		pause_menu.close()
+
+
+## A10, the pause menu: Restart reloads this room; Title goes to the title screen; Quit ends the game (in test_mode it
+## is only recorded).
+func restart_room() -> void:
+	get_tree().paused = false
+	get_tree().reload_current_scene()
+
+
+func go_to_title() -> void:
+	get_tree().paused = false
+	get_tree().change_scene_to_file(Session.TITLE)
+
+
+func quit_game() -> void:
+	if test_mode:
+		quit_requested = true
+		return
+	get_tree().quit()
 
 
 func toggle_mute(bus_name: String) -> void:
@@ -110,3 +156,11 @@ func _on_boss_defeated() -> void:
 	fight_result = BestTime.record(fight_tick)
 	hud.show_boss_down(fight_result)
 	hud.show_save_warning(BestTime.warning)
+	if Session.active:
+		_after_countdown = AFTER_STORY_DELAY
+
+
+## A10: after the after-scene, the end screen shows this fight's result.
+func _to_end_screen() -> void:
+	Session.last_result = fight_result
+	get_tree().change_scene_to_file(Session.END_SCREEN)
