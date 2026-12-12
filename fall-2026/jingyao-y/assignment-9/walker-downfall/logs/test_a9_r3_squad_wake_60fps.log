@@ -1,0 +1,38 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS PRE P1 Engine.physics_ticks_per_second is 60  60
+PASS PRE P2 Engine.time_scale is 1  1.0
+PASS PRE P3 main.tscn built a GameManager
+  seeds: fixed_map_seed 1729, game.seed_rng(1729) after the scene is built
+  seed(1729) after the floor is built
+FIXTURE (between ticks) game._clear_field(): the floor's own enemies, posts and containers removed
+FIXTURE (between ticks) player.invulnerable = true
+FIXTURE (between ticks) threat.value = 0
+PASS PRE P4 one physics tick per step (--fixed-fps 60)  1
+PASS PRE P5 physics delta is 1/60 s  0.016666667
+PASS PRE P6 in the field, the simulation running
+PASS PRE P7 navigation is ready (F4)
+PASS PRE P8 the floor is cleared: no enemy, no guard post
+PLACED (between ticks) player at (79.873, 50.928), aimed (79.873, 50.928): away from candidate anchor 0 while its post is spawned
+FIXTURE (between ticks) spawned a guard post at anchor 0 (39.873, 50.928) via GameManager._spawn_guard_post, 2 guards
+  anchor: buff position (index 0 of 12); post (39.873, 50.928); approach bearing (0.9239, 0.3827)
+PASS PRE P9 found a post with 2 guards and an approach no guard's cone covers
+  guard thug at (41.947, 46.021), 5.327 m from the post, facing (0.3893, -0.9211)
+  guard thug at (38.999, 53.377), 2.600 m from the post, facing (-0.3360, 0.9419)
+PASS PRE P10 both guards are GUARD, IDLE, of this post, not neutral, sentinels or roadblocks; the post is inactive  ["IDLE", "IDLE"]
+PASS PRE P11 trigger radius is 7 m  7.0
+PLACED (between ticks) player at (50.959, 55.521), aimed (50.959, 55.521): S2 start, 12 m from the post, outside every guard's cone
+PASS R3 F0 fixture: at 12.000 m from the post nobody wakes for 30 ticks  ["IDLE", "IDLE"]
+  click at (44.492, 52.842): screen (827.2, 429.7) of (1280.0, 720.0), hotbar -2, plate false, enemy under pointer false, ground under pointer 0.000 m from the aim
+PASS R3 F1 fixture: the click is a walk on the ground (on screen, no hotbar, no enemy under it)
+  walk: 65 ticks sampled; ticks after the click: first within 7 m 56 (6.9584 m), post active 56; around the crossing: ["53:7.233:inactive:[\"IDLE\", \"IDLE\"]", "54:7.142:inactive:[\"IDLE\", \"IDLE\"]", "55:7.050:inactive:[\"IDLE\", \"IDLE\"]", "56:6.958:active:[\"CHASING\", \"CHASING\"]", "57:6.867:active:[\"CHASING\", \"CHASING\"]"]
+PASS R3 A1 every tick with her beyond 7 m the post is inactive and every guard IDLE (54 ticks, nearest 7.0501 m)  []
+PASS R3 A2 the post triggers within one tick of her first being within 7 m (first within 7 m tick 56, post active tick 56)  0
+PASS R3 A3 on that tick every guard is CHASING  ["CHASING", "CHASING"]
+PASS R3 F4 positive control: the post is active and its whole squad chasing at the end  ["CHASING", "CHASING"]
+PASS PRE P12 no threat patrol entered during the test (threat 0.65)
+RESULT: 18 checks, 0 failures
+WARNING: 204 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 25 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

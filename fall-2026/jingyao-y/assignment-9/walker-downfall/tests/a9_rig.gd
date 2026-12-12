@@ -150,6 +150,27 @@ func flat_angle(dir: Vector3, facing: Vector3) -> float:
 	var b := Vector2(facing.x, facing.z).normalized()
 	return rad_to_deg(acos(clampf(a.dot(b), -1.0, 1.0)))
 
+## (Added in plan step 2.) Whether `e`'s view cone could see point `p`, by
+## geometry the test computes itself from what the enemy exposes (read-only):
+## within max(16 m, its radius), within 30 deg + `margin` of facing_dir(), and
+## a clear GameManager.line_of_sight. It does not call Enemy.in_view_cone (a
+## decision function for these tests); a positive `margin` makes it err on
+## the side of "could see", for choosing fixture spots that must stay unseen.
+func cone_could_see(e: Enemy, p: Vector3, margin: float = 0.0) -> bool:
+	if flat(e.global_position, p) > maxf(Enemy.VIEW_CONE_RANGE, e.perception_radius): return false
+	if flat(e.global_position, p) > 0.01 and flat_angle(p - e.global_position, e.facing_dir()) > Enemy.VIEW_CONE_HALF_ANGLE + margin: return false
+	return game.line_of_sight(e.global_position, p)
+
+## (Added in plan step 2.) Places the player at least `min_d` m from `from`
+## (the first of eight 40 m bearings whose walkable snap is that far), so a
+## test can spawn enemies without her being anywhere near them.
+func place_away(from: Vector3, min_d: float, why: String) -> Vector3:
+	for i in range(8):
+		var dir := Vector3(cos(TAU * i / 8.0), 0.0, sin(TAU * i / 8.0))
+		var at := walkable(from + dir * 40.0)
+		if flat(at, from) >= min_d: return place(from + dir * 40.0, why)
+	return place(from + Vector3(0, 0, 40), why + " (no bearing far enough; best effort)")
+
 # ---- fixtures (declared writes) -------------------------------------------
 
 ## Moves the player between ticks (Player.teleport clears her move target).

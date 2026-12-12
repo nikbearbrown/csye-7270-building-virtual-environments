@@ -1,0 +1,35 @@
+Plan step 1 is committed (9339b148) after review. Plan step 2 is approved:
+R2 and R3. CHANGE-BRIEF.md r3 allows two more fixture kinds: spawning and
+clearing through the game's own _spawn_enemy / _spawn_guard_post /
+_clear_field, and sight walls added or removed between ticks.
+
+Implement only that step: tests/test_a9_r2_cone.gd and
+tests/test_a9_r3_squad_wake.gd as your plan describes them, using
+tests/a9_rig.gd. You may add helpers to tests/a9_rig.gd if both tests need
+them; do not change what its existing functions do, and re-run
+test_a9_r1_sense.gd afterwards if you touch it. Change no game code and no
+other file.
+
+The same rules as step 1: real loop at 60 ticks/s and time_scale 1
+(preconditions), seed 1729 with seed_rng and seed(), mouse-click walking,
+PLACED / FIXTURE lines for every declared fixture, never a write to state,
+aggro, home_position or _rearm_timer, never a decision-function call
+(_tick_physics, begin_chase, _tick_aggro, _reset, begin_return, cone_alert,
+in_view_cone, _can_perceive, GuardPost._activate / release /
+alert_from_hit). Facing: do not set an enemy's facing (_look_along is a
+write); choose positions from facing_dir() as it is. One PASS/FAIL line per
+assertion naming the rule and id, positive controls, a RESULT line, exit 1
+on failure.
+
+R3 note: the user decided a RETURNING guard is not woken by its post
+(r1 / R3); that is step 5's assertion, not this step's.
+
+Run each new test through the wrapper twice and show the real output; the
+two runs must print the same values:
+./scripts/run-test.sh test_a9_r2_cone.gd 60 600
+./scripts/run-test.sh test_a9_r3_squad_wake.gd 60 600
+If an assertion fails, report it with the output; do not weaken an
+expected value or delete an assertion. If a fixture precondition cannot be
+met at seed 1729 (no cone-free approach, say), say so and use your plan's
+fallback, reporting which. List what still needs a human at a screen. Do
+not commit.

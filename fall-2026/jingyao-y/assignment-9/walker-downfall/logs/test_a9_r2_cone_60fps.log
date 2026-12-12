@@ -1,0 +1,64 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS PRE P1 Engine.physics_ticks_per_second is 60  60
+PASS PRE P2 Engine.time_scale is 1  1.0
+PASS PRE P3 main.tscn built a GameManager
+  seeds: fixed_map_seed 1729, game.seed_rng(1729) after the scene is built
+  seed(1729) after the floor is built
+FIXTURE (between ticks) game._clear_field(): the floor's own enemies, posts and containers removed
+FIXTURE (between ticks) player.invulnerable = true
+FIXTURE (between ticks) threat.value = 0
+PASS PRE P4 one physics tick per step (--fixed-fps 60)  1
+PASS PRE P5 physics delta is 1/60 s  0.016666667
+PASS PRE P6 in the field, the simulation running
+PASS PRE P7 navigation is ready (F4)
+PASS PRE P8 the floor is cleared: no enemy, no guard post
+PLACED (between ticks) player at (2.578, 8.456), aimed (28.284, 6.284): away from the candidate spot while the watcher is spawned
+FIXTURE (between ticks) spawned thug at (0.000, -22.000) via GameManager._spawn_enemy
+FIXTURE (between ticks) removed thug (spot rejected)
+PLACED (between ticks) player at (2.578, 8.456), aimed (28.284, 6.284): away from the candidate spot while the watcher is spawned
+FIXTURE (between ticks) spawned thug at (0.000, -22.000) via GameManager._spawn_enemy
+FIXTURE (between ticks) removed thug (spot rejected)
+PLACED (between ticks) player at (28.284, 36.958), aimed (28.284, 36.958): away from the candidate spot while the watcher is spawned
+FIXTURE (between ticks) spawned thug at (0.000, 8.674) via GameManager._spawn_enemy
+FIXTURE (between ticks) removed thug (spot rejected)
+PLACED (between ticks) player at (39.905, 46.749), aimed (40.000, 34.544): away from the candidate spot while the watcher is spawned
+FIXTURE (between ticks) spawned thug at (0.000, 34.544) via GameManager._spawn_enemy
+FIXTURE (between ticks) removed thug (spot rejected)
+PLACED (between ticks) player at (40.000, 57.528), aimed (40.000, 57.528): away from the candidate spot while the watcher is spawned
+FIXTURE (between ticks) spawned thug at (0.000, 57.528) via GameManager._spawn_enemy
+FIXTURE (between ticks) removed thug (spot rejected)
+PLACED (between ticks) player at (67.180, 77.697), aimed (67.180, 77.697): away from the candidate spot while the watcher is spawned
+FIXTURE (between ticks) spawned thug at (27.180, 77.697) via GameManager._spawn_enemy
+  spot: candidates tried 6; watcher home (27.180, 77.697), facing (-0.8769, -0.4806); neighbours along (1.0000, 0.0000)
+PASS PRE P9 found open ground 15 m ahead of and behind the watcher's facing, with room for both neighbours
+FIXTURE (between ticks) spawned thug at (35.180, 77.697) via GameManager._spawn_enemy
+FIXTURE (between ticks) spawned thug at (42.180, 77.697) via GameManager._spawn_enemy
+  neighbours: A 8.000 m from W, B 15.000 m from W; from her spot ahead: A 21.364 m, B 28.095 m
+PASS PRE P10 W, A and B are NORMAL, IDLE, radius 10 m, not neutral, not sentinels, roadblocks or bosses
+PASS PRE P11 sight multipliers 1 and the player is not concealed at 14 m
+PASS R2 F1 fixture: A within 12 m of W, B beyond 12 m  A 8.000 m, B 15.000 m
+PASS R2 F2 fixture: from her spot ahead neither A nor B can sense her (> 10 m) or see her in its cone (> 16 m or off its cone)
+PASS R2 F3 fixture: with her away, W, A and B stay IDLE for 30 ticks  ["IDLE", "IDLE", "IDLE"]
+PLACED (between ticks) player at (14.903, 70.968), aimed (14.903, 70.968): 14 m ahead of W along its facing (inside the cone, outside 10 m)
+PASS R2 F4 fixture: she is 14.000 m from W, 0.00 deg off its facing, in clear sight, home within 22 m
+  after 1 tick: W CHASING, A CHASING, B IDLE
+PASS R2 A1 W, which has her in its cone at 14.000 m, is CHASING on the first tick (positive control F4)
+PASS R2 A2 A, 7.997 m from W, is CHASING on the same tick (the alarm)
+PASS R2 A3 B, 15.407 m from W, stays IDLE on that tick and the next 10  IDLE
+FIXTURE (between ticks) game._clear_field(): W, A and B removed
+PLACED (between ticks) player at (67.180, 77.697), aimed (67.180, 77.697): away while the watcher is spawned again
+FIXTURE (between ticks) spawned thug at (27.180, 77.697) via GameManager._spawn_enemy
+PASS R2 F5 fixture: the watcher spawned again at the same home faces the same way  0.0000 m, 0.0000 deg
+PLACED (between ticks) player at (39.457, 84.426), aimed (39.457, 84.426): 14 m behind W (the same distance, outside the cone)
+PASS R2 F6 fixture: she is 14.000 m from W, 180.00 deg off its facing, in clear sight
+PASS R2 A4 with her the same 14 m behind its back it stays IDLE for 30 ticks  IDLE
+PLACED (between ticks) player at (35.510, 82.263), aimed (35.510, 82.263): 9.5 m behind W (outside the cone, inside the 10 m sense)
+PASS R2 F7 fixture: she is 9.500 m from W, behind it, in clear sight
+PASS R2 A5 outside the cone the 10 m sense still applies: CHASING on the first tick (positive control F4)  CHASING
+PASS PRE P12 no threat patrol entered during the test (threat 0.54)
+RESULT: 24 checks, 0 failures
+WARNING: 204 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 25 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
