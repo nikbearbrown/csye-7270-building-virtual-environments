@@ -1020,3 +1020,270 @@ from this folder as `APPDATA=E:/7270/scratch-appdata ./scripts/run-test.sh <test
 7. The portraits' edges (green leaves on the staff), and whether the story lines read well. They are mine to draft
    and yours to change.
 8. The rock: the far side is no refuge any more (above). Does the fight still feel right?
+
+## 2026-12-12, run 4: playtest decisions, the boss-room fireball interval, the HD-2D cave, the wolf run cycle (Claude Code, agent)
+
+Prompt: `C:\Users\lenovo\Downloads\prompt-4.txt`. Started from `ac3c54496`; `git status` was clean for assignment-10.
+
+### Start of run
+
+`bash scripts/run-all.sh logs/a10-run4/start` (APPDATA=E:/7270/scratch-appdata, set by the script):
+- every line of `logs/a10-run4/start/SUMMARY.txt` equals `logs/a10-run3/after-front-door/SUMMARY.txt`;
+- the real `user://` held 87 files (86 in run 3: the human's play added one), byte-identical before and after.
+
+### Commits (none pushed)
+
+| Commit | What | Writer |
+|---|---|---|
+| `e70b6a762` | `PLAYTEST-2026-12-12.md`, the prompt's text unchanged | mine, recorded by claude.ai |
+| `83c66cfaf` | CHANGE-BRIEF revision 4, the prompt's text appended unchanged | mine |
+| `8cfb1847a` | boss-room fireball interval, ready cue, `test_boss_cooldown`, `audit_hide_and_shoot` | agent |
+| `cb9e651ab` | boss-room test expectations for the doubled interval | mine, approved; committed by Claude Code |
+| `45e4b4352` | 3D Gallery entry line, `test_gallery` 5 → 6 | agent |
+| `99576a30e` | the cave backdrop, the rock from rock.glb, screenshots, contrast, frame time | agent |
+| (this one) | HANDOFF and the run-cycle logs; the run cycle itself is **not committed** | agent |
+
+### Part B: the fireball interval (boss room only)
+
+**Where it was.**
+- `Tuning.CAST_COOLDOWN` = 0.35 s (`features/player/tuning.gd:13`).
+- `player.gd` set `_cast_cooldown` to it on each cast and counted it down by `delta` every physics tick. A cast fires
+  only on a just-pressed click with the cooldown at 0 and no knockback.
+- Physics runs at 60 Hz at every frame rate, so 0.35 s = 21 ticks. A click needs a press and a release, so the fastest
+  clicking (a press every 2 ticks) cast every 22 ticks.
+
+**Now.**
+- `player.gd`: new `cast_cooldown_time` (default `Tuning.CAST_COOLDOWN`), set on each cast. Two read-only getters:
+  - `cast_ready`: repeats the next tick's arithmetic, so it is true exactly when a click arriving now casts;
+  - `cast_charge`: how far the cooldown has run, 0 to 1.
+- `game/boss_room.gd`: `BOSS_CAST_COOLDOWN = 2 × Tuning.CAST_COOLDOWN = 0.70 s = 42 ticks`, set on the player in
+  `_ready`.
+- Level 1 is untouched. `tuning.gd` is unchanged.
+
+**The ready cue** (`ui/cast_ready_cue.gd`, added by the boss room under the player, so `player.tscn` and level 1 have
+none):
+- above the hat, a 5 × 7 px flame (pale gold core, pulsing orange rim, dark outline) when a click would cast;
+- otherwise a 12 × 2 px bar filling with the cooldown.
+- Code-drawn, no new art, no sound.
+
+**"Holding attack".** A held button casts once: the cast reads just-pressed (the A6 SFX-CAST guard), and I did not
+change that. So the playtest's "holding attack" can only have been fast clicking. `test_boss_cooldown` tests fast
+clicking and also asserts that a held button casts once.
+
+**`test_boss_cooldown.gd`**: 9 / 0 at 30, 60 and 144.
+- Fast clicks in the boss room cast every 42 ticks (0.70 s) at 60 and 144, and every 44 at 30, where a press arrives
+  only every 4 ticks.
+- For every press, it cast on its tick exactly when the cue showed ready the tick before.
+- Between casts, the cue turns ready 41 ticks after a cast.
+- Knocked back (open floor, hurt on tick 160): the cue is not ready for 17 ticks, and no click casts.
+- Level 1: every 22 ticks (24 at 30); no cue.
+- It reads the cue's `shows_ready` and the player's `cast_fired` signal. That is beyond the A10 list of what tests read;
+  the header says why.
+- Mutation (the room does not set the interval): 9 / 2, `logs/a10-run4/mutations/`.
+
+**Assertions whose expectations changed** (commit `cb9e651ab`, old → new; nothing deleted). Every recipe that clicked
+every 24 ticks lost every other click, so the wolf never fell.
+- `tests/save_fight.gd`:
+  - "slow": 12 casts every 24 ticks → 20 every 48; DEAD tick 282 → 498.
+  - "fast": 14 / 24 → 20 / 48; DEAD tick 235 → 451.
+  - `MAX_TICKS` 420 → 1000.
+- `tests/front_door.gd` `fight_slow`: 12 / 24 → 20 / 48; DEAD on room tick 282 → 498.
+- `test_boss_rules`, the checks unchanged:
+  - `ten_hits`: 14 / 24 and 360 ticks long → 20 / 48 and 520 long. Hit ticks `38,53,68,91,115,139,163,187,211,235`
+    → `38,68,115,163,211,259,307,355,403,451`.
+  - `far_shooter`: 12 / 24 and 300 long → 20 / 48 and 560 long. DEAD 282 → 498; player HP 5 → 5 both times.
+- Expected text and file contents:
+  - In `test_save_roundtrip`, `_missing`, `_corrupt`, `_unwritable`, `_isolation`, `_pause_time`,
+    `test_story_scenes`, `test_end_screen` and `test_session`:
+    - 282 → 498 and 235 → 451;
+    - "4.70 s" → "8.30 s" and "3.92 s" → "7.52 s".
+  - One check id: `unpaused-fight-282-ticks-4-70-s` → `unpaused-fight-498-ticks-8-30-s`.
+  - The after scene now opens on room tick 498 + 60.
+- **Unchanged but worth knowing:** `test_boss_rules` `still_in_range` still clicks every 24 ticks and still passes.
+  Fewer of its clicks now cast: the wolf's HP when the player is hurt is 5 → 7.
+
+**The audit** (`audit/audit_hide_and_shoot.gd`, new: the player never moves and clicks as fast as possible).
+Before: `logs/a10-run4/audit-before/`. After: `logs/a10-run4/after-interval-rewritten/`. At 60 and 144 (identical):
+
+| Scenario | Before (0.35 s) | After (0.70 s) |
+|---|---|---|
+| far side of the rock (player 60, wolf 500) | DEAD tick 258 (4.30 s), 12 casts, player HP 5 | DEAD 438 (7.30 s), 11 casts, HP 5 |
+| behind the rock (265) | 211 (3.52 s), 10 casts, HP 5 | 391 (6.52 s), 10 casts, HP 5 |
+| open floor (360, wolf 560; control) | 203 (3.38 s), HP 3 | 405 (6.75 s), HP 1 |
+
+At 30 fps, clicks arrive every 4 ticks: before 276 / 229 / 233, after 456 / 409 / 423, player HP the same as at 60.
+- **Hiding behind the rock and shooting still wins, unhurt**, in 391 ticks instead of 211 (the far side: 438 instead
+  of 258).
+- The doubled interval makes the fight slower, not riskier, from behind the rock. In the open it costs 4 HP instead
+  of 2.
+- The refuge comes from revision 3 (the rock stops the wolf's body, its lunge included), not from the interval.
+- `audit_hide_after_hit` (run 3's audit) is unchanged in every run.
+
+**Gallery** (`45e4b4352`):
+- A line under the heading: "The game's 3D assets from Assignment 3, with real 3D collision: walk into the rock."
+- `info_text()` returns it.
+- `test_gallery` has 6 checks (was 5); the new check reads that line.
+
+### Part C: the HD-2D cave and the rock (boss room)
+
+**The backdrop** (`effects/cave_backdrop.tscn`, written once by `tools/make_cave_backdrop.py`, seed 7270; script
+`effects/cave_backdrop.gd`):
+- **Rendering:** a Node3D in the boss room, rendered by the root viewport behind the 2D canvas, at 640 × 360 like
+  the sprites.
+- **Scale:** 1 unit = 32 px at the gameplay plane z = 0. The floor's top (y 0) is the 2D floor's top (y 327).
+- **Camera:** fov 40, at y 4.594, z 15.455, looking straight down −z. It follows 0.35 of the player's x offset from
+  the room centre, eased, for parallax.
+- **Geometry:** a floor, a back wall and 74 low-poly rocks (BoxMesh/PrismMesh) for the wall, ceiling, pillars and
+  floor.
+- **Zhefan's A3 assets:** the rock (×2.4), the chest (×1.8) and three crystals, each from its `.glb`.
+- **Lights:** two torches (an emissive flame and a warm OmniLight3D each), a crystal glow, and a cold
+  DirectionalLight3D with shadows.
+- **Atmosphere:** fog (density 0.035), glow, and far depth of field (from 4 units behind the gameplay plane, amount
+  0.035).
+- **While it shows:** it hides `Backdrop`, `Level/Floor/Box`, `Level/WallLeft/Box` and `Level/WallRight/Box`; only
+  their `visible` changes. `-- --no-backdrop` turns it off.
+- **Tuning:** one pass after the first screenshots. Ambient 0.55 → 0.3, darker fog, blur 0.06 → 0.035; it raised the
+  mage's contrast from 2.09 to 2.62.
+
+**The rock: my choice, and why.**
+- **What:** a pixel sprite rendered live from the `.glb`. `Level/Rock/Look` is a Sprite2D showing a 56 × 100 SubViewport
+  with its own 3D world: an orthographic camera, `rock.glb`, a cold and a warm light. `Level/Rock/Box` is hidden.
+- **Why not the 3D rock inside the backdrop:** the backdrop's camera moves for parallax, so a rock there would drift
+  off its collider.
+- **Why not a PNG baked once:** that needs a render I can make only in a window; a live SubViewport gives the same
+  result with no file.
+- **Fitting it to the collider:**
+  - the rock's bounds, probed headless: x −0.5..0.5, y 0..0.7, z −0.4..0.4;
+  - turned 90° about z and scaled 0.8 across, they become 0.56 × 1.0, centred; the camera sees 1.0 tall and 0.56 wide;
+  - the stretch is 0.8 across. Upright, it would have needed 0.56 across and 1.43 tall.
+- **Measured in a window:** the drawn rock differs from the frame without it inside exactly x 272–328, y 227–327,
+  the collider's rectangle (3838 of 5600 px).
+- The body, shape and layers are unchanged.
+
+**Node paths:** none removed. Added: `CaveBackdrop`, `Level/Rock/Look`, and `Level/Rock/Look/View` with its
+`WorldEnvironment`, `Camera`, `Model`, `ColdLight`, `WarmLight`.
+
+**Windows opened this run.** Each was started by me with `--quit-after` and a 90 s timeout, closed itself, and exited 0.
+Logs are in `logs/a10-run4/window/`. The device in every log: Vulkan 1.4.351, Forward+, NVIDIA GeForce RTX 5060
+Laptop GPU.
+- 07:40:26–07:40:31: boss shots, the first look; these files were overwritten.
+- 07:41:39–07:41:42: level 1 shots, the contrast baseline.
+- 07:42:26–07:42:30: boss shots after tuning; also overwritten.
+- 07:42:56–07:43:03: boss shots with the backdrop, then without it (the final files).
+- 07:43:09–07:43:48: four frame-time runs, alternating on and off.
+
+**Screenshots** (`screenshots/`, 640 × 360 plus `@2x`):
+- `boss_{start,telegraph_red,fireball,stagger,telegraph_gold,lunge}.png` with the backdrop;
+- `flat_boss_*` without it;
+- `level1_a7*`;
+- the `_no_player`, `_no_wolf` and `_no_rock` frames are for the measurements.
+
+**Contrast.** Method: `tools/measure_contrast.py`, WCAG ratio of a sprite's pixels to the cave behind them, in the
+gold telegraph frame. A7's 3.07 recorded no pixel method, so these numbers are not comparable to it; level 1 measured
+the same way is the baseline.
+
+| | mage mean | robe (brown pixels) | wolf body | gold telegraph line |
+|---|---|---|---|---|
+| boss room, backdrop | 2.62 | 1.86 | 3.90 | 2.58 |
+| boss room, flat grey (before) | 1.46 | 1.45 | 2.47 | 2.44 |
+| level 1, A7 look | 2.42 | 1.85 | 2.05 (small wolf) | none |
+
+- With the backdrop, the mage's dark outline nearly matches the cave, so it drops out of the mask (708 px against
+  1003 flat). That raises the mage mean.
+- Fireballs were not measured: bright orange on a dark cave, by eye in the screenshots.
+
+**Frame time.** `tests/capture_backdrop.gd` in time mode, two runs each: vsync off, no frame cap, the player running
+across the room, 6 s measured after 1 s of warm-up.
+
+| | mean frame | median | p99 | root viewport GPU | root viewport CPU |
+|---|---|---|---|---|---|
+| backdrop on | 0.687 / 0.679 ms | 0.552 / 0.545 | 3.109 / 2.959 | 0.235 / 0.235 ms | 0.161 / 0.159 ms |
+| backdrop off | 0.383 / 0.386 ms | 0.312 / 0.316 | 1.932 / 1.899 | 0.012 / 0.012 ms | 0.037 / 0.039 ms |
+
+The rock's SubViewport is in both, as part of the frame time.
+
+**Everything, rerun:** `logs/a10-run4/after-backdrop/SUMMARY.txt` equals `after-interval-rewritten` line for line.
+
+### Part D: the wolf run cycle (NOT committed, waiting for your look check)
+
+**What changed (in the working tree only):**
+- `features/wolf/wolf.tscn`, the small wolf's rig as it is:
+  - `patrol` was 0.1 s and not looped, showing the whole `wolf_run.png` sprite. It is now 0.4 s, `LOOP_LINEAR`.
+  - It shows the rig (`Sprite2D:visible` false, `Facing:visible` true) and keys a gallop: `Facing/Rig` position, scale
+    and both pivots' rotation.
+  - The gallop has two keys, linear and wrapping: gather at 0 (scale 0.96 × 1.04, front +0.14 rad, rear −0.12) and
+    extend at half the loop (bob −1 px, scale 1.05 × 0.97, front −0.16, rear +0.12).
+- `features/boss/great_wolf.tscn`:
+  - a new `Facing/Body/Rig`, with `RearPivot/Rear` and `FrontPivot/Front`, cut from `wolf_run.png`. The cut and
+    pivots are the small wolf's: regions (0, 0, 40, 40) and (36, 0, 44, 40), pivots (−11, −22) and (15, −22), so at
+    rest the parts draw where the sprite draws.
+  - `patrol` (0.3 s) and `chase` (0.2 s) show the rig and key the same gallop (bob −0.5, which is 1 px at the 2× body
+    scale).
+  - The other seven clips show the sprite and key the rig at rest. That is my choice: it keeps A9's rule that every
+    state's clip keys the same tracks, and it resets the rig on every clip change.
+- `features/boss/great_wolf.gd`: one line gives the rig the duplicated flash material, so a hit flashes it.
+
+**Rerun** (`logs/a10-run4/run-cycle-uncommitted/SUMMARY.txt`): every line equals `after-backdrop` except one.
+- The full outputs of these are byte-identical to `after-backdrop`, so positions, states, HP and timing are unchanged:
+  - `test_pin_behaviour`, `test_state_transitions`, `test_boss_rules`, `test_anim_edges` and `test_afterimage` at 30,
+    60 and 144;
+  - `test_wolf` at 60.
+- **The one failing assertion** (animation structure, waiting for your look check; the test is not edited):
+  - `test_clip_lunge` `visibility-patrol-dead-sprite-lunge-rig`.
+  - Old: `patrol` shows `[Sprite2D, Facing] = [true, false]`. New: `[false, true]`, because the run cycle is the rig.
+  - `dead` `[true, false]` and `lunge` `[false, true]` are unchanged.
+- **Failed in my first version, then passing:** `test_boss_structure` `every-state-has-a-clip-keying-the-same-tracks`.
+  It failed while only `patrol` and `chase` keyed the rig; it passes since the rest keys were added (12 / 0).
+- `logs/a10-run4/after-run-cycle/` is that first version's run.
+
+### Test commands and results (this run's last full run)
+
+`bash scripts/run-all.sh logs/a10-run4/run-cycle-uncommitted`, from this folder; it sets APPDATA. Every suite at its
+rates; the audits; the teach checks. Each line is the wrapper's exit and the log's summary line.
+- **The 13 baseline suites:** unchanged.
+- **A7 at 60:** `test_clip_run` 17/0, `test_clip_flicker` 12/0, `test_anim_structure` 11/0. `test_clip_lunge` is
+  18/1, exit 1 (Part D, uncommitted); it was 18/0 at `99576a30e`.
+- **A9 and A10 boss at 30, 60 and 144:** pin 16/0, afterimage 6/0, state_transitions 17/0, boss_rules 36/0,
+  boss_debug 20/0, anim_edges 25/0, boss_pause 8/0, boss_hysteresis 7/0, boss_rock_sight 12/0, **boss_cooldown 9/0
+  (new)**.
+- **At 60:** boss_structure 12/0, boss_entry 12/0.
+- **Save tests at 60:** roundtrip 7/0, missing 5/0, corrupt 15/0, newer 10/0, unwritable 7/0, pause_time 5/0,
+  isolation 7/0.
+- **Front door at 60:** title_menu 13/0, pause_menu 11/0, story_scenes 10/0, end_screen 7/0, **gallery 6/0 (was
+  5)**, session 9/0.
+- **Audits:** `audit_hide_after_hit` and `audit_hide_and_shoot` (30, 60, 144): AUDIT DONE.
+- **Teach:** solution 4/0, 4/0, 3/0; starter 4/3, 4/3, 3/1, on assertions, with no SCRIPT ERROR.
+- **Errors:** 0 wrapper error lines in every log.
+- **Real `user://`:** 87 files, byte-identical before and after each of the six full runs this run.
+- `git diff --stat walker-magic-zhefan/shaders/`: empty.
+
+### What the next task may rely on
+
+- In the boss room the fireball interval is 0.70 s (42 ticks), and the cue shows ready exactly when a click casts.
+  Level 1 is unchanged.
+- The boss-room fights that tests use: "slow" DEAD on tick 498 (8.30 s), "fast" on 451 (7.52 s).
+- The boss room's node paths are A9's plus the additions above.
+- The backdrop is visual only, and `-- --no-backdrop` turns it off.
+- The rock look's outline equals the collider.
+
+### Unverified
+
+- **Not seen by a person:** the cave, the rock look, the cue, the gallop on both wolves.
+- I only looked at screenshots, at 1280 × 720.
+- The level 1 backdrop was not started (the prompt: after you look at the boss room).
+- **Contrast:** my method, not A7's. Readability "at normal speed with the sound off" is a human check.
+- **Frame time:** at 640 × 360 with vsync off, from a `--script` run, not the exported game.
+- **The run cycle:** foot sliding and whether a two-key gallop reads as running. Nothing headless can show it.
+- **Not run:** the export.
+
+### Your play checks
+
+1. The boss room: the cave behind the fight, the parallax as you run, the blur and the fog. Are the mage, the wolf, the
+   red and gold telegraphs and the fireballs readable at normal speed with the sound off?
+2. The rock: does it read as a rock? Its edges should be where you are stopped from hiding: the wolf stops at it.
+3. The ready cue above the hat: flame when ready, bar while charging. Is 0.70 s right? From behind the rock the fight
+   is still won unhurt, only slower.
+4. The gallery's line on entry.
+5. The run cycle (uncommitted, in the working tree): the small wolf in level 1 and the great wolf patrolling and
+   chasing. If you keep it: approve the one `test_clip_lunge` change (patrol `[true, false]` → `[false, true]`), then
+   the run cycle and that assertion are committed separately.
