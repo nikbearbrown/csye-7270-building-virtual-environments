@@ -130,6 +130,7 @@ func _ready() -> void:
 	lunge_hitbox.monitoring = false
 	flash_material = flash_material.duplicate()
 	($Facing/Body/Sprite2D as CanvasItem).material = flash_material
+	($Facing/Body/Rig as CanvasItem).material = flash_material   # A10 run cycle: the running rig flashes with the sprite
 	rng.seed = rng_seed
 	bb.agent = self
 	tree = GreatWolfTree.build(rng)
