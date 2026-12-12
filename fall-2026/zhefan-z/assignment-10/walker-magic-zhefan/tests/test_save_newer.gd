@@ -10,6 +10,9 @@ extends SceneTree
 ## From fall-2026/zhefan-z/assignment-10/:
 ##   APPDATA=E:/7270/scratch-appdata ./scripts/run-test.sh test_save_newer.gd 60
 ## Prints one line per assertion, then "WALKER TESTS: N checks / F failures"; exit code 1 on any failure.
+## Run 5 (CHANGE-BRIEF revision 5, approved rewrite): the rock stops fireballs, so both fights are now the "peek"
+## recipe (tests/save_fight.gd: "slow" 498 -> 775 ticks, "fast" 451 -> 631). This test asserts no time, so nothing in
+## it changed.
 
 const Fight := preload("res://tests/save_fight.gd")
 const KINDS := {

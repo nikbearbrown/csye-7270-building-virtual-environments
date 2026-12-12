@@ -20,6 +20,9 @@ extends SceneTree
 ## Run 4 (CHANGE-BRIEF revision 4, approved): the boss room's fireball interval is doubled, so the fights cast every
 ## 48 ticks (tests/save_fight.gd, tests/front_door.gd) and the expected times are rewritten: "slow" 282 -> 498 ticks
 ## (4.70 -> 8.30 s), "fast" 235 -> 451 (3.92 -> 7.52 s). Nothing else in this test changed.
+## Run 5 (CHANGE-BRIEF revision 5, approved rewrite): the rock stops fireballs, so both fights are now the "peek"
+## recipe (tests/save_fight.gd) and the expected times are rewritten: "slow" 498 -> 775 ticks (8.30 -> 12.92 s),
+## "fast" 451 -> 631 (7.52 -> 10.52 s). Nothing else in this test changed.
 
 const Fight := preload("res://tests/save_fight.gd")
 
@@ -79,7 +82,7 @@ func run() -> void:
 	var user_after := Fight.hashes("user://", ["logs"])
 	var real_after := Fight.hashes(real)
 	check("a-full-fight-with-no-path-reaches-dead-and-shows-only-the-time", a.dead_tick > 0
-		and a.message == "THE GREAT WOLF FALLS" and a.sub == "Time 7.52 s\nR to fight again" and a.warning_at_end == "",
+		and a.message == "THE GREAT WOLF FALLS" and a.sub == "Time 10.52 s\nR to fight again" and a.warning_at_end == "",
 		{"dead_tick": a.dead_tick, "hud": a.sub})
 	check("the-fight-wrote-nothing-under-res", same(res_before, res_after),
 		{"files": res_after.size(), "diff": diff(res_before, res_after)})

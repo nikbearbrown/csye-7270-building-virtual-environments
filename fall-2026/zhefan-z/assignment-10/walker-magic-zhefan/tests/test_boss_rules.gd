@@ -15,6 +15,19 @@ extends SceneTree
 ## the oracle records at the end of tick t.
 ## A hit tick is a tick whose row shows the wolf's HP lower than the row before; "during X" means the row before
 ## the hit tick shows X (a hit is resolved before the wolf's update in that tick).
+## A10 run 5 (CHANGE-BRIEF revision 5, approved rewrite): the rock stops fireballs, including a shot whose path from
+## her body to the staff tip crosses it. Every scenario that hit the wolf from behind the rock or across it is rewritten
+## so the same rule is still reached by input only (old and new values in each scenario's comment and in HANDOFF):
+##   - the R8 hits without line of sight (hit_behind_rock, provoked_expires, hit_while_chasing): a jump-shot over the
+##     rock from x 255 (W held 30 ticks from tick 10, the cast aimed 50 px above the wolf's feet at the apex); the wolf
+##     starts at 560 (was 500) and, in the two held scenarios, min_x is 520 (was 430: a jump-shot cannot clear the rock
+##     and come down onto a wolf at 430);
+##   - hit_in_pause: she holds D from tick 2 to 64 from x 220, jumps at tick 10 and casts over the rock at the apex; she
+##     walks out into sight beyond 160 px and the fireball lands during the pause (was: from x 265, the cast at tick 0);
+##   - far_shooter: from x 60 every fireball now bursts on the rock, so the check asserts that (was: the wolf falls);
+##   - ten_hits: the peek recipe (tests/save_fight.gd), player 345: out at x 345, behind the rock at x 290 during the
+##     wolf's armoured TELEGRAPH and its LUNGE (was: player 265 behind the rock, standing still).
+## The peek recipe reads the wolf's read-only ai_state and ai_armoured and the player's x to decide which key to hold.
 ## From fall-2026/zhefan-z/assignment-9/:
 ##   ./scripts/run-test.sh test_boss_rules.gd 60      # also 30 and 144
 ## Prints one line per assertion, "PASS" or "FAIL", the rule, the id and what was observed (JSON); then
@@ -29,8 +42,12 @@ const ROCK_RIGHT := 328.0
 const ROCK_STOP_EDGE := 64.0
 ## hit_in_pause: D held from tick 2 to PAUSE_WALK_END (out from behind the rock, into sight beyond 160 px), the cast
 ## aimed at PAUSE_CAST.
-const PAUSE_WALK_END := 44
+## Run 5: was 44 and 0 (from x 265; the cast at tick 0 now bursts on the rock). Now from x 220: D held from tick 2 to 64,
+## the jump-shot from tick 10 (tests above).
+const PAUSE_WALK_END := 64
 const PAUSE_CAST := 0
+## Run 5: the peek recipe, shared with the save tests.
+const Fight := preload("res://tests/save_fight.gd")
 
 
 class Sampler extends Node:
@@ -93,7 +110,7 @@ func send(e: Array) -> void:
 			key(e[2], e[3])
 		"aim_wolf":
 			# The wolf's body centre now, plus `lead` px the way it faces (it may move while the fireball flies).
-			_mouse = wolf.global_position + Vector2(wolf.facing * float(e[2]), -28.0)
+			_mouse = wolf.global_position + Vector2(wolf.facing * float(e[2]), float(e[3]) if e.size() > 3 else -28.0)
 			var motion := InputEventMouseMotion.new()
 			motion.position = _mouse
 			motion.global_position = _mouse
@@ -107,9 +124,15 @@ func send(e: Array) -> void:
 			Input.parse_input_event(ev)
 
 
-## A cast: aim at tick t, press at t + 2, release at t + 4.
-func cast_at(t: int, lead := 0.0) -> Array:
-	return [["aim_wolf", t, lead], ["click", t + 2, true], ["click", t + 4, false]]
+## A cast: aim at tick t, press at t + 2, release at t + 4. `dy` (run 5): the aim's height above the wolf's feet.
+func cast_at(t: int, lead := 0.0, dy := -28.0) -> Array:
+	return [["aim_wolf", t, lead, dy], ["click", t + 2, true], ["click", t + 4, false]]
+
+
+## Run 5: a jump-shot over the rock: W held from tick `w` for 30 ticks, the cast aimed 50 px above the wolf's feet at
+## tick `w` + 18 (pressed at the apex).
+func jump_shot(w: int) -> Array:
+	return [["key", w, KEY_W, true], ["key", w + 30, KEY_W, false]] + cast_at(w + 18, 0.0, -50.0)
 
 
 func play(sc: Dictionary) -> Dictionary:
@@ -133,7 +156,12 @@ func play(sc: Dictionary) -> Dictionary:
 	var pending: Array = sc.events.duplicate()
 	pending.sort_custom(func(a: Array, b: Array) -> bool: return a[1] < b[1])
 	var late := []
+	var peeker: RefCounted = Fight.Peek.new(self) if sc.get("peek", false) else null
+	var peeked := -1
 	while sampler.ticks < sc.length:
+		if peeker and sampler.ticks != peeked:
+			peeked = sampler.ticks
+			peeker.step(player, wolf)
 		while not pending.is_empty() and pending[0][1] <= sampler.ticks:
 			var e: Array = pending.pop_front()
 			if e[1] != sampler.ticks:
@@ -144,6 +172,10 @@ func play(sc: Dictionary) -> Dictionary:
 	var out := {"rows": rows, "late": late, "defeats": sampler.defeats, "cleared": room.cleared,
 		"boss_down_text": room.hud.message_text()}
 	key(KEY_D, false)
+	key(KEY_A, false)
+	key(KEY_W, false)
+	if peeker:
+		peeker.release()
 	send(["click", 0, false])
 	room.queue_free()
 	sampler.queue_free()
@@ -206,7 +238,7 @@ func scenarios() -> Dictionary:
 	# longer (ten_hits 360 -> 520 ticks, far_shooter 300 -> 560). Was: 14 and 12 casts every 24 ticks.
 	var hits := []
 	for i in 20:
-		hits.append_array(cast_at(4 + 48 * i, 30.0))
+		hits.append_array(cast_at(4 + 48 * i))   # run 5: aimed at the wolf (was 30 px ahead, from behind the rock)
 	var still := []
 	for i in 10:
 		still.append_array(cast_at(2 + 24 * i))
@@ -225,8 +257,8 @@ func scenarios() -> Dictionary:
 		"approach": {"player_x": 330.0, "wolf_x": 500.0, "length": 120, "events": []},
 		# R6 and R1's line of sight: within 160 px but behind the rock.
 		"behind_rock": {"player_x": 260.0, "wolf_x": 400.0, "length": 240, "events": []},
-		# R7: ten fireballs from behind the rock while the wolf patrols.
-		"ten_hits": {"player_x": 265.0, "wolf_x": 500.0, "length": 520, "events": hits},
+		# R7: ten fireballs. Run 5: the peek recipe from x 345, 700 ticks (was: from behind the rock, x 265, 520 ticks).
+		"ten_hits": {"player_x": 345.0, "wolf_x": 500.0, "length": 700, "events": hits, "peek": true},
 		# R7: the killing hit during TELEGRAPH, then during LUNGE (start HP 1).
 		"kill_in_telegraph": {"player_x": 360.0, "wolf_x": 500.0, "wolf_hp": 1, "length": 60, "events": cast_at(2)},
 		"kill_in_lunge": {"player_x": 360.0, "wolf_x": 500.0, "wolf_hp": 1, "length": 90, "events": cast_at(36)},
@@ -235,16 +267,21 @@ func scenarios() -> Dictionary:
 		# R6 revised: visible, 220 px away: the pause, then the chase into range.
 		"chase_on_sight": {"player_x": 340.0, "wolf_x": 560.0, "length": 120, "events": []},
 		# R8: hit while patrolling, from behind the rock: chase at once, without line of sight, until R1.
-		"hit_behind_rock": {"player_x": 265.0, "wolf_x": 500.0, "length": 200, "events": cast_at(4, 30.0)},
-		# R8: hit while pausing (the player walks out from behind the rock and casts; it lands during the pause).
-		"hit_in_pause": {"player_x": 265.0, "wolf_x": 560.0, "length": 160, "events": [
-			["key", 2, KEY_D, true], ["key", PAUSE_WALK_END, KEY_D, false]] + cast_at(PAUSE_CAST)},
-		# R8: hit while patrolling, the wolf held to x >= 430 so it cannot reach R1: the chase ends after 180 ticks.
-		"provoked_expires": {"player_x": 265.0, "wolf_x": 500.0, "wolf_min_x": 430.0, "length": 280,
-			"events": cast_at(4, 30.0)},
+		# Run 5: a jump-shot over the rock from x 255, wolf 560 (was: player 265, wolf 500, cast_at(4, 30)).
+		"hit_behind_rock": {"player_x": 255.0, "wolf_x": 560.0, "length": 200, "events": jump_shot(10)},
+		# R8: hit while pausing (the player walks out from behind the rock; the fireball lands during the pause).
+		# Run 5: from x 220 she jump-shoots over the rock while walking out (was: from x 265, cast_at(0) on the way).
+		"hit_in_pause": {"player_x": 220.0, "wolf_x": 560.0, "length": 160, "events": [
+			["key", 2, KEY_D, true], ["key", PAUSE_WALK_END, KEY_D, false]] + jump_shot(10).slice(0, 2)
+			+ cast_at(26, 0.0, -50.0)},
+		# R8: hit while patrolling, the wolf held to x >= min_x so it cannot reach R1: the chase ends after 180 ticks.
+		# Run 5: a jump-shot from x 255, wolf 560, min_x 520 (was: player 265, wolf 500, min_x 430, cast_at(4, 30)).
+		"provoked_expires": {"player_x": 255.0, "wolf_x": 560.0, "wolf_min_x": 520.0, "length": 280,
+			"events": jump_shot(10)},
 		# R8: the same, hit again while chasing: 180 ticks from the second hit.
-		"hit_while_chasing": {"player_x": 265.0, "wolf_x": 500.0, "wolf_min_x": 430.0, "length": 360,
-			"events": cast_at(4, 30.0) + cast_at(100)},
+		# Run 5: two jump-shots, from tick 10 and 100 (was: cast_at(4, 30) + cast_at(100) from x 265).
+		"hit_while_chasing": {"player_x": 255.0, "wolf_x": 560.0, "wolf_min_x": 520.0, "length": 360,
+			"events": jump_shot(10) + jump_shot(100)},
 		# The playtest: standing still at the far side and casting at the cooldown (every 24 ticks) is not safe.
 		# (Run 4: every 48 ticks, the boss room's cooldown being 42.)
 		"far_shooter": {"player_x": 60.0, "wolf_x": 500.0, "length": 560, "events": far},
@@ -457,17 +494,22 @@ func run() -> void:
 	# (player x 60) the far side IS a refuge again: the hit chase ends against the rock, R1 never takes over, and the
 	# player's casts finish the wolf without being hurt. Was: the wolf reached R1 (TELEGRAPH within 160 px) alive within
 	# 150 ticks of the first hit (the 2026-12-08 playtest rule above).
+	# A10 run 5, CHANGE-BRIEF revision 5 (approved rewrite): the rock stops fireballs too, so from the far side every
+	# one of the 20 casts bursts on the rock: the wolf is never hit and never falls, never telegraphs, never passes the
+	# rock, and the player is never hurt. Hiding is only defence. Was (run 3): "standing-still-at-the-far-side-the-rock-
+	# stops-the-wolf-and-it-falls", the casts finishing the wolf at the rock (DEAD on tick 498).
 	var fs: Array = out.far_shooter.rows
 	var fsh := hit_ticks(fs, GreatWolf.MAX_HP)
 	var fst := first(fs, 0, func(r: Dictionary) -> bool: return r.s == "TELEGRAPH")
 	var fsdead := first(fs, 0, func(r: Dictionary) -> bool: return r.s == "DEAD")
 	var fs_min_edge: float = fs.reduce(func(m: float, r: Dictionary) -> float: return minf(m, r.x), INF) \
 		- ROCK_STOP_EDGE
-	check("R8", "standing-still-at-the-far-side-the-rock-stops-the-wolf-and-it-falls", not fsh.is_empty()
-		and fs[0].dist > 400.0 and fst < 0 and fsdead > fsh[0] and fs_min_edge >= ROCK_RIGHT - 1.0
-		and fs.back().php == fs[0].php, {"start_distance": fs[0].dist,
+	check("R8", "standing-still-at-the-far-side-the-rock-stops-her-fireballs-and-the-wolf", fsh.is_empty()
+		and fs[0].dist > 400.0 and fst < 0 and fsdead < 0 and fs.back().hp == GreatWolf.MAX_HP
+		and fs_min_edge >= ROCK_RIGHT - 1.0 and fs.back().php == fs[0].php, {"start_distance": fs[0].dist,
 			"first_hit": fsh[0] if not fsh.is_empty() else -1, "telegraph_tick": fst, "dead_tick": fsdead,
-			"body_left_edge_min": fs_min_edge, "player_hp": [fs[0].php, fs.back().php], "runs": runs_text(fs)})
+			"wolf_hp_end": fs.back().hp, "body_left_edge_min": fs_min_edge, "player_hp": [fs[0].php, fs.back().php],
+			"runs": runs_text(fs)})
 
 	# --- R3 revised: interrupt once, then dodge ---
 	var sr3: Array = out.still_in_range.rows

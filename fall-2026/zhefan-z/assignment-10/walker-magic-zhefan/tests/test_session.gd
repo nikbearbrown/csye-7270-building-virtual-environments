@@ -4,11 +4,11 @@ extends SceneTree
 ##   level 1 (the input-only route, tests/front_door.gd: jump the pit, shoot the small wolf, walk to the exit) -> CLEARED
 ##   -> Enter -> the boss room -> the before scene (two keys) -> the "slow" fight (the wolf falls on room tick 498) ->
 ##   the after scene (two keys) -> the end screen (Time 8.30 s, Best 8.30 s, NEW BEST) -> Enter -> the title, which
-##   now shows "Best time 8.30 s".
+##   now shows "Best time 12.12 s".
 ## Saving: this is the one test that lets the title's Start set the real save path, user://best_time.json, as in play.
 ## It runs only with the save-test backstop on (APPDATA moved user:// to the scratch folder, CLAUDE.md "Save tests"): if
 ## user:// is the real folder it fails at once and plays nothing. It removes user://best_time.json from the scratch
-## folder first (and after), and asserts: the file is written there with 498 ticks, no temporary file is left, and the
+## folder first (and after), and asserts: the file is written there with 727 ticks, no temporary file is left, and the
 ## real user:// folder is byte-identical before and after (SHA-256 of every file; read only).
 ## Keys and clicks through Input.parse_input_event only. Reads only: the focus owner, the current scene, the title's and
 ## the end screen's visible labels, the story scene's lines, the HUD's text, positions, the small wolf's HP, the great
@@ -19,6 +19,10 @@ extends SceneTree
 ## Run 4 (CHANGE-BRIEF revision 4, approved): the boss room's fireball interval is doubled, so the fights cast every
 ## 48 ticks (tests/save_fight.gd, tests/front_door.gd) and the expected times are rewritten: "slow" 282 -> 498 ticks
 ## (4.70 -> 8.30 s), "fast" 235 -> 451 (3.92 -> 7.52 s). Nothing else in this test changed.
+## Run 5 (CHANGE-BRIEF revision 5, approved rewrite): the rock stops fireballs, so both fights are now the "peek"
+## recipe; this test's fight is tests/front_door.gd's fight_slow, which now falls on room tick 727 (12.12 s), not on the
+## save tests' 775 (tests/save_fight.gd "slow", from the same positions: the two schedules no longer land on the same
+## tick; cause not investigated). Rewritten: 498 -> 727 ticks (8.30 -> 12.12 s). Nothing else in this test changed.
 
 const Door := preload("res://tests/front_door.gd")
 const Fight := preload("res://tests/save_fight.gd")
@@ -93,8 +97,8 @@ func run() -> void:
 	var before := d.story_line()
 	await two_keys()
 	var fight: Dictionary = await d.fight_slow()
-	check("enter-the-before-scene-the-fight-498-ticks", boss and before.size() == 2 and before[0] == "Great Wolf"
-		and fight.dead_room_tick == 498, {"before_first_line": before, "dead_room_tick": fight.dead_room_tick,
+	check("enter-the-before-scene-the-fight-727-ticks", boss and before.size() == 2 and before[0] == "Great Wolf"
+		and fight.dead_room_tick == 727, {"before_first_line": before, "dead_room_tick": fight.dead_room_tick,
 		"hud": fight.hud_sub})
 
 	await d.wait_story(true, 90)
@@ -107,18 +111,18 @@ func run() -> void:
 		for n: String in ["FightTime", "BestTime", "NewBest"]:
 			labels[n] = current_scene.get_node(n).text
 	check("the-after-scene-then-the-end-screen-new-best", after.size() == 2 and after[0] == "Great Wolf" and ended
-		and labels == {"FightTime": "Time 8.30 s", "BestTime": "Best 8.30 s", "NewBest": "NEW BEST"}
+		and labels == {"FightTime": "Time 12.12 s", "BestTime": "Best 12.12 s", "NewBest": "NEW BEST"}
 		and d.focus_name() == "Backtotitle", {"after_first_line": after, "labels": labels, "focus": d.focus_name()})
 
 	await d.tap(KEY_ENTER)
 	var back := await d.wait_scene(Door.TITLE)
 	await d.frames(1)
 	check("enter-back-to-the-title-which-shows-the-best", back and d.focus_name() == "Start"
-		and current_scene.best_text() == "Best time 8.30 s", {"scene": d.scene_path(), "focus": d.focus_name(),
+		and current_scene.best_text() == "Best time 12.12 s", {"scene": d.scene_path(), "focus": d.focus_name(),
 		"best": current_scene.best_text() if back else ""})
 
 	var abs_save := ProjectSettings.globalize_path(SAVE).replace("\\", "/")
-	check("best-time-json-written-in-the-scratch-user-folder", Fight.parsed(SAVE) == {"version": 1, "best_ticks": 498}
+	check("best-time-json-written-in-the-scratch-user-folder", Fight.parsed(SAVE) == {"version": 1, "best_ticks": 727}
 		and not FileAccess.file_exists(SAVE + ".tmp") and abs_save.to_lower().begins_with("e:/7270/scratch-appdata/"),
 		{"path": abs_save, "file": Fight.text_of(SAVE), "tmp": FileAccess.file_exists(SAVE + ".tmp")})
 

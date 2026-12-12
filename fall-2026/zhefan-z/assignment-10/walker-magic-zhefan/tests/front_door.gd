@@ -19,10 +19,18 @@ extends RefCounted
 ##   the exit (x 1236) until the HUD shows CLEARED; release D.
 ## The boss fight ("slow", Assignment 9's far_shooter, tests/save_fight.gd): the room's default positions (player 60,
 ## wolf 500; no fixture), a cast every 48 room ticks from room tick 4, aimed at the wolf. The wolf falls on room tick 498
-## (8.30 s), as in the save tests. (Run 4: was every 24 ticks, falling on 282, 4.70 s, before the boss room's fireball
+## (8.30 s), as in the save tests (run 4; run 5 below). (Run 4: was every 24 ticks, falling on 282, 4.70 s, before the boss room's fireball
 ## interval was doubled, CHANGE-BRIEF revision 4.)
+## Run 5 (CHANGE-BRIEF revision 5, approved rewrite): the rock stops fireballs, so the casts from x 60 never reach the
+## wolf. The fight is now tests/save_fight.gd's "slow" peek recipe from the same default positions: she walks out to
+## x 345 and casts every 48 room ticks from room tick 4; during the wolf's armoured TELEGRAPH and its LUNGE she hides at
+## x 290 (overlapping the rock), then comes back out. The wolf falls on room tick 727 (12.12 s); was 498 (8.30 s).
+## (save_fight.gd's "slow", the same recipe from the same positions, falls on its tick 775: the two schedules no
+## longer land on the same tick; the cause was not investigated.)
+## fight_slow's frame limit is 1200 (was 900).
 ## Reads only: positions of the player and the wolves, the small wolf's HP (to know when to stop casting), the great
-## wolf's read-only ai_state, the HUD's visible text, the focus owner, the current scene, the story scene's lines.
+## wolf's read-only ai_state and ai_armoured, the HUD's visible text, the focus owner, the current scene, the story
+## scene's lines.
 
 const BOSS_ROOM := "res://game/boss_room.tscn"
 const LEVEL_1 := "res://game/main.tscn"
@@ -33,6 +41,8 @@ const GALLERY := "res://game/gallery.tscn"
 ## (was 24, which now loses every other click) and 20 casts (were 12).
 const CASTS := 20
 const CAST_EVERY := 48
+## Run 5: the peek recipe's walking, shared with the save tests.
+const Fight := preload("res://tests/save_fight.gd")
 
 
 class Sampler extends Node:
@@ -245,7 +255,7 @@ func route_level_1(limit := 1500) -> Dictionary:
 ## Returns {"dead_room_tick", "paused_all_ticks", "player_y_first_ticks" ([min, max] of the player's y over room ticks
 ## 0-20), "hud_sub", "hud_message"}; dead_room_tick is -1 if the wolf did not fall. Call it before room tick 4 (the
 ## first cast): while a story scene is open or closing, or in the frame the room starts.
-func fight_slow(pause_at := -1, pause_for := 0, limit := 900) -> Dictionary:
+func fight_slow(pause_at := -1, pause_for := 0, limit := 1200) -> Dictionary:
 	var room := tree.current_scene
 	var wolf: GreatWolf = room.get_node("Level/GreatWolf")
 	var casts := []
@@ -257,6 +267,7 @@ func fight_slow(pause_at := -1, pause_for := 0, limit := 900) -> Dictionary:
 	var resumed := false
 	var start_all := a.all_ticks
 	var player: Node2D = room.get_node("Player")
+	var peeker := Fight.Peek.new(tree)
 	var ys := []
 	while a.all_ticks - start_all < limit:
 		var t := s.room_ticks if s._room == room else 0
@@ -278,6 +289,7 @@ func fight_slow(pause_at := -1, pause_for := 0, limit := 900) -> Dictionary:
 			continue
 		if t != last:
 			last = t
+			peeker.step(player, wolf)
 			for c: int in casts:
 				if t == c:
 					aim(wolf.global_position + Vector2(0.0, -28.0))
@@ -287,6 +299,7 @@ func fight_slow(pause_at := -1, pause_for := 0, limit := 900) -> Dictionary:
 					click(false)
 		await frames(1)
 	click(false)
+	peeker.release()
 	var h := hud()
 	return {"dead_room_tick": s.dead_room_tick if s._room == room else -1, "paused_all_ticks": paused_all,
 		"player_y_first_ticks": [ys.min(), ys.max()] if not ys.is_empty() else [],

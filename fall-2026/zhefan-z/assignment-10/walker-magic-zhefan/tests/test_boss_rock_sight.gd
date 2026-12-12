@@ -6,8 +6,11 @@ extends SceneTree
 ## Two scenarios, 300 ticks each (the audit's, audit/audit_hide_after_hit.gd):
 ##   hide_after_hit    player 340 in the open, wolf 560. Cast at tick 2; hold A from tick 8 until the player is at
 ##                     x <= 250 (behind the rock, which spans x 272-328), then stay.
-##   hit_from_hiding   player 265 behind the rock, wolf 500: cast at tick 4, stay.
-## Input only through Input.parse_input_event (key A, mouse motion and left clicks), on even ticks; the aim is the
+##   hit_from_hiding   player 255 behind the rock, wolf 560: a jump-shot over the rock (W held from tick 10 to 40, the
+##                     cast aimed 50 px above the wolf's feet at tick 28), then stay.
+##                     Run 5 (CHANGE-BRIEF revision 5, approved rewrite): was player 265, wolf 500, cast at tick 4; the
+##                     rock now stops fireballs, so that cast burst on the rock and nothing was hit.
+## Input only through Input.parse_input_event (keys A and W, mouse motion and left clicks), on even ticks; the aim is the
 ## wolf's position. Reads only: the wolf's read-only getters ai_state and ai_hp, the wolf's and the player's positions
 ## and the player's HP.
 ## The rules: after the hit, the wolf chases (R8) and the rock stops it; while the player stays hidden it never starts
@@ -27,7 +30,8 @@ const HIDDEN_X := 265.0       # hidden: the player's 14 px body wholly left of t
 const WOLF_LEFT_EDGE := 64.0   # the wolf's body reaches 64 px left of its feet (96 px wide, offset -16)
 const SCENARIOS := [
 	{"name": "hide_after_hit", "player_x": 340.0, "wolf_x": 560.0, "cast_tick": 2, "hide": true},
-	{"name": "hit_from_hiding", "player_x": 265.0, "wolf_x": 500.0, "cast_tick": 4, "hide": false},
+	{"name": "hit_from_hiding", "player_x": 255.0, "wolf_x": 560.0, "cast_tick": 28, "hide": false, "jump_tick": 10,
+		"aim_dy": -50.0},
 ]
 
 
@@ -118,8 +122,12 @@ func play(sc: Dictionary) -> Array[Dictionary]:
 		var t := s.ticks
 		if t != last_t:
 			last_t = t
+			if sc.has("jump_tick") and t == sc.jump_tick:
+				key(KEY_W, true)
+			elif sc.has("jump_tick") and t == sc.jump_tick + 30:
+				key(KEY_W, false)
 			if t == sc.cast_tick:
-				aim(wolf.global_position + Vector2(0, -28))
+				aim(wolf.global_position + Vector2(0, sc.get("aim_dy", -28.0)))
 			elif t == sc.cast_tick + 2:
 				click(true)
 			elif t == sc.cast_tick + 4:
@@ -134,6 +142,7 @@ func play(sc: Dictionary) -> Array[Dictionary]:
 					hidden = true
 		await process_frame
 	key(KEY_A, false)
+	key(KEY_W, false)
 	click(false)
 	var rows := s.rows.slice(0, LENGTH)
 	room.queue_free()
