@@ -1,0 +1,55 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+# walk_in: PATROL@0 x83, TELEGRAPH@83 x45, LUNGE@128 x24, RECOVER@152 x40, IDLE@192 x1, PATROL@193 x1, TELEGRAPH@194 x45, LUNGE@239 x21
+# hit_telegraph: TELEGRAPH@0 x20, STAGGER@20 x40, IDLE@60 x1, TELEGRAPH@61 x45, LUNGE@106 x24, RECOVER@130 x40, IDLE@170 x1, PATROL@171 x1, IDLE@172 x4, TELEGRAPH@176 x45, LUNGE@221 x19
+# hit_lunge: TELEGRAPH@0 x45, LUNGE@45 x24, RECOVER@69 x40, IDLE@109 x1, PATROL@110 x1, IDLE@111 x4, TELEGRAPH@115 x25
+# approach: IDLE@0 x24, CHASE@24 x4, TELEGRAPH@28 x45, LUNGE@73 x24, RECOVER@97 x23
+# behind_rock: PATROL@0 x240
+# ten_hits: PATROL@0 x38, CHASE@38 x32, TELEGRAPH@70 x19, STAGGER@89 x40, IDLE@129 x1, TELEGRAPH@130 x45, LUNGE@175 x24, RECOVER@199 x40, IDLE@239 x3, TELEGRAPH@242 x5, DEAD@247 x113
+# kill_in_telegraph: TELEGRAPH@0 x20, DEAD@20 x40
+# kill_in_lunge: TELEGRAPH@0 x45, LUNGE@45 x4, DEAD@49 x41
+# approach_again: IDLE@0 x24, CHASE@24 x4, TELEGRAPH@28 x45, LUNGE@73 x24, RECOVER@97 x23
+# chase_on_sight: IDLE@0 x24, CHASE@24 x22, TELEGRAPH@46 x45, LUNGE@91 x24, RECOVER@115 x5
+# hit_behind_rock: PATROL@0 x38, CHASE@38 x32, TELEGRAPH@70 x45, LUNGE@115 x24, RECOVER@139 x40, IDLE@179 x3, TELEGRAPH@182 x18
+# hit_in_pause: PATROL@0 x40, IDLE@40 x7, CHASE@47 x11, TELEGRAPH@58 x45, LUNGE@103 x24, RECOVER@127 x33
+# provoked_expires: PATROL@0 x38, CHASE@38 x180, PATROL@218 x62
+# hit_while_chasing: PATROL@0 x38, CHASE@38 x266, PATROL@304 x56
+# far_shooter: PATROL@0 x78, CHASE@78 x81, TELEGRAPH@159 x11, STAGGER@170 x40, IDLE@210 x1, TELEGRAPH@211 x31, DEAD@242 x58
+# still_in_range: TELEGRAPH@0 x20, STAGGER@20 x40, IDLE@60 x1, TELEGRAPH@61 x45, LUNGE@106 x24, RECOVER@130 x40, IDLE@170 x1, PATROL@171 x1, IDLE@172 x1, CHASE@173 x3, TELEGRAPH@176 x21, STAGGER@197 x33
+PASS - every-event-on-its-tick {"late":{}}
+PASS R1 walk-in-telegraph-within-one-tick {"oracle_in_range_and_visible_tick":82,"row":{"arm":false,"clip":"patrol","dist":109.75,"eye_g":1.0,"f":-1,"hp":10,"line_g":1.0,"php":5,"px":328.0,"s":"PATROL","t":82,"vis":true,"wh":false,"x":437.75},"telegraph_tick":83}
+PASS R1 in-range-at-start-telegraph-on-first-tick {"row0":{"arm":false,"clip":"telegraph","dist":140.0,"eye_g":1.0,"f":-1,"hp":10,"line_g":0.35,"php":5,"px":360.0,"s":"TELEGRAPH","t":0,"vis":true,"wh":false,"x":500.0}}
+PASS R2 telegraph-lasts-45-ticks {"run":["TELEGRAPH",83,45]}
+PASS R2 lunge-starts-the-next-tick-and-lasts-24 {"run":["LUNGE",128,24]}
+PASS - the-lunge-moves-and-costs-the-player-2-hp {"dx":-180.0,"player_hp_before_after":[5,3]}
+PASS R5 recover-lasts-40-ticks-after-lunge {"run":["RECOVER",152,40]}
+PASS R3 hit-during-telegraph-staggers-on-the-hit-tick {"before":"TELEGRAPH","hit_tick":20,"on_hit_tick":"STAGGER"}
+PASS R3 that-cycles-lunge-never-starts {"first_lunge":106,"next_telegraph":61}
+PASS R5 stagger-lasts-40-ticks {"run":["STAGGER",20,40]}
+PASS R3 after-stagger-a-full-45-tick-telegraph-then-lunge {"run":["TELEGRAPH",61,45],"tick_after":"LUNGE"}
+PASS R4 hit-during-lunge-costs-1-hp {"before":"LUNGE","hit_tick":49,"hp":9}
+PASS R4 the-lunge-runs-its-24-ticks-then-recover {"run":["LUNGE",45,24],"tick_after":"RECOVER"}
+PASS R6 visible-beyond-range-approaches {"approach_ticks":4,"states_while_far":["IDLE","CHASE"],"x_first_last_approach":[497.25,489.0]}
+PASS R6 behind-the-rock-patrols {"ever_visible":false,"states":["PATROL"]}
+PASS R1 within-160-behind-the-rock-no-telegraph {"closest_px":140.75}
+PASS R6 visible-beyond-range-pause-then-chase-then-telegraph {"oracle_in_range_tick":45,"runs_before_telegraph":[["IDLE",0,24],["CHASE",24,22]],"telegraph_tick":46}
+PASS R6 the-chase-is-a-fast-run-faster-than-the-player {"chase_ticks":21,"measured_px_per_s":165.0,"player_run_px_per_s":110.0}
+PASS R8 hit-while-patrolling-chases-on-the-hit-tick {"before":"PATROL","hit_tick":38,"on":"CHASE","visible":false}
+PASS R8 chases-toward-the-player-without-line-of-sight {"blind_chase_ticks":31,"x_from_to":[468.75,386.25]}
+PASS R8 the-chase-lasts-until-r1-takes-over {"chase":["CHASE",38,32],"oracle_in_range_tick":69,"telegraph_tick":70}
+PASS R8 r1-clears-the-hit-flag {"flag_on_telegraph_tick_and_next":[true,false],"hits":[38],"telegraph_tick":70}
+PASS R8 hit-while-pausing-chases-on-the-hit-tick {"hit_tick":47,"on":"CHASE","pause_run":["IDLE",40,7],"runs":"PATROL@0 x40, IDLE@40 x7, CHASE@47 x11, TELEGRAPH@58 x45, LUNGE@103 x24, RECOVER@127 x33"}
+PASS R8 without-r1-chase-ends-180-ticks-after-the-hit {"after":"PATROL","before_last_hit":"PATROL","chase":["CHASE",38,180],"ever_visible":false,"hits":[38]}
+PASS R8 a-hit-while-chasing-restarts-the-180-ticks {"after":"PATROL","before_last_hit":"CHASE","chase":["CHASE",38,266],"ever_visible":false,"hits":[38,124]}
+PASS R8 standing-still-at-the-far-side-the-wolf-reaches-r1-alive {"distance_then":158.75,"first_hit":78,"runs":"PATROL@0 x78, CHASE@78 x81, TELEGRAPH@159 x11, STAGGER@170 x40, IDLE@210 x1, TELEGRAPH@211 x31, DEAD@242 x58","start_distance":439.25,"telegraph_tick":159,"wolf_hits_before":6,"wolf_hp_then":4}
+PASS R3 first-telegraph-red-and-staggered {"after":"STAGGER","hits_in_it":[20],"telegraph":["TELEGRAPH",0,20]}
+PASS R3 after-a-stagger-the-next-telegraph-is-gold-and-armoured {"first_row":{"arm":true,"clip":"telegraph_armoured","dist":140.0,"eye_g":0.8,"f":-1,"hp":8,"line_g":0.8,"php":5,"px":360.0,"s":"TELEGRAPH","t":61,"vis":true,"wh":false,"x":500.0},"telegraph":["TELEGRAPH",61,45]}
+PASS R3 a-hit-during-the-armoured-telegraph-costs-1-hp-and-does-not-stagger {"after":"LUNGE","hits_in_it":[68,92],"telegraph":["TELEGRAPH",61,45]}
+PASS R3 a-still-player-in-range-casting-on-every-cooldown-is-lunged {"lunge":["LUNGE",106,24],"player_hp":3,"player_hurt_tick":116,"wolf_hp":5}
+PASS R3 after-the-armoured-lunge-and-recover-the-next-telegraph-can-be-staggered {"hits_in_it":[197],"recover":["RECOVER",130,40],"runs":"TELEGRAPH@0 x20, STAGGER@20 x40, IDLE@60 x1, TELEGRAPH@61 x45, LUNGE@106 x24, RECOVER@130 x40, IDLE@170 x1, PATROL@171 x1, IDLE@172 x1, CHASE@173 x3, TELEGRAPH@176 x21, STAGGER@197 x33","telegraph":["TELEGRAPH",176,21]}
+PASS R7 ten-hits-one-hp-each-then-dead-on-the-tenth {"hit_ticks":[38,53,68,89,113,137,161,180,223,247],"state_before_tenth":"TELEGRAPH"}
+PASS R7 dead-once-and-the-room-shows-it {"defeats":1,"text":"THE GREAT WOLF FALLS"}
+PASS R7 kill-in-telegraph-dead-on-the-hit-tick {"before":"TELEGRAPH","hit_tick":20,"on":"DEAD"}
+PASS R7 kill-in-lunge-dead-on-the-hit-tick {"before":"LUNGE","hit_tick":49,"on":"DEAD"}
+PASS - seeded-pause-same-run-twice {"identical":true,"idle_pause_ticks":24}
+WALKER TESTS: 36 checks / 0 failures

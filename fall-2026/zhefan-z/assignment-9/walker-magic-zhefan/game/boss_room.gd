@@ -1,0 +1,91 @@
+extends Node2D
+## A9: the boss room (level 2), loaded from level 1's Cleared screen with Enter (game/main.gd continue_if_cleared).
+## Greybox: one screen, floor, two walls and a rock in the middle that blocks sight only (CHANGE-BRIEF scenario 2:
+## the player behind it is out of the great wolf's sight; nothing collides with it). The player spawns at the left.
+## Session flow as in level 1: HP 0 -> reload this room; Esc pause; M / N mute; when the great wolf is down, R
+## fights it again. Enter does nothing here (there is no level 3).
+
+const RELOAD_DELAY := 1.2   # as level 1 (game/main.gd)
+## Physics layer 6 (bit 5): sight blockers. Only line-of-sight rays read it; no body collides with it.
+const SIGHT_LAYER := 1 << 5
+
+## Tests set this so a fail or restart does not reload the scene underneath them.
+var test_mode := false
+var failed_reason := ""
+var cleared := false        # the great wolf is down
+var restart_requested := false
+var continue_requested := false   # never set here; kept so SessionInput's calls have a target
+
+@onready var player: CharacterBody2D = $Player
+@onready var hud: Control = $UI/HUD
+@onready var audio: AudioDirector = $AudioDirector
+@onready var boss: Node = get_node_or_null("Level/GreatWolf")
+
+
+func _enter_tree() -> void:
+	Controls.ensure()
+
+
+func _ready() -> void:
+	player.failed.connect(_on_player_failed)
+	player.hurt.connect(_on_player_hurt)
+	hud.set_hp(player.hp, Tuning.MAX_HP)
+	hud.set_mutes(is_bus_muted("Music"), is_bus_muted("SFX"))
+	var bosses := [boss] if boss else []
+	if boss:
+		boss.target = player
+		boss.defeated.connect(_on_boss_defeated)
+	audio.connect_game(player, bosses)
+
+
+func toggle_pause() -> void:
+	if cleared or not failed_reason.is_empty():
+		return
+	var tree := get_tree()
+	tree.paused = not tree.paused
+	hud.show_paused(tree.paused)
+	audio.set_paused(tree.paused)
+
+
+func toggle_mute(bus_name: String) -> void:
+	var idx := AudioServer.get_bus_index(bus_name)
+	AudioServer.set_bus_mute(idx, not AudioServer.is_bus_mute(idx))
+	hud.set_mutes(is_bus_muted("Music"), is_bus_muted("SFX"))
+
+
+func is_bus_muted(bus_name: String) -> bool:
+	return AudioServer.is_bus_mute(AudioServer.get_bus_index(bus_name))
+
+
+func restart_if_cleared() -> void:
+	if not cleared:
+		return
+	if test_mode:
+		restart_requested = true
+		return
+	get_tree().paused = false
+	get_tree().reload_current_scene()
+
+
+func continue_if_cleared() -> void:
+	pass
+
+
+func _on_player_hurt(hp: int) -> void:
+	hud.set_hp(hp, Tuning.MAX_HP)
+
+
+func _on_player_failed(reason: String) -> void:
+	failed_reason = reason
+	hud.show_fail(reason)
+	if test_mode:
+		return
+	await get_tree().create_timer(RELOAD_DELAY).timeout
+	get_tree().reload_current_scene()
+
+
+func _on_boss_defeated() -> void:
+	if not failed_reason.is_empty():
+		return
+	cleared = true
+	hud.show_boss_down()
