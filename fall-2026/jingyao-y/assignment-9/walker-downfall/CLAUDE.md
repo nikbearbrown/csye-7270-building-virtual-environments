@@ -48,8 +48,10 @@
     log `logs/starter_<check>_60fps.log` (`run-test.sh:11,23-24`).
   - Solution (PLANNED, `teach/solution/` absent): `GODOT_PROJECT=teach/solution ./scripts/run-test.sh <check>.gd 60`
     (example name `ex1_activation.gd`, `run-test.sh:6`); log `logs/solution_<check>_60fps.log`.
-  - Exercise 3, 30 and 60 (PLANNED, `CHANGE-BRIEF.md:356-361`): `GODOT_PROJECT=teach/starter
-    ./scripts/run-test.sh <exercise-3 check>.gd 30`, then `... 60`; the same two with `teach/solution`.
+  - Exercise 3 (PLANNED): one run at 60, like the others. The check itself runs its scenario at
+    `Engine.physics_ticks_per_second` 30, 60 and 120, because `--fixed-fps` pins the frame rate, not
+    the physics step (brief r1 (1); `logs/a9_probe_headless_30fps.log`: 59 ticks in 30 frames, delta 1/60).
+  - Probe (present): `./scripts/run-test.sh a9_probe_headless.gd 60` (`tests/a9_probe_headless.gd`).
   - Checks resolve to `<project>/tests/<check>.gd` (`res://tests/$1`, `run-test.sh:25`). Planned
     game suites `tests/test_a9_*.gd` (`CHANGE-BRIEF.md:461`) run like test_guards at 60.
 
@@ -90,9 +92,10 @@ Exactly one node writes each piece of state. Never add a second writer.
 - Physics/input: `PhysicsRayQueryParameters3D.create`, `direct_space_state.intersect_ray`
   (`game_manager.gd:6243-6246`); `Input.parse_input_event` (`tests/test_a7_pins.gd:59`).
 - Never Godot 3: `Navigation`, `NavigationMeshInstance`, `get_simple_path`, `ImmediateGeometry`, `Spatial`.
-- Not used anywhere in this repo, so unconfirmed in 4.7.2 until a probe shows them:
-  `NavigationAgent3D.get_current_navigation_path()` (named by the brief, `:151`), `AStarGrid2D`,
-  `ImmediateMesh` (for "immediate geometry"). Unsure of another name? Say so; do not guess.
+- Not used in the game yet, confirmed in 4.7.2 by `tests/a9_probe_headless.gd` (11/11,
+  `logs/a9_probe_headless_60fps.log`): `NavigationAgent3D.get_current_navigation_path()` and
+  `get_current_navigation_path_index()`, `AStarGrid2D` (`get_id_path`, `set_point_solid`),
+  `ImmediateMesh` (`surface_begin`). Unsure of another name? Say so; do not guess.
 
 ## Out of scope
 
@@ -107,11 +110,12 @@ Exactly one node writes each piece of state. Never add a second writer.
 
 - AGENTS.md does not exist; `teach/` does not exist; check file names are not fixed by the brief.
 - Renderer: no engine log in this repo shows Forward+/D3D12 (the A7 log is not here); `README.md` is still A7's.
-- `--fixed-fps 30` sets the frame step; whether it changes the physics rate (60 ticks/s,
-  `CHANGE-BRIEF.md:17`) for Exercise 3 is unverified unless the teach project sets its tick rate.
-- `test_guards.gd:43-44` and `test_view_cone.gd:49` set `Engine.time_scale = 3` (guards also 180 ticks/s),
-  so they are not 60 Hz tick-exact; `test_guards.gd:175` calls `begin_chase()` directly (brief F1).
-- R1 cites `Behavior.NORMAL` with a 22 m leash, but wanderers are `PATROL` with `1.0e6` leash and a
-  home reset on chase (`enemy.gd:677,746-749`); S1 "lone wandering enemy" will not test the 22 m leash.
-- R1's 10 m holds only for types not given 14/17 m (`enemy.gd:227`).
 - `shaders/particles_generated.gdshader` (A6) is not in `shaders/` here. `CHANGE-BRIEF.md` line refs may drift.
+
+## Resolved in review (agent, accepted by the user)
+
+- `test_guards.gd:43-44` and `test_view_cone.gd:49` run at `Engine.time_scale = 3` (guards also at 180
+  physics ticks/s), so they are not 60 Hz tick-exact; `test_guards.gd:175` calls `begin_chase()`
+  directly (brief F1). New A9 tests pin 60 ticks/s and time_scale 1, and call no decision function.
+- Exercise 3's rates, R1's type-dependent radius (10 / 14 / 17 m, `enemy.gd:227`) and S1 being a NORMAL
+  enemy, not a PATROL wanderer (`enemy.gd:677,746-749`): brief r1.
