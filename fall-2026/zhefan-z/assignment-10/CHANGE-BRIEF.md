@@ -122,3 +122,11 @@ What the inspection found, and my decisions. The original sections above stay as
 - **The hysteresis premise was wrong.** The wolf never stood 60-72 px away behind the rock. A 60-72 px chase happens only while I blink after a hit. The hysteresis stays (it stops the chase from switching on and off each tick), and `test_boss_hysteresis` sets `player.invulnerable = 30.0` at the start to reach that band. I accept this as a **test fixture** (setting up the scene, not reading internals); the test header and TEST-REPORT say so and why.
 - **Claude Code's readings of section 3, accepted:** a `version` below 1 counts as corrupt; `5.0` counts as a whole number because Godot reads every JSON number as a decimal; a time equal to the best is not a new best; paused ticks are not counted. The last one was read from the scene file only, so it gets a test once the pause menu exists (Esc during a timed fight).
 - **Rename on Windows (Godot 4.7.2):** renaming the tmp file over an existing save works and leaves no tmp; over a read-only file it fails, keeps the old content, and the save code removes the tmp. My predicted failure case 2 (only the tmp left) did not happen. Whether the replace is one step is not known.
+
+## Revision 3 (2026-12-12): the rock stops the great wolf
+
+- The rock stops the great wolf's body, including its lunge; the player and small wolf pass through. It is a layer only the great wolf collides with; "the rock does not stop the player" stays a known limit.
+- The A9 assertions this changes are approved, exactly six, each rewritten to the new behaviour and never deleted: the four R8 checks, `test_boss_entry`'s `rock-is-a-sight-blocker-only` (layer 32 -> 96), and the walk_in lunge distance (more than 150 px -> stopped by the rock at 45.75 px, the player still loses 2 HP). They go in their own commit, with old and new values in the message and in HANDOFF.
+- `test_boss_hysteresis` moves to the open floor, so the wolf's eye does not start inside the rock.
+- `test_boss_rock_sight` asserts the rule: no wind-up while I stay hidden; patrol after the hit chase ends.
+- The lunge-passes-the-rock variant was measured and not taken: it failed the seeded-pause check at 144 fps, unexplained. It is recorded in HANDOFF as a finding.
