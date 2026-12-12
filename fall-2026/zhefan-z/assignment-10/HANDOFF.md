@@ -794,3 +794,29 @@ no refuge". It no longer holds. From x 60, the rock now stops the wolf at x 392,
 
 **At commit 1** (the fix, before the A9 rewrites), `test_boss_rules` is 36 / 5 failures at each rate and
 `test_boss_entry` 12 / 1, as listed in the section above. Commit 2 rewrites those six checks.
+
+### The six A9 assertion changes (approved by you; commit 2)
+
+Each check is rewritten to the new behaviour; none is deleted. The counts stay `test_boss_rules` 36 and
+`test_boss_entry` 12. The "new" values are from `logs/a10-run3/after-rock/` at 60; 30 and 144 are the same.
+
+| # | Test, old id → new id | Old assertion | New assertion (observed) |
+|---|---|---|---|
+| 1 | rules R8 `chases-toward-the-player-without-line-of-sight` → `chases-toward-the-player-without-line-of-sight-until-the-rock-stops-it` | 30+ blind ticks, CHASE, facing left, x falling every tick, up to the oracle's first sighting | from the hit, CHASE, facing left, x falling every tick until the rock stops it (body left edge within 1 px of x 328), never seen (29 ticks, x 468.75 → 392.0, stopped at tick 67) |
+| 2 | rules R8 `the-chase-lasts-until-r1-takes-over` → `the-rock-holds-the-chase-and-r1-never-takes-over` | CHASE until TELEGRAPH, within one tick of the oracle's sighting within 160 px | CHASE from the hit to the scenario's end, held at the rock, no TELEGRAPH, never seen (`CHASE@38 x162`) |
+| 3 | rules R8 `r1-clears-the-hit-flag` → `without-r1-the-hit-flag-stays-set-through-the-chase` | `was_hit` set through the TELEGRAPH tick, cleared after | one hit; `was_hit` set on every tick of the chase, which ends within 180 ticks (162) |
+| 4 | rules R8 `standing-still-at-the-far-side-the-wolf-reaches-r1-alive` → `standing-still-at-the-far-side-the-rock-stops-the-wolf-and-it-falls` | from more than 400 px, the wolf reaches TELEGRAPH within 160 px with HP left, within 150 ticks of the first hit | no TELEGRAPH; the body's left edge never passes x 328; DEAD after the first hit; the player unhurt (`PATROL@0 x78, CHASE@78 x204, DEAD@282 x18`, HP 5 → 5) |
+| 5 | rules `-` `the-lunge-moves-and-costs-the-player-2-hp` → `the-lunge-is-stopped-by-the-rock-and-costs-the-player-2-hp` | walk_in: lunge dx < −150 px and the player loses 2 HP | walk_in: dx < 0, ending with the body's left edge within 1 px of the rock (x 328), and the player loses 2 HP (dx −45.75, edge 328.0, HP 5 → 3) |
+| 6 | entry `rock-is-a-sight-blocker-only` → `rock-blocks-sight-and-only-the-great-wolfs-body` | Rock layer == 32 (sight only), mask 0 | Rock layer == 96 (sight 32 + great-wolf stop 64), mask 0; the player's mask has no 64; the great wolf's has it (observed: layer 96, mask 0, player mask 1, great wolf mask 65) |
+
+- Constants added to the tests: `ROCK_RIGHT := 328.0` and `ROCK_STOP_EDGE := 64.0` in `test_boss_rules`;
+  `WOLF_STOP_LAYER := 1 << 6` in `test_boss_entry`. Each rewritten check has a comment saying what it was.
+- Two of my own choices while rewriting:
+  - The "where the wolf stops" rule is "the first tick x stops falling". The body settles from 392.0 to 392.01
+    against the rock.
+  - Check 1 has no fixed minimum length. A9's "at least 30 ticks" would fail at 29, because the chase from x 500 now
+    reaches the rock in 29. Instead the check asserts movement on every tick until the stop.
+- **Whole suite after commits 1 and 2:** `bash scripts/run-all.sh logs/a10-run3/after-rock`.
+  - Every line matches `logs/a10-run3/start/SUMMARY.txt`; `test_boss_rules` is back to 36 / 0 at each rate.
+  - Plus `test_boss_rock_sight` 12 / 0 at 30, 60 and 144.
+  - The real `user://` was byte-identical (86 files).

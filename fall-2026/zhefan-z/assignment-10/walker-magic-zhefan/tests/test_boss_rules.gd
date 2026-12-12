@@ -23,6 +23,10 @@ extends SceneTree
 const GROUND_TOP := 327.0
 const SEED := 9
 const SIGHT_MASK := (1 << 0) | (1 << 5)
+## A10, CHANGE-BRIEF revision 3: the rock stops the great wolf's body. Its right side is x 328; the wolf's body reaches
+## 64 px left of its feet (96 px wide, offset -16), so a wolf stopped against it from the right stands at x 392.
+const ROCK_RIGHT := 328.0
+const ROCK_STOP_EDGE := 64.0
 ## hit_in_pause: D held from tick 2 to PAUSE_WALK_END (out from behind the rock, into sight beyond 160 px), the cast
 ## aimed at PAUSE_CAST.
 const PAUSE_WALK_END := 44
@@ -277,8 +281,13 @@ func run() -> void:
 		and lr[2] == 24, {"run": lr})
 	var lunge_dx: float = w[tel + 45 + 23].x - w[tel + 44].x if lr.size() == 3 else 0.0
 	var lunge_hurt: bool = w[tel + 45 + 23].php == w[tel + 44].php - 2 if lr.size() == 3 else false
-	check("-", "the-lunge-moves-and-costs-the-player-2-hp", lunge_dx < -150.0 and lunge_hurt,
-		{"dx": lunge_dx, "player_hp_before_after": [w[tel + 44].php, w[mini(tel + 68, w.size() - 1)].php]})
+	# A10, CHANGE-BRIEF revision 3 (approved): the rock stops the great wolf's body, its lunge included. In walk_in the
+	# wolf lunges left from the right of the rock, so the lunge ends with the body's left edge (x - 64) at the rock's
+	# right side (x 328). Was: dx < -150 and the player loses 2 HP; now -45.75 px, stopped by the rock, still 2 HP.
+	var lunge_edge: float = w[tel + 45 + 23].x - ROCK_STOP_EDGE if lr.size() == 3 else 0.0
+	check("-", "the-lunge-is-stopped-by-the-rock-and-costs-the-player-2-hp", lunge_dx < 0.0
+		and absf(lunge_edge - ROCK_RIGHT) <= 1.0 and lunge_hurt, {"dx": lunge_dx, "body_left_edge_end": lunge_edge,
+		"player_hp_before_after": [w[tel + 44].php, w[mini(tel + 68, w.size() - 1)].php]})
 
 	# --- R5: RECOVER 40 after LUNGE, no TELEGRAPH until it ends ---
 	var rr := run_at(w, tel + 69) if tel >= 0 else []
@@ -378,25 +387,33 @@ func run() -> void:
 		and r8[r8t].s == "CHASE" and not r8[r8t].vis, {"hit_tick": r8t,
 			"before": r8[r8t - 1].s if r8t > 0 else "", "on": r8[r8t].s if r8t >= 0 else "",
 			"visible": r8[r8t].vis if r8t >= 0 else null})
+	# A10, CHANGE-BRIEF revision 3 (approved): the rock stops the great wolf's body, so the hit chase from the right
+	# ends against the rock (body left edge x - 64 at x 328) and the player behind it is never seen; R1 never takes over
+	# within the scenario's 200 ticks (the chase ends 180 ticks after the hit, at 218). Was: the wolf walked over the
+	# rock, saw the player from it and telegraphed within one tick of the oracle's sighting (tick 69/70).
 	var r8seen := first(r8, maxi(r8t, 0), func(r: Dictionary) -> bool: return r.vis)
-	var blind: Array = r8.slice(r8t, r8seen) if r8t > 0 and r8seen > r8t else []
-	var toward := blind.size() >= 30
+	var r8stop := first(r8, maxi(r8t, 0) + 1, func(r: Dictionary) -> bool: return r.x >= r8[r8.find(r) - 1].x)
+	var blind: Array = r8.slice(r8t, r8stop) if r8t > 0 and r8stop > r8t else []
+	# Every tick from the hit until the rock stops it (no fixed length: A9 asked for 30+ blind ticks up to the sighting;
+	# the chase from x 500 now reaches the rock in 29).
+	var toward := blind.size() >= 2 and r8seen < 0
 	for i in range(1, blind.size()):
 		toward = toward and blind[i].s == "CHASE" and blind[i].f == -1 and blind[i].x < blind[i - 1].x
-	check("R8", "chases-toward-the-player-without-line-of-sight", toward,
-		{"blind_chase_ticks": blind.size(), "x_from_to": [blind[0].x, blind.back().x] if toward else []})
+	check("R8", "chases-toward-the-player-without-line-of-sight-until-the-rock-stops-it", toward
+		and r8stop > 0 and absf(r8[r8stop].x - ROCK_STOP_EDGE - ROCK_RIGHT) <= 1.0,
+		{"blind_chase_ticks": blind.size(), "x_from_to": [blind[0].x, blind.back().x] if not blind.is_empty() else [],
+			"stopped_tick": r8stop, "stopped_x": r8[r8stop].x if r8stop >= 0 else -1.0, "ever_visible": r8seen >= 0})
 	var r8tel := first(r8, maxi(r8t, 0), func(r: Dictionary) -> bool: return r.s == "TELEGRAPH")
-	var r8in := first(r8, maxi(r8t, 0), func(r: Dictionary) -> bool: return r.vis and r.dist <= 160.0)
-	var chase_to_tel: bool = r8t > 0 and r8tel > r8t \
-		and r8.slice(r8t, r8tel).all(func(r: Dictionary) -> bool: return r.s == "CHASE")
-	check("R8", "the-chase-lasts-until-r1-takes-over", chase_to_tel and r8in >= 0 and r8tel >= r8in
-		and r8tel - r8in <= 1, {"chase": run_at(r8, r8t) if r8t > 0 else [], "oracle_in_range_tick": r8in,
-			"telegraph_tick": r8tel})
-	var flag_cleared: bool = chase_to_tel and r8h.size() == 1 \
-		and r8.slice(r8t, r8tel + 1).all(func(r: Dictionary) -> bool: return r.wh) \
-		and r8.slice(r8tel + 1).all(func(r: Dictionary) -> bool: return not r.wh)
-	check("R8", "r1-clears-the-hit-flag", flag_cleared, {"hits": r8h, "telegraph_tick": r8tel,
-		"flag_on_telegraph_tick_and_next": [r8[r8tel].wh, r8[r8tel + 1].wh] if r8tel > 0 and r8tel + 1 < r8.size() else []})
+	var chase_to_end: bool = r8t > 0 and r8.slice(r8t).all(func(r: Dictionary) -> bool: return r.s == "CHASE")
+	var held_at_rock: bool = r8stop > 0 and r8.slice(r8stop).all(
+		func(r: Dictionary) -> bool: return absf(r.x - ROCK_STOP_EDGE - ROCK_RIGHT) <= 1.0)
+	check("R8", "the-rock-holds-the-chase-and-r1-never-takes-over", chase_to_end and held_at_rock and r8tel < 0
+		and r8seen < 0, {"chase": run_at(r8, r8t) if r8t > 0 else [], "telegraph_tick": r8tel,
+			"oracle_visible_tick": r8seen, "runs": runs_text(r8)})
+	var flag_kept: bool = chase_to_end and r8h.size() == 1 and r8.size() - r8t < GreatWolf.PROVOKED_TICKS \
+		and r8.slice(r8t).all(func(r: Dictionary) -> bool: return r.wh)
+	check("R8", "without-r1-the-hit-flag-stays-set-through-the-chase", flag_kept, {"hits": r8h,
+		"telegraph_tick": r8tel, "flag_at_end": r8.back().wh, "ticks_since_hit": r8.size() - r8t if r8t > 0 else -1})
 
 	# --- R8: a hit while pausing -> CHASE on the hit tick (the pause is cut short) ---
 	var p8: Array = out.hit_in_pause.rows
@@ -432,15 +449,21 @@ func run() -> void:
 	# player cannot finish the wolf before it is in range: it reaches R1 (TELEGRAPH, within 160 px) with HP left, and
 	# within 2.5 s of the first hit. (From there a cast every 24 ticks staggers every 45-tick TELEGRAPH, R3: that is the
 	# fight's skill, not this rule's.) ---
+	# A10, CHANGE-BRIEF revision 3 (approved): the rock stops the great wolf's body, so from behind the rock's far side
+	# (player x 60) the far side IS a refuge again: the hit chase ends against the rock, R1 never takes over, and the
+	# player's casts finish the wolf without being hurt. Was: the wolf reached R1 (TELEGRAPH within 160 px) alive within
+	# 150 ticks of the first hit (the 2026-12-08 playtest rule above).
 	var fs: Array = out.far_shooter.rows
 	var fsh := hit_ticks(fs, GreatWolf.MAX_HP)
 	var fst := first(fs, 0, func(r: Dictionary) -> bool: return r.s == "TELEGRAPH")
-	var hits_before: int = fsh.filter(func(t: int) -> bool: return t <= fst).size() if fst >= 0 else -1
-	check("R8", "standing-still-at-the-far-side-the-wolf-reaches-r1-alive", fst > 0 and not fsh.is_empty()
-		and fs[fst].hp > 0 and fs[fst].dist <= 160.0 and hits_before < GreatWolf.MAX_HP and fs[0].dist > 400.0
-		and fst - fsh[0] <= 150, {"start_distance": fs[0].dist, "first_hit": fsh[0] if not fsh.is_empty() else -1,
-			"telegraph_tick": fst, "distance_then": fs[fst].dist if fst >= 0 else -1.0,
-			"wolf_hits_before": hits_before, "wolf_hp_then": fs[fst].hp if fst >= 0 else -1, "runs": runs_text(fs)})
+	var fsdead := first(fs, 0, func(r: Dictionary) -> bool: return r.s == "DEAD")
+	var fs_min_edge: float = fs.reduce(func(m: float, r: Dictionary) -> float: return minf(m, r.x), INF) \
+		- ROCK_STOP_EDGE
+	check("R8", "standing-still-at-the-far-side-the-rock-stops-the-wolf-and-it-falls", not fsh.is_empty()
+		and fs[0].dist > 400.0 and fst < 0 and fsdead > fsh[0] and fs_min_edge >= ROCK_RIGHT - 1.0
+		and fs.back().php == fs[0].php, {"start_distance": fs[0].dist,
+			"first_hit": fsh[0] if not fsh.is_empty() else -1, "telegraph_tick": fst, "dead_tick": fsdead,
+			"body_left_edge_min": fs_min_edge, "player_hp": [fs[0].php, fs.back().php], "runs": runs_text(fs)})
 
 	# --- R3 revised: interrupt once, then dodge ---
 	var sr3: Array = out.still_in_range.rows

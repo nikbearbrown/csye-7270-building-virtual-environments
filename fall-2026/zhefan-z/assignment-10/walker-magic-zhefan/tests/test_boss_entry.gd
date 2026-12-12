@@ -15,6 +15,7 @@ extends SceneTree
 const GROUND_TOP := 327.0
 const BOSS_ROOM := "res://game/boss_room.tscn"
 const SIGHT_LAYER := 1 << 5
+const WOLF_STOP_LAYER := 1 << 6   # A10, CHANGE-BRIEF revision 3: the rock's body for the great wolf only
 
 var main: Node
 var player: Player
@@ -141,8 +142,13 @@ func run() -> void:
 		and absf(p.global_position.y - GROUND_TOP) < 1.0, {"pos": p.global_position, "on_floor": p.is_on_floor()})
 
 	var rock := room.get_node("Level/Rock") as StaticBody2D
-	check("rock-is-a-sight-blocker-only", rock.collision_layer == SIGHT_LAYER and rock.collision_mask == 0,
-		{"layer": rock.collision_layer, "mask": rock.collision_mask})
+	# A10, CHANGE-BRIEF revision 3 (approved): the rock is a sight blocker (layer 6) and a body for the great wolf only
+	# (layer 7, which only the great wolf masks); the player does not collide with it. Was: layer 32 (sight only), mask 0.
+	var boss_mask: int = (room.get_node("Level/GreatWolf") as CollisionObject2D).collision_mask
+	check("rock-blocks-sight-and-only-the-great-wolfs-body", rock.collision_layer == (SIGHT_LAYER | WOLF_STOP_LAYER)
+		and rock.collision_mask == 0 and (p.collision_mask & WOLF_STOP_LAYER) == 0 and (boss_mask & WOLF_STOP_LAYER) != 0,
+		{"layer": rock.collision_layer, "mask": rock.collision_mask, "player_mask": p.collision_mask,
+			"great_wolf_mask": boss_mask})
 	await physics_frame
 	var space := (room as Node2D).get_world_2d().direct_space_state
 	var blocked := ray_hits(space, Vector2(450, 273), Vector2(150, 305))
