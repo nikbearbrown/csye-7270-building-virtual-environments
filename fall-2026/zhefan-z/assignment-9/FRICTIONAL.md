@@ -1,61 +1,65 @@
-# FRICTIONAL — Assignment 7
+# FRICTIONAL — Assignment 9 (a behaviour tree for the great wolf)
 
-Prediction, attempts, obstacles, changes, results and the next test, from my sessions of 2026-11-10 to 2026-11-14. Organized by claude.ai (chat) from what happened; every entry is something that happened and that I checked. "Agent" means Claude Code (desktop app, Opus 5.5, manual permissions). Tuning details are in `TUNING.md`.
+Zhefan Zhang (zhefan-z). Written with claude.ai from my sessions of 2026-12-08 and 2026-12-09; my words are translated from Chinese where needed. claude.ai planned with me, drafted the brief's text, the documents and the prompts, and translated my tutorial explanations; Claude Code (Opus 5.5) built, tested, checked every claim and committed at my request. Commit hashes are the record of when each step happened.
 
-## Predictions and what happened
+## 2026-12-08 — choosing and the brief
 
-| My prediction (brief) | Result |
-|---|---|
-| The wolf's phases are 30 / 21 / 36 ticks | **Wrong**: the pin measured 31 / 22 / 36 (floating-point timer); the table and keys follow the measurement |
-| The growl-cancel change alters only the `hit_growl` pin | **Wrong**: `kill` also hits during GROWL; the pin caught it, and the agent held the commit and asked me rather than use my message claiming otherwise |
-| F1: a Godot 3 `loop = true` makes the run play once | **Did not occur**: Godot 4.7.2 maps it to `loop_mode = 1` (mutation a7-1) |
-| F6: the waist seam opens when the front part rotates | **Did not occur**: no gap in my play or in the game strip at 4× |
-| Wiring the clips changes no behaviour | **Held**: pin identical at 30, 60, 144 |
+- **My choices:** a behaviour tree, because Godot has none and the great-wolf boss is the first piece of my Assignment 8 pitch; the boss's numbers (wind-up 45 ticks, lunge 24, recover and stagger 40, 160 px with line of sight, 10 HP, a 2-HP lunge, from my Assignment 2 decisions); two scenarios (open, behind a rock); the instructor's Assignment 8 note (the warning, lunge and interruption must read at normal speed with the sound off) as a requirement.
+- **What claude.ai wrote:** the brief's text, including the learning objectives and the exercise plan. I did not rewrite the objectives in my own words; the brief says so, and the commit message records it (`2d2c7424`). This falls short of "you write the objectives in your own words".
+- **Committed before the first prompt:** the brief (`2d2c7424`) came right after the copy of Assignment 7 (`0f67e4f6`), before prompt-1 was sent.
+- **The first session ran in auto mode**, not with manual permissions; it committed nothing until I asked.
 
-## Struggle and revision: the run cycle
+## 2026-12-08 — the build (prompt-1, prompt-2)
 
-This took most of the time, and I learned the most from it.
+- Baseline: 35 runs, all at their Assignment 7 counts (`acb4804`). CLAUDE.md draft committed unedited (`6fcfaba`), then my review (`3b9a77b`): it still named Assignment 7 and made `assignment-7/` the root, which an agent following it literally would have worked in.
+- The boss room, the tree, the rule tests, the debug view and the cost runs, one commit each (`f5ecbc2`, `e86555b`, `789e39d`, `9925c24`, `fb91e36`), each after a full rerun of the 35 baseline runs.
+- **Mutations:** Claude Code planted four failures the brief predicted (the Sequence forgets its running child; the Selector does not reset; line of sight ignores the rock; the tree on `_process`) and the rules test caught each.
+- **The cost question:** against the empty scene the wolves cost 81 µs each, over my 50 µs budget; against the room without wolves, 30–32 µs. I chose the room-without-wolves figure as the per-wolf cost, because the empty-scene one charges the room and player to the wolves; both are in `TEST-REPORT.md`.
+- **Accepted as built:** "lunge ready" means the player can be hit; one IDLE tick after recover and stagger; the rock blocks only sight.
 
-1. **What I saw:** the two-frame run "twitched while sliding". My first guess was that the same foot was always forward.
-2. **Measured:** the agent's game strip showed a 1 px body hop and a planted foot sliding 13–15 px, then snapping back.
-3. **Three attempts at the other foot failed:** mirroring the leg region gave a kick with backward boots; Gemini twice redrew my contact pose with the same foot forward (103 px differed, all in the trailing leg); darkening the far leg changed 19 px, invisible at 2×.
-4. **My own correction:** on a closer look the problem wasn't the foot (the skirt hides the legs) but that two pictures just swap. That changed what to try next.
-5. **r1, a body bob from the same two frames:** every hat row landed exactly as the agent predicted, and I still rejected it in play. A correct prediction was not a good result.
-6. **r2:** a four-frame cycle drawn in one image, prompted for contact, down, passing and up poses rather than asking for an edit; cleaned onto my A2 palette; at 10 fps so each frame is a whole number of ticks. I kept it.
+## 2026-12-08 — my first playtest, and the chase
 
-**What I learned:** an image model asked to edit a reference copies it, but asked for a whole sheet it draws new poses; and a measured match to a prediction proves the mechanics, not the feel. The next test is in-betweens for the planted foot, in the final project.
+- **What I saw:** standing far away I could hit the boss again and again, because it only reacted inside 160 px; both wolves slide on one run frame.
+- **My decision:** the boss chases when it sees me beyond range or is hit (brief revision `f305e33d`, implemented `91e99346`). I chose not to fix the run animation now: it would change the small wolf, which this assignment keeps fixed. It is a known limitation for the final project.
 
-## Other entries
+## 2026-12-08 — the stagger lock, found by a test
 
-**Assignment page.** Canvas showed the instructor's revision notes for A7 rather than the full text. I worked from them: every requirement they state is covered, and the pin, state-machine and edge steps follow the clues in its "Still standing" section.
+- Writing the chase test, Claude Code found that a player casting on every cooldown (21 ticks) staggers every 45-tick wind-up and wins without moving.
+- **My decision:** interrupt once, then dodge: after a stagger, the next wind-up is gold and cannot be interrupted (`fb8f6ff4`, `e07a93c3`).
+- **Still open:** a still player far away kills the boss during the gold wind-up, 14 ticks before its lunge. The stronger check ("the far-side caster is lunged") fails with my numbers, so it was not committed; the boss would need 12 HP. I chose to leave the numbers and record the gap rather than tune them until the test passed.
+- **A mismatch I accepted:** my brief said the boss's eyes glow red; they were always pale cyan. Only the gold state's eyes were changed.
 
-**A second clock in my own game.** The wolf's removal after death runs on a frame-clock timer: tick 79 at 60 fps, 80 at 30 and 144. Found by the pin; kept, because gameplay never reads it.
+## 2026-12-08 to 2026-12-09 — teach/, the tutorial and the walkthrough
 
-**The growl window is 0.2 s.** In play, the cancel seemed not to work. The agent's probe with real clicks showed the rule works, but the fireball's 20-tick flight leaves only the first 12 growl ticks. I kept the timings and recorded it as a design finding.
+- Claude Code built `teach/solution` and `teach/starter` with three checks: solution 3 PASS; starter 3 FAIL on assertions, no script errors; each typical wrong answer prints its planned message (`acc2af21`).
+- **I wrote the tutorial's explanations myself, in Chinese**, answering five questions (what a behaviour tree is; Sequence and RUNNING; Selector and priority; conditions and line of sight; why an interrupt resets). claude.ai translated them and added the scaffolding (commands, paths, diagram, quoted output).
+- **The fact checks:** Claude Code checked the tutorial and the debugging guide twice before committing. Most errors were claude.ai's scaffolding (the F5 description, the challenge, the DEBUGGING figures). One was in my own sentence: a forgetful Sequence does not restart the wind-up every frame; the wind-up completes, the lunge lasts 1 frame, then it restarts.
+- **The walkthrough** (`58cd087c`, `638b1b56`): following the tutorial from a clone broke first on Windows long file names elsewhere in the course repository, then on the challenge, which asked the learner to remove a reset their Selector never had. Both fixed in the tutorial (`0f14aed6`).
 
-**Two alignment bugs** the read-backs could not see: the edges test found that a cancel drew clip frame 54 instead of 53, and the windowed lunge capture's tick log showed a growl after a one-tick patrol starting one frame late. Both fixed without changing behaviour; the edges test was extended to the second and checked by removing the fix and watching it fail.
+## 2026-12-09 — the tryout
 
-**Silent integer keys, twice.** The agent wrote 0° and 1.0 as integers on float properties, first in the wolf clip and again in the light clip; its own key-type check caught both.
+- **My roommate** worked exercise 1 from a separate unzipped copy, on my computer, using only the tutorial, with no help from me. About 30 minutes; ran the check twice; passed (`4 checks / 0 failures`). Recorded with their words (`f77c8fe1`).
+- **What they found:** my section-3 sentence and the note after it were confusing together; editing the Godot path felt risky; the `{...}` after a failure message was confusing. I rewrote the sentence and claude.ai added a path example and a "how to read a check's output" part (`4f1ef0cd`).
+- **A slip of mine:** after the tryout I edited the committed starter's `bt_sequence.gd` in the repository; Claude Code noticed it would fail every check with a script error, and I restored it with `git restore`. The tryout itself used the separate copy.
 
-**Visual upgrades "not noticeable".** My first look at the torches, embers and afterimage: too subtle. The agent listed old and new values, measured the result and lightened the darkening so the mage stayed readable; then they were clearly visible.
+## 2026-12-09 — my second playtest
 
-**An interrupted session.** The film update's build agent stopped on an expired login (HTTP 401) while exporting the 4K master; its last export was refused and no new film was written. Following the resume rule, the next session did not continue it: it checked the snapshot against `ad7935f`, checked the new capture's three hits (GROWL cancelled, LUNGE not, RECOVER HP only), reran every test (all passing), found the refusal was the process being killed (the same ffmpeg command succeeded alone in 16 s), and finished the film in a new session (`b3c8963`).
+With the sound off: the chase, the red interrupt with its stagger, the gold armour (I could tell it cannot be interrupted and could jump away), F3 showing ARMOURED, patrolling behind the rock, and the great wolf's defeat screen with R to fight again all worked. No change.
 
-**Agent mistakes I caught** (with claude.ai on my side; mistakes the tests or the agent itself caught are in TEST-REPORT and the entries above):
-- The agent wrote its own `track_problems()` "from the description" instead of the published function; I had it replaced with the published text verbatim (`a87ed0a`, then the published version with the `root_node` check, `b1422ca`).
-- The agent's CLAUDE.md draft (`9115352`) was stale by the time I reviewed it: a two-frame run, a 1.45 s lunge, unmeasured phases listed as unconfirmed; my reviews corrected it (`2a53662`, `ac56796`, `ad7935f`).
-- The agent read run r1 as matching its prediction on every beat; I rejected r1 in play because the feet still twitched (`TUNING.md`, r1).
-- The agent's first visual upgrades matched its values; I found them not noticeable in play, which drove r1 (`TUNING.md`).
+## 2026-12-12 — the cost, re-measured
 
-**Process slips.** The agent amended one local commit (the first CLAUDE.md draft was 122 lines); during the mutation run it kept one temporary backup one folder above the assignment root for a few seconds and ran its mutation script from its own temporary folder outside the repository; nothing was left behind. I let the agent make the commits I asked for, each labelled with who wrote the content; it never pushed.
+The film (game source `35bd9807`) says the cost was not re-measured after the chase and the armour. After watching it, I had Claude Code re-measure on the final game with the same script and method (`7e22fc75`): 31.2–37.4 µs per wolf, still inside 50 µs, against 30.1–32.4 µs before. The runs vary more than their error bars, so the rise may be the machine. The load casts no fireball, so the armour's stagger and gold wind-up were not exercised. I chose not to re-render the film for this; the test report's last section supersedes the film's sentence.
 
-## Human and AI contributions
+## Who did what
 
-- **Mine:** both clips and their look (8 fps, clear crouch and stretch, later 10 fps for r2), the per-phase interrupt rule, keeping the 0.2 s window, every first look and every verdict in the running game (run r0, r1 rejected, r2 kept; visual upgrades r0 rejected, r1 kept), generating the run images in Gemini, accepting the re-pin after play, three reviews of the agent's CLAUDE.md draft, and the human checks (five-wrap cycle, an interrupt in each phase, registration, darkest and lightest art).
-- **Claude Code:** CLAUDE.md drafts, the pin, the clips and rig, read-backs, structure, edges and afterimage tests, the probes and capture harnesses, the cleanup tools, the visual upgrades, mutations, figures, measurements, predictions and comparisons.
-- **claude.ai (chat):** planning, commands, the brief and its revisions from my decisions, the Gemini prompts, and these documents.
+- **Me:** the technique, the boss and every number; the scenarios; both playtests and what to change after each; the chase and armour designs; the tutorial's explanations; choosing which cost figure counts; leaving the far-side gap open; finding and running the tryout; watching the film; asking for the cost to be re-measured.
+- **claude.ai:** the brief's text (including the objectives and exercise plan), the prompts, the translation of my explanations, the tutorial's scaffolding, DEBUGGING.md, REPORT.md, this file and the other documents, from my answers and the records.
+- **Claude Code:** all code, scenes, tests, mutations, cost runs, the starter and solution, the fact checks, the walkthroughs, the tryout package, the captures and the film, and every commit I asked for.
 
 ## Still open
 
-- In-between frames so the planted foot stops sliding.
-- Whether the growl window should be wider (a longer growl or a faster fireball): a gameplay change for later, with its own pin and re-pin.
+- The far-side damage gap (balancing in the final project).
+- A run cycle for both wolves.
+- The cost load does not exercise the stagger or the gold wind-up.
+- A Sequence `reset()` written without `super()` passes every check while leaving the wind-up's timer running; not yet in the tutorial.
+- My learning objectives were not rewritten in my own words.
