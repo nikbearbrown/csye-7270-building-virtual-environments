@@ -34,6 +34,7 @@ const WALL_HEIGHT := 3.0
 var tree: SceneTree
 var rig: Node
 var game: GameManager
+var original_count := 0
 var checks := 0
 var failures := 0
 
@@ -102,6 +103,7 @@ func boot(region: String = "mine") -> bool:
 	await game.start_contract(region)
 	seed(SEED)
 	note("seed(%d) after the floor is built" % SEED)
+	original_count = game.floor_enemies().size()
 	game._clear_field()
 	fixture("game._clear_field(): the floor's own enemies, posts and containers removed")
 	await step(3)
