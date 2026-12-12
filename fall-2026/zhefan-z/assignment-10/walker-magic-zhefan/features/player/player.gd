@@ -45,6 +45,21 @@ var is_failing := false
 var is_cleared := false
 var hp := Tuning.MAX_HP
 var invulnerable := 0.0         # seconds left
+## A10 (CHANGE-BRIEF revision 4): the time between casts. Level 1 keeps Tuning.CAST_COOLDOWN; the boss room sets
+## its own on entry (game/boss_room.gd BOSS_CAST_COOLDOWN).
+var cast_cooldown_time := Tuning.CAST_COOLDOWN
+## A10, read only: a click arriving now casts on the next physics tick. That tick first counts the cooldown and the
+## knockback down by one step, then casts if both are 0 (_physics_process), so this repeats that arithmetic; failing
+## or cleared, she never casts. The boss room's ready cue (ui/cast_ready_cue.gd) shows it.
+var cast_ready: bool:
+	get:
+		var step := get_physics_process_delta_time()
+		return maxf(_cast_cooldown - step, 0.0) == 0.0 and maxf(_hurt_hold - step, 0.0) == 0.0 \
+			and not is_failing and not is_cleared
+## A10, read only: how far the cooldown has run, 0 just after a cast to 1 when it is over.
+var cast_charge: float:
+	get:
+		return 1.0 - _cast_cooldown / cast_cooldown_time if cast_cooldown_time > 0.0 else 1.0
 
 ## Headless tests drive the player through `scripted` instead of the keyboard and mouse:
 ## {"move": -1..1, "jump_pressed": bool (one frame), "jump_held": bool,
@@ -118,7 +133,7 @@ func cast(aim: Vector2) -> void:
 	fireball.direction = dir
 	fireball.position = origin
 	get_parent().add_child(fireball)
-	_cast_cooldown = Tuning.CAST_COOLDOWN
+	_cast_cooldown = cast_cooldown_time
 	_cast_hold = Tuning.CAST_HOLD
 	cast_fired.emit(origin, dir)
 

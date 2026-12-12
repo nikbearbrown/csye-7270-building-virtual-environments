@@ -15,6 +15,9 @@ const SIGHT_LAYER := 1 << 5
 ## A10 (CHANGE-BRIEF revision 3): physics layer 7 (bit 6), also on the rock: only the great wolf collides with it
 ## (GreatWolf.ROCK_STOP_LAYER), so the rock stops the great wolf and nothing else.
 const WOLF_STOP_LAYER := 1 << 6
+## A10 (CHANGE-BRIEF revision 4, after Zhefan's playtest): in this room the mage's fireball interval is doubled,
+## 0.35 s -> 0.70 s (21 -> 42 physics ticks). Set on the player on entry; level 1 keeps Tuning.CAST_COOLDOWN.
+const BOSS_CAST_COOLDOWN := Tuning.CAST_COOLDOWN * 2.0
 
 ## Tests set this so a fail or restart does not reload the scene underneath them.
 var test_mode := false
@@ -45,6 +48,11 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	player.cast_cooldown_time = BOSS_CAST_COOLDOWN
+	# A10: the ready cue above her hat (ui/cast_ready_cue.gd); added here, so player.tscn and level 1 are unchanged.
+	var cue := CastReadyCue.new()
+	cue.player = player
+	player.add_child(cue)
 	player.failed.connect(_on_player_failed)
 	player.hurt.connect(_on_player_hurt)
 	hud.set_hp(player.hp, Tuning.MAX_HP)
