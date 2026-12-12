@@ -3,8 +3,11 @@ extends SceneTree
 ## starts again only beyond 72 px, so a player held between 60 and 72 px cannot switch it on and off tick by tick.
 ## Through the real loop of res://game/boss_room.tscn at a pinned rate (run at 30, 60 and 144); seed 9, test_mode.
 ##
-## Fixtures, before the first tick: wolf 380, player 520 (140 px, in sight, on the open floor right of the rock), and the
+## Fixtures, before the first tick: wolf 420, player 560 (140 px, in sight, on the open floor right of the rock), and the
 ## player's `invulnerable` set to 30 s.
+## Run 3 (CHANGE-BRIEF revisions 2 and 3): moved 40 px right from wolf 380 / player 520. At 380 the wolf's body (x 316-412)
+## overlapped the rock, which now stops it, and its eye (x 322 facing left) started inside the rock, which now blocks its
+## sight from inside. At 420 neither is in the rock. The fixture below is accepted as a test fixture in revision 2.
 ## Why the fixture: in sight and within 160 px the wolf attacks instead of chasing, unless "Lunge ready?" fails, which
 ## it does only while the player blinks after a hit. The first run's audit (audit/audit_hide_after_hit.gd) found that
 ## behind the rock the wolf sees the player before it gets within 72 px, so a chase between 60 and 72 px happens in play
@@ -73,9 +76,9 @@ func run() -> void:
 	room.test_mode = true
 	var wolf: GreatWolf = room.get_node("Level/GreatWolf")
 	wolf.rng_seed = SEED
-	wolf.position.x = 380.0
+	wolf.position.x = 420.0
 	var player: Player = room.get_node("Player")
-	player.position = Vector2(520.0, GROUND_TOP)
+	player.position = Vector2(560.0, GROUND_TOP)
 	root.add_child(room)
 	player.invulnerable = 30.0
 	var s := Sampler.new()

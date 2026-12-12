@@ -34,12 +34,16 @@ for t in test_a3_assets test_audio test_cast test_flow test_player test_sound_tr
 	run $G $t.gd 60
 done
 for t in test_hurt_tint test_fireball_impact test_fireball_trail test_pin_behaviour test_afterimage \
-	test_state_transitions test_boss_rules test_boss_debug test_anim_edges test_boss_pause test_boss_hysteresis; do
+	test_state_transitions test_boss_rules test_boss_debug test_anim_edges test_boss_pause test_boss_hysteresis \
+	test_boss_rock_sight; do
+	[ -f "$G/tests/$t.gd" ] || continue
 	for r in 30 60 144; do
 		if [ $t = test_anim_edges ]; then run $G $t.gd $r 300; else run $G $t.gd $r; fi
 	done
 done
-for t in test_save_roundtrip test_save_missing test_save_corrupt test_save_newer test_save_unwritable; do
+# A10 run 3: the save tests, then the front door (title, menus, story scenes, end screen, gallery, a whole session).
+for t in test_save_roundtrip test_save_missing test_save_corrupt test_save_newer test_save_unwritable \
+	test_save_pause_time test_title_menu test_pause_menu test_story_scenes test_end_screen test_gallery test_session; do
 	[ -f "$G/tests/$t.gd" ] && run $G $t.gd 60
 done
 run $G ../audit/audit_hide_after_hit.gd 60

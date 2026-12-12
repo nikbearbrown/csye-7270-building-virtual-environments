@@ -4,7 +4,7 @@ extends SceneTree
 ##   1. The backstop is on: APPDATA moved user:// away from the real folder
 ##      (%USERPROFILE%/AppData/Roaming/Godot/app_userdata/walker-magic, or REAL_USERDIR from scripts/run-all.sh).
 ##   2. Nothing has set BestTime.path: it is empty at the start of a session.
-##   3. One real "far" fight (tests/save_fight.gd) to the wolf's DEAD tick, with no path. Before and after it, every file
+##   3. One real "fast" fight (tests/save_fight.gd) to the wolf's DEAD tick, with no path. Before and after it, every file
 ##      under res:// (except the editor cache .godot/), under user:// (the scratch folder, except Godot's own logs/) and
 ##      under the real folder is hashed (SHA-256): all three must be identical.
 ##   4. Whole suite: scripts/run-all.sh hashes the real folder before running anything and passes that list in
@@ -71,12 +71,12 @@ func run() -> void:
 	var res_before := Fight.hashes("res://", [".godot"])
 	var user_before := Fight.hashes("user://", ["logs"])
 	var real_before := Fight.hashes(real)
-	var a: Dictionary = await Fight.new(self).fight("far")
+	var a: Dictionary = await Fight.new(self).fight("fast")
 	var res_after := Fight.hashes("res://", [".godot"])
 	var user_after := Fight.hashes("user://", ["logs"])
 	var real_after := Fight.hashes(real)
 	check("a-full-fight-with-no-path-reaches-dead-and-shows-only-the-time", a.dead_tick > 0
-		and a.message == "THE GREAT WOLF FALLS" and a.sub == "Time 4.03 s\nR to fight again" and a.warning_at_end == "",
+		and a.message == "THE GREAT WOLF FALLS" and a.sub == "Time 3.92 s\nR to fight again" and a.warning_at_end == "",
 		{"dead_tick": a.dead_tick, "hud": a.sub})
 	check("the-fight-wrote-nothing-under-res", same(res_before, res_after),
 		{"files": res_after.size(), "diff": diff(res_before, res_after)})

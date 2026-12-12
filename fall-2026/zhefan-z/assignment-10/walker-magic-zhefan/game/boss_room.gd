@@ -2,12 +2,17 @@ extends Node2D
 ## A9: the boss room (level 2), loaded from level 1's Cleared screen with Enter (game/main.gd continue_if_cleared).
 ## Greybox: one screen, floor, two walls and a rock in the middle that blocks sight only (CHANGE-BRIEF scenario 2:
 ## the player behind it is out of the great wolf's sight; nothing collides with it). The player spawns at the left.
+## A10 (CHANGE-BRIEF revisions 2 and 3): the rock blocks the great wolf's sight even from inside, and stops the great
+## wolf's body (WOLF_STOP_LAYER); it still stops nothing else, the player included.
 ## Session flow as in level 1: HP 0 -> reload this room; Esc pause; M / N mute; when the great wolf is down, R
 ## fights it again. Enter does nothing here (there is no level 3).
 
 const RELOAD_DELAY := 1.2   # as level 1 (game/main.gd)
-## Physics layer 6 (bit 5): sight blockers. Only line-of-sight rays read it; no body collides with it.
+## Physics layer 6 (bit 5): sight blockers. Only line-of-sight rays read it.
 const SIGHT_LAYER := 1 << 5
+## A10 (CHANGE-BRIEF revision 3): physics layer 7 (bit 6), also on the rock: only the great wolf collides with it
+## (GreatWolf.ROCK_STOP_LAYER), so the rock stops the great wolf and nothing else.
+const WOLF_STOP_LAYER := 1 << 6
 
 ## Tests set this so a fail or restart does not reload the scene underneath them.
 var test_mode := false

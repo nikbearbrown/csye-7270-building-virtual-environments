@@ -3,8 +3,8 @@ extends SceneTree
 ## time, keeps the game playable and is never overwritten, whatever else happens this session.
 ## Files: version 2 with a best of 10 ticks (faster than any fight, so a fight never beats it either way); version 3 with
 ## a best_ticks the reader must not even look at; version 2 with no best_ticks. Each in its own scratch folder
-## user://a10-save-tests/newer/<kind>/ (the backstop's), with two real "far" fights each (tests/save_fight.gd) in this
-## session, then one "ten" fight; the test changes nothing in between.
+## user://a10-save-tests/newer/<kind>/ (the backstop's), with two real "fast" fights each (tests/save_fight.gd) in this
+## session, then one "slow" fight; the test changes nothing in between.
 ## Reads only the HUD's visible text, the wolf's ai_state (through the helper) and the files at the test's path. Sets only
 ## BestTime.path. Never calls the save code.
 ## From fall-2026/zhefan-z/assignment-10/:
@@ -56,7 +56,7 @@ func run() -> void:
 		var sha := FileAccess.get_sha256(p)
 		BestTime.path = p
 		var fights: Array = []
-		for recipe in ["far", "far", "ten"]:
+		for recipe in ["fast", "fast", "slow"]:
 			fights.append(await f.fight(recipe))
 		var huds: Array = fights.map(func(x: Dictionary) -> String: return x.sub)
 		var warned: bool = fights.all(func(x: Dictionary) -> bool: return x.warning_at_start.contains("newer"))

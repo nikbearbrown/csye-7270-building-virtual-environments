@@ -5,7 +5,7 @@ extends SceneTree
 ## Kinds: not JSON, empty, an array, version missing, version a string, version 1.5, version 0, best_ticks missing,
 ## best_ticks a string, best_ticks 0, best_ticks negative, best_ticks 2.5. One more case: a best_time.corrupt.json from
 ## before is not overwritten (the new one is best_time.corrupt.2.json).
-## Each kind has its own scratch folder user://a10-save-tests/corrupt/<kind>/ (the backstop's), and one real "far" fight
+## Each kind has its own scratch folder user://a10-save-tests/corrupt/<kind>/ (the backstop's), and one real "fast" fight
 ## (tests/save_fight.gd). Reads only the HUD's visible text, the wolf's ai_state (through the helper) and the files at the
 ## test's path. Sets only BestTime.path. Never calls the save code.
 ## From fall-2026/zhefan-z/assignment-10/:
@@ -64,13 +64,13 @@ func run() -> void:
 		var bad: String = KINDS[kind]
 		Fight.put(p, bad)
 		BestTime.path = p
-		var a: Dictionary = await f.fight("far")
+		var a: Dictionary = await f.fight("fast")
 		var kept := dir + "/best_time.corrupt.json"
 		var files: Array = Array(DirAccess.get_files_at(dir))
 		files.sort()
 		check("corrupt-%s-warned-playable-kept-and-replaced" % kind,
 			a.warning_at_start.contains("damaged") and a.dead_tick > 0 and a.message == "THE GREAT WOLF FALLS"
-			and a.sub.begins_with("Time 4.03 s   Best 4.03 s   NEW BEST") and Fight.text_of(kept) == bad
+			and a.sub.begins_with("Time 3.92 s   Best 3.92 s   NEW BEST") and Fight.text_of(kept) == bad
 			and Fight.parsed(p) == {"version": 1, "best_ticks": a.dead_tick}
 			and files == ["best_time.corrupt.json", "best_time.json"],
 			{"warning_at_start": a.warning_at_start, "hud": a.sub, "kept": Fight.text_of(kept),
@@ -100,7 +100,7 @@ func run() -> void:
 	Fight.put(twice + "/best_time.corrupt.json", "older damage")
 	Fight.put(twice + "/best_time.json", "newer damage")
 	BestTime.path = twice + "/best_time.json"
-	var b: Dictionary = await f.fight("far")
+	var b: Dictionary = await f.fight("fast")
 	check("an-older-corrupt-copy-is-not-overwritten", Fight.text_of(twice + "/best_time.corrupt.json") == "older damage"
 		and Fight.text_of(twice + "/best_time.corrupt.2.json") == "newer damage"
 		and Fight.parsed(twice + "/best_time.json") == {"version": 1, "best_ticks": b.dead_tick},

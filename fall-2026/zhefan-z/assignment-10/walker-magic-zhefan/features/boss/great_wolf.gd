@@ -58,6 +58,10 @@ const EYE := Vector2(58, -54)
 const PLAYER_CENTRE := Vector2(0, -22)
 ## Physics layers: world (1) and sight blockers (6) stop the line-of-sight ray.
 const SIGHT_MASK := (1 << 0) | (1 << 5)
+const SIGHT_BLOCKER_LAYER := 1 << 5   # A10: the rock; it blocks sight even from inside (_line_of_sight)
+## A10 (CHANGE-BRIEF revision 3): physics layer 7, the rock's body for the great wolf only. Nothing else masks it, so
+## the rock still does not stop the player or the small wolf.
+const ROCK_STOP_LAYER := 1 << 6
 
 @export var patrol_left := 430.0
 @export var patrol_right := 560.0
@@ -120,7 +124,7 @@ var _flash_on := false
 
 func _ready() -> void:
 	collision_layer = 1 << 2            # enemy: fireballs hit it
-	collision_mask = 1 << 0             # world
+	collision_mask = (1 << 0) | ROCK_STOP_LAYER   # world, and (A10, revision 3) the rock: it stops this wolf only
 	lunge_hitbox.collision_layer = 0
 	lunge_hitbox.collision_mask = 1 << 1   # player
 	lunge_hitbox.monitoring = false
@@ -213,7 +217,14 @@ func _line_of_sight() -> bool:
 	sight_from = global_position + Vector2(EYE.x * facing, EYE.y)
 	sight_to = target.global_position + PLAYER_CENTRE
 	var q := PhysicsRayQueryParameters2D.create(sight_from, sight_to, SIGHT_MASK, [get_rid()])
-	var hit := get_world_2d().direct_space_state.intersect_ray(q)
+	var space := get_world_2d().direct_space_state
+	var hit := space.intersect_ray(q)
+	if hit.is_empty():
+		# A10 (CHANGE-BRIEF revision 2): the rock blocks sight even when the eye is inside it. A ray that starts inside
+		# a shape ignores that shape unless hit_from_inside is set; only the sight blockers get it, not the walls.
+		var rock_q := PhysicsRayQueryParameters2D.create(sight_from, sight_to, SIGHT_BLOCKER_LAYER, [get_rid()])
+		rock_q.hit_from_inside = true
+		hit = space.intersect_ray(rock_q)
 	sight_clear = hit.is_empty()
 	sight_end = sight_to if sight_clear else (hit.position as Vector2)
 	return sight_clear

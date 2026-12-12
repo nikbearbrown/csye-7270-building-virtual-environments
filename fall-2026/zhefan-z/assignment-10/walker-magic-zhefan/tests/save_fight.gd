@@ -4,8 +4,11 @@ extends RefCounted
 ##
 ## A fight loads res://game/boss_room.tscn (test_mode, the default seed) and kills the great wolf with input only, using
 ## one of Assignment 9's two input-only kills from test_boss_rules.gd (no HP fixture):
-##   "far"  far_shooter: player 60, wolf 500, a cast every 24 ticks from tick 4 (DEAD on tick 242 in A9's logs);
-##   "ten"  ten_hits:    player 265, wolf 500, a cast every 24 ticks from tick 4 aimed 30 px ahead (DEAD on tick 247).
+##   "fast" ten_hits:    player 265, wolf 500, a cast every 24 ticks from tick 4 aimed 30 px ahead (DEAD on tick 235);
+##   "slow" far_shooter: player 60, wolf 500, a cast every 24 ticks from tick 4 (DEAD on tick 282).
+## Run 3 (CHANGE-BRIEF revision 3, the rock stops the great wolf): the recipes are named by role. Before, "far" (now
+## "slow") fell on tick 242 and "ten" (now "fast") on 247; with the rock in its way the far-side wolf is stopped and
+## shot at the rock (282), and from behind the rock it falls sooner (235), so the two swapped places.
 ## Input only through Input.parse_input_event (mouse motion and left clicks). Reads only the wolf's read-only getter
 ## ai_state, the wolf's position (to aim) and the HUD's visible text. Never calls the save code: the room does.
 ##
@@ -14,8 +17,8 @@ extends RefCounted
 
 const GROUND_TOP := 327.0
 const RECIPES := {
-	"far": {"player_x": 60.0, "wolf_x": 500.0, "lead": 0.0, "casts": 12},
-	"ten": {"player_x": 265.0, "wolf_x": 500.0, "lead": 30.0, "casts": 14},
+	"fast": {"player_x": 265.0, "wolf_x": 500.0, "lead": 30.0, "casts": 14},
+	"slow": {"player_x": 60.0, "wolf_x": 500.0, "lead": 0.0, "casts": 12},
 }
 const MAX_TICKS := 420
 

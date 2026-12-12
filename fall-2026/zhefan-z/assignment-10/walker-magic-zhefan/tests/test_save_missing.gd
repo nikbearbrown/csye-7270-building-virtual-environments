@@ -41,11 +41,11 @@ func run() -> void:
 	var p := dir + "/best_time.json"
 	BestTime.path = p
 	var f := Fight.new(self)
-	var a: Dictionary = await f.fight("far")
+	var a: Dictionary = await f.fight("fast")
 	check("no-warning-on-the-hud-at-start", a.warning_at_start == "", {"warning": a.warning_at_start})
 	check("playable-the-fight-ends-with-the-end-screen", a.dead_tick > 0 and a.message == "THE GREAT WOLF FALLS",
 		{"dead_tick": a.dead_tick, "message": a.message})
-	check("no-best-before-so-this-one-is-new", a.sub.begins_with("Time 4.03 s   Best 4.03 s   NEW BEST")
+	check("no-best-before-so-this-one-is-new", a.sub.begins_with("Time 3.92 s   Best 3.92 s   NEW BEST")
 		and a.warning_at_end == "", {"hud": a.sub, "warning": a.warning_at_end})
 	check("the-file-is-created-with-the-fights-ticks", Fight.parsed(p) == {"version": 1, "best_ticks": a.dead_tick}
 		and not FileAccess.file_exists(p + ".tmp"), {"file": Fight.text_of(p)})

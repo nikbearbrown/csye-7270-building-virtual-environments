@@ -568,3 +568,229 @@ Started from `0959c0344`. `git diff --stat walker-magic-zhefan/shaders/` printed
   was opened in this run.
 - **The scratch `user://`** (`E:/7270/scratch-appdata/Godot/app_userdata/walker-magic/a10-save-tests/`) keeps the
   tests' last files. Each test clears its own folder before use.
+
+## 2026-12-12, run 3: the rock fix, then the front door (Claude Code, agent)
+
+Prompt: `C:\Users\lenovo\Downloads\prompt-3.txt`. Started from `e868a4379`. `git status` was clean for assignment-10.
+
+### Start of run: everything, rerun
+
+`bash scripts/run-all.sh logs/a10-run3/start` (APPDATA=E:/7270/scratch-appdata, set by the script): every line of
+`logs/a10-run3/start/SUMMARY.txt` matches `logs/a10-run2/after-persistence/SUMMARY.txt` (the `#` lines aside). The
+real `user://` held 86 files, byte-identical before and after. The committed logs the wrapper overwrote were restored.
+
+### Part A commit
+
+`326b8c5eb`: `E:/7270/a10/brief-revision-2.md` appended to CHANGE-BRIEF.md unchanged (mine).
+
+### The rock fix: the plan, written before any code changed
+
+**What I will change:** one place, `GreatWolf._line_of_sight()` in `features/boss/great_wolf.gd`.
+- The ray against the world and the rock stays as it is.
+- If that ray is clear, a second ray runs from the same eye to the same point, against the sight-blocker layer only
+  (layer 6, the rock), with `hit_from_inside = true`.
+- So an eye inside the rock is blocked by the rock. Nothing else changes.
+
+**Why not just `hit_from_inside = true` on the one ray:** that also applies to the world layer. The wolf's body is
+96 px wide, offset −16, and its eye is 58 px ahead of its feet. Facing the right wall (x 632–648), it can stand at
+x ≥ 574 with its eye inside the wall. It would then be blind to everything there, which the one-ray change would add
+and the brief did not ask for.
+
+**One case it could make worse:**
+- The wolf patrols through the rock, which blocks only sight; nothing collides with it. For about 56 px of its walk
+  (about 1.2 s at 45 px/s), its eye is inside the rock.
+- A player in the open on the side the wolf came from, behind it, was visible before the fix: the ray left the rock
+  and met nothing. After the fix that player is invisible until the eye leaves the rock, so the wolf can ignore a
+  player standing next to it for up to about 1.2 s.
+- The same holds for a wolf chasing into the rock, if the player gets past it to the side it came from.
+
+**A9 test at risk:** `test_boss_rules` R8 (`hit_behind_rock`, player 265 behind the rock, wolf 500).
+- Its oracle ray is the Godot default, which sees from inside the rock.
+- Its check `the-chase-lasts-until-r1-takes-over` asserts the telegraph starts within one tick of that oracle seeing
+  the player within 160 px.
+- If the fix makes it fail, I stop and ask (prompt step 5), and do not edit the test.
+
+### The fix, applied: stopped, because an A9 assertion changes
+
+The fix is in the working tree only (`features/boss/great_wolf.gd`: `SIGHT_BLOCKER_LAYER` and the second ray in
+`_line_of_sight()`); nothing is committed. The commands:
+`APPDATA=E:/7270/scratch-appdata ./scripts/run-test.sh <test> <rate>`, logs copied to `logs/a10-run3/fix-check/`.
+
+| Suite | Result with the fix | Before |
+|---|---|---|
+| test_boss_rules 30 / 60 / 144 | 36 checks / **1 failure** each (exit 1) | 36 / 0 |
+| test_boss_debug 30 / 60 / 144 | 20 / 0 | 20 / 0 |
+| test_boss_entry 60, test_boss_structure 60 | 12 / 0, 12 / 0 | same |
+| test_boss_pause 60, test_state_transitions 60 | 8 / 0, 17 / 0 | same |
+| test_boss_hysteresis 60 (A10, mine) | 7 checks / **1 failure** (exit 1) | 7 / 0 |
+
+- **A9, `R8 the-chase-lasts-until-r1-takes-over`**, the same at all three rates:
+  `{"chase":["CHASE",38,52],"oracle_in_range_tick":69,"telegraph_tick":90}`.
+  - The test's oracle ray uses the Godot default, so it "sees" from inside the rock at tick 69. The wolf no longer
+    does, and telegraphs at 90.
+  - The assertion is about the old behaviour itself. I did not edit the test.
+- **A10, `test_boss_hysteresis` `the-player-moved-both-ways-inside-the-band`:**
+  `{"highest":70.5,"lowest":60.25,"ticks_in_band":58,"ticks_moving_away":19,"ticks_moving_toward":5}`.
+  - Its setup puts the wolf at x 380 facing left, eye at x 322, inside the rock. The first ticks therefore change, and
+    the scripted walk no longer gets both directions inside the band.
+  - Not investigated further.
+
+**The audit with the fix** (`logs/a10-run3/fix-check/walker-magic-zhefan_audit_hide_after_hit_60fps.log`; the
+audit itself is unchanged, and its own oracle still uses the default ray):
+- hide_after_hit: `IDLE@0 x24, CHASE@24 x1, PATROL@25 x11, CHASE@36 x80, TELEGRAPH@116 x45, LUNGE@161 x24, RECOVER@185
+  x40, IDLE@225 x1, TELEGRAPH@226 x45, LUNGE@271 x24, RECOVER@295 x5`. The wolf is hit at 36 and telegraphs at 116
+  (was 96). The player ends at 1 HP.
+- hit_from_hiding: `PATROL@0 x38, CHASE@38 x52, TELEGRAPH@90 x45, LUNGE@135 x24, RECOVER@159 x40, IDLE@199 x1,
+  TELEGRAPH@200 x45, LUNGE@245 x24, RECOVER@269 x31`. The wolf is hit at 38 and telegraphs at 90 (was 70).
+- at_160: unchanged.
+- **Your original prediction still does not hold.** The wolf attacks the hidden player about 20 ticks later than
+  before, but it attacks.
+- **Why:** the rock blocks sight only, so the chasing wolf walks over it.
+  - At tick 89 its feet are at x 328.5, its body (x 264.5–360.5) covers the whole rock (272–328), and its eye, 58 px
+    ahead, is at x 270.5: past the rock, on the player's side.
+  - From there it sees the player at 265 (63.5 px) and telegraphs.
+  - So with the rock blocking only sight, a player behind the rock is not hidden from a wolf that has walked over it.
+  - The rock-sight test as specified (no wind-up while hidden, then patrol) would fail with this fix alone.
+
+**What I need from you before going on:** whether the A9 R8 assertion may change, and what should stop the wolf at
+the rock, if anything. Part B (the front door) has not been started.
+
+### Your decision (rock stops the wolf), applied: stopped again on a lunge assertion
+
+Applied, in the working tree only:
+- **`features/boss/great_wolf.gd`:** `ROCK_STOP_LAYER := 1 << 6` (layer 7), and `collision_mask` changed from
+  `1 << 0` to `(1 << 0) | ROCK_STOP_LAYER`.
+- **`game/boss_room.tscn`:** the Rock's `collision_layer` changed from 32 to 96.
+- **`game/boss_room.gd`:** the constant `WOLF_STOP_LAYER` and the header comment.
+- Nothing else masks layer 7, so the player and the small wolf are unchanged.
+
+Logs are in `logs/a10-run3/rock-stop/`; the command is the same as above.
+
+| Suite | Result |
+|---|---|
+| test_boss_rules 30 / 60 / 144 | 36 / **5 failures** each, the same 5 |
+| test_boss_entry 60 | 12 / **1 failure** |
+| test_boss_debug 30 / 60 / 144, test_boss_structure 60, test_boss_pause 60 | 20 / 0, 12 / 0, 8 / 0 |
+| test_boss_hysteresis 60 | 7 / 0 (the rock now stops the wolf before its eye can enter it) |
+
+The 6 failing A9 checks, with old and new values:
+1. **R8 `chases-toward-the-player-without-line-of-sight`:** before, 30+ blind chase ticks, x falling every tick. Now
+   `{"blind_chase_ticks":0,"x_from_to":[]}`. The wolf is never seen again, so the test's window (hit to first
+   sighting) is empty.
+2. **R8 `the-chase-lasts-until-r1-takes-over`:** before, telegraph within one tick of the oracle's sighting (tick
+   69/70). Now `{"chase":["CHASE",38,162],"oracle_in_range_tick":-1,"telegraph_tick":-1}`. The wolf chases to the
+   rock for the whole scenario and never telegraphs.
+3. **R8 `r1-clears-the-hit-flag`:** now `{"hits":[38],"telegraph_tick":-1}`. There is no telegraph to clear it.
+4. **R8 `standing-still-at-the-far-side-the-wolf-reaches-r1-alive`:** now
+   `{"runs":"PATROL@0 x78, CHASE@78 x204, DEAD@282 x18","telegraph_tick":-1}`. The wolf is stopped at the rock and
+   shot dead, never reaching R1.
+5. **`-` `the-lunge-moves-and-costs-the-player-2-hp`** (walk_in, R1/R2/R5): before, `dx < -150` and the player loses
+   2 HP. Now `{"dx":-45.75,"player_hp_before_after":[5,3]}`. The wolf lunges left into the rock, which stops it after
+   45.75 px. The player still loses 2 HP. **This is a position assertion outside R8, so I stopped (your condition 2).**
+6. **test_boss_entry `rock-is-a-sight-blocker-only`:** before, `layer == 32, mask == 0`. Now `{"layer":96,"mask":0}`.
+   Not a position, HP or damage check.
+
+**One alternative measured, then reverted:** the rock stops the wolf except during LUNGE
+(`set_collision_mask_value(7, state != State.LUNGE)` before `move_and_slide()`). Logs are in
+`logs/a10-run3/experiment-lunge-passes-rock/`.
+- **test_boss_rules at 60 and 30:** only the 4 R8 checks fail; the lunge check passes.
+- **At 144, one more failure:** `seeded-pause-same-run-twice {"identical":false}`. The "approach" scenario, played
+  twice, is no longer identical. Not investigated. With the plain rock stop it passes at all three rates.
+- **test_boss_debug at 60:** 20 / 0.
+- **Audit:** hide_after_hit `IDLE@0 x24, CHASE@24 x1, PATROL@25 x11, CHASE@36 x180, PATROL@216 x84`; hit_from_hiding
+  `PATROL@0 x38, CHASE@38 x180, PATROL@218 x82`; at_160 unchanged.
+  - Your original prediction holds there: the wolf stands at the rock without attacking for the 180 ticks, then
+    patrols.
+  - With the plain rock stop, the audit shows the same: `logs/a10-run3/rock-stop/`.
+- The working tree holds the plain rock stop, not this alternative.
+
+### The A8 portraits (found read-only, nothing copied yet)
+
+`git ls-tree -r --full-tree --name-only zhefan-z/assignment-8` (the same commit, `1020be792`, as
+`origin/zhefan-z/assignment-8`) lists:
+- `fall-2026/zhefan-z/assignment-8/pitch/art/witch_expressions.png`: 2048×2048, a 2×2 sheet: curious, determined,
+  laughing, displeased. It is not byte-identical to the sheet on this branch.
+- `.../pitch/art/witch_fullbody_talk.png`, `witch_fullbody_smile.png`, `wolf_snarl.png` and `wolf_calm.png`: each
+  1792×2388.
+- All five are RGB with no alpha channel, on a flat green background.
+- I extracted them with `git show <branch>:<path>` to my scratchpad, outside the repository, only to look at them.
+
+### Your decisions, applied: the plain rock stop
+
+Your answers: the rock stops only the great wolf's body, including its lunge (the plain version); six A9 assertions
+may be rewritten to the new behaviour; the commits come in this order: the fix, then the A9 changes, then revision 3.
+
+**Final fix (commit 1):**
+- `features/boss/great_wolf.gd`: `SIGHT_BLOCKER_LAYER` and the second sight ray (revision 2). Also `ROCK_STOP_LAYER`
+  (layer 7) in the great wolf's `collision_mask`.
+- `game/boss_room.tscn`: the Rock's layer goes from 32 to 96.
+- `game/boss_room.gd`: `WOLF_STOP_LAYER` and the header.
+- The player (mask 1) and the small wolf (`features/wolf/`, unchanged) do not collide with layer 7.
+
+**`tests/test_boss_rock_sight.gd`** (new; input only; reads `ai_state`, `ai_hp`, positions and the player's HP):
+- Two scenarios, 6 checks each, at 30, 60 and 144:
+  - hide_after_hit: player 340, wolf 560, cast at tick 2, then A until x ≤ 250 and stay;
+  - hit_from_hiding: player 265, wolf 500, cast at tick 4.
+- The checks: the hit starts a chase; the player hides (body wholly left of the rock, x ≤ 265) and stays; no
+  TELEGRAPH or LUNGE while hidden; the rock stops the wolf (body left edge ≥ 328); the player is not hurt; PATROL
+  comes exactly `PROVOKED_TICKS` (180) after the hit.
+- **12 checks / 0 failures** at 30, 60 and 144. At 60: hit at 36, CHASE x180, PATROL at 216; and hit at 38, CHASE
+  x180, PATROL at 218. The wolf stops at x 392.01 and 392.0.
+- **Mutation** (the Rock's layer set back to 32, so no layer 7): **12 checks / 8 failures**
+  (`logs/a10-run3/mutation-rock-without-layer-7_60fps.log`). The wolf walks over the rock, telegraphs at 116 and 90,
+  and the player ends at 1 HP. Restored to 96.
+- **Not exercised:** in both scenarios the wolf is right of the rock, where the rock stops it before its eye can enter
+  it. So this test does not reach the sight-from-inside ray (revision 2). That ray matters for a wolf left of the rock
+  facing right: its eye is 58 px ahead, its body only 32 px. No test covers that side.
+
+**`tests/test_boss_hysteresis.gd`** (your condition 3):
+- The setup moved 40 px right: wolf 380 → 420, player 520 → 560. At 380 the wolf's body (x 316–412) overlapped the
+  rock and its eye (x 322) started inside it.
+- The header says why, and notes that revision 2 accepts the fixture; the fixture's explanation was already there.
+- **Count unchanged: 7 / 0** at 30, 60 and 144, with the same numbers as before (hold at tick 54, 57.5 px; band 60.0–71.75).
+
+**Save tests (my run-2 A10 tests; recipes renamed by role in `tests/save_fight.gd`):**
+- The rock changed both fights' times. "far" (player 60) used to fall at tick 242; the rock now stops the wolf and it
+  is shot there, at 282. "ten" (player 265, behind the rock) used to fall at 247, now at 235. So the two swapped
+  places.
+- The recipes are now "fast" (the old "ten", 235, 3.92 s) and "slow" (the old "far", 282, 4.70 s). The expected HUD
+  times changed from 4.03 to 3.92 and from 4.12 to 4.70 s in `test_save_roundtrip`, `_missing`, `_corrupt`, `_newer`,
+  `_unwritable` and `_isolation`.
+- No check was removed and no count changed: 7, 5, 15, 10, 7 and 7 (6 alone).
+
+**`scripts/run-all.sh`:**
+- Runs `test_boss_rock_sight` at 30, 60 and 144.
+- Runs the Part B tests (`test_save_pause_time`, `test_title_menu`, `test_pause_menu`, `test_story_scenes`,
+  `test_end_screen`, `test_gallery`, `test_session`) at 60 if present.
+- A missing test is skipped.
+
+**The audit, rerun unchanged with the final fix** (`logs/a10-run3/audit_hide_after_hit_rock-stops-wolf_60fps.log`):
+- hide_after_hit: `IDLE@0 x24, CHASE@24 x1, PATROL@25 x11, CHASE@36 x180, PATROL@216 x84`.
+- hit_from_hiding: `PATROL@0 x38, CHASE@38 x180, PATROL@218 x82`.
+- at_160: unchanged (`TELEGRAPH@0 x45, LUNGE@45 x24, RECOVER@69 x40, IDLE@109 x1, PATROL@110 x190`).
+- **Your original prediction now holds:** after the hit, the wolf stands at the rock without attacking for the 180
+  ticks, then patrols.
+- All the audit outputs are kept:
+  - `logs/a10-run2/audit_hide_after_hit_before-hysteresis_60fps.log` (A9 code);
+  - `logs/a10-run2/after-element/walker-magic-zhefan_audit_hide_after_hit_60fps.log` (hysteresis);
+  - `logs/a10-run3/fix-check/…audit…` (sight from inside only);
+  - `logs/a10-run3/rock-stop/…audit…` (the first rock stop);
+  - `logs/a10-run3/experiment-lunge-passes-rock/…audit…`;
+  - the final one above.
+
+**Finding, recorded: the lunge-passes-the-rock experiment** (measured, reverted, not used):
+- The rock stopped the wolf except during LUNGE (`set_collision_mask_value(7, state != State.LUNGE)` before
+  `move_and_slide()`).
+- `test_boss_rules` failed only the 4 R8 checks at 30 and 60. At 144 it also failed
+  `seeded-pause-same-run-twice {"identical":false,"idle_pause_ticks":24}`: the "approach" scenario, played twice in
+  one process with the same seed, gave different rows. It passes at all three rates with the plain rock stop.
+- **Unexplained:** I did not find the cause. A guess, not tested: changing the mask in the middle of a run leaves
+  physics contact state that depends on what happened before.
+- Logs: `logs/a10-run3/experiment-lunge-passes-rock/`.
+
+**A design consequence for you to look at in play:** `far_shooter` is A9's 2026-12-08 playtest rule, "the far side is
+no refuge". It no longer holds. From x 60, the rock now stops the wolf at x 392, and the player shoots it dead (tick
+282) without being hurt. You approved this change, along with the other R8 checks; it reverses that playtest's fix.
+
+**At commit 1** (the fix, before the A9 rewrites), `test_boss_rules` is 36 / 5 failures at each rate and
+`test_boss_entry` 12 / 1, as listed in the section above. Commit 2 rewrites those six checks.
