@@ -35,7 +35,7 @@ for t in test_a3_assets test_audio test_cast test_flow test_player test_sound_tr
 done
 for t in test_hurt_tint test_fireball_impact test_fireball_trail test_pin_behaviour test_afterimage \
 	test_state_transitions test_boss_rules test_boss_debug test_anim_edges test_boss_pause test_boss_hysteresis \
-	test_boss_rock_sight test_boss_cooldown test_rock_hiding; do
+	test_boss_rock_sight test_boss_cooldown test_rock_hiding test_dash test_move_feedback test_tips_card; do
 	[ -f "$G/tests/$t.gd" ] || continue
 	for r in 30 60 144; do
 		if [ $t = test_anim_edges ]; then run $G $t.gd $r 300; else run $G $t.gd $r; fi

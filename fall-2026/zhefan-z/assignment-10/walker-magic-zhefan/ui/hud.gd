@@ -6,6 +6,11 @@ const PALE := Color("e8e6f0")
 const EDGE := Color("1a1420")
 const RED := Color("d62839")
 const EMPTY := Color("2a1c24")
+## A10 (revision 6): the read-the-move colours, the wind-up's red and the armour's gold.
+const ALERT := Color("ff5a48")
+const GOLD := Color("ffcf4a")
+## Seconds the controls hint stays before it fades.
+const CONTROLS_HOLD := 7.0
 ## 7x6 heart, one string per row.
 const HEART := [".XX.XX.", "XXXXXXX", "XXXXXXX", ".XXXXX.", "..XXX..", "...X..."]
 
@@ -17,6 +22,8 @@ var _sub: Label
 var _dim: ColorRect
 var _mutes: Label
 var _save_warning: Label   # A10: the save file's warning (BestTime.warning), small, top centre
+var _feedback: Label       # A10 (revision 6): "INTERRUPT!" / "ARMOURED" over the great wolf (ui/move_feedback.gd)
+var _controls: Label       # A10 (revision 6): the controls hint, bottom centre, as level 1 first starts
 
 
 func _ready() -> void:
@@ -35,6 +42,12 @@ func _ready() -> void:
 	_mutes.size.x = 632
 	_save_warning = _make_label(8, 18)
 	_save_warning.visible = false
+	_feedback = _make_label(16, 0)
+	_feedback.size.x = 200
+	_feedback.label_settings.outline_size = 6
+	_feedback.visible = false
+	_controls = _make_label(8, 338)
+	_controls.visible = false
 	hide_message()
 
 
@@ -112,6 +125,43 @@ func show_save_warning(text: String) -> void:
 
 func save_warning_text() -> String:
 	return _save_warning.text if _save_warning.visible else ""
+
+
+## A10 (revision 6): the read-the-move text, centred on `at` (canvas coordinates); `gold` for ARMOURED, red otherwise.
+func show_feedback(text: String, gold: bool, at: Vector2) -> void:
+	_feedback.text = text
+	_feedback.label_settings.font_color = GOLD if gold else ALERT
+	_feedback.visible = true
+	place_feedback(at, 1.0)
+
+
+func place_feedback(at: Vector2, alpha: float) -> void:
+	_feedback.position = at - Vector2(_feedback.size.x / 2.0, _feedback.size.y / 2.0)
+	_feedback.modulate.a = alpha
+
+
+func hide_feedback() -> void:
+	_feedback.visible = false
+
+
+## What the read-the-move text says on screen ("" when none shows).
+func feedback_text() -> String:
+	return _feedback.text if _feedback.visible else ""
+
+
+## A10 (revision 6): the controls, for a few seconds as play first starts, then fading.
+func show_controls_hint(text: String) -> void:
+	_controls.text = text
+	_controls.visible = true
+	_controls.modulate.a = 1.0
+	var fade := _controls.create_tween()
+	fade.tween_interval(CONTROLS_HOLD)
+	fade.tween_property(_controls, "modulate:a", 0.0, 1.0)
+	fade.tween_callback(_controls.hide)
+
+
+func controls_hint_text() -> String:
+	return _controls.text if _controls.visible else ""
 
 
 func hide_message() -> void:

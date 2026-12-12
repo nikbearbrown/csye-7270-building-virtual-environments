@@ -30,6 +30,11 @@ const SCENES := {
 		[WOLF, "wolf_snarl", "Grrr... Turn back, little flame. This cave is mine."],
 		[WITCH, "witch_determined", "Not until I see what you are guarding."],
 	],
+	## A10 (CHANGE-BRIEF revision 6): the tips card, before the before scene; Zhefan's two tips, word for word. No
+	## portrait: the text takes the portrait's place.
+	"tips": [
+		["Tips", "", "Shift: dash. You cannot be hurt while dashing; dash through its lunge.\nHit it during the red warning to interrupt it. Gold means armoured: dodge instead."],
+	],
 	"after": [
 		[WOLF, "wolf_calm", "...Your fire burns brighter than my teeth. Go on."],
 		[WITCH, "witch_victorious", "Thank you. I will keep it burning."],
@@ -43,6 +48,7 @@ var _paused_by_me := false
 var _portrait: TextureRect
 var _speaker: Label
 var _text: Label
+var _hint: Label
 
 
 ## Opens scene `id` over `parent` and returns it; connect to `finished`.
@@ -90,10 +96,10 @@ func _ready() -> void:
 	_text.size = Vector2(452, 40)
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	root.add_child(_text)
-	var hint := MenuStyle.label("any key: next     Esc: skip", 8, MenuStyle.DIM)
-	hint.name = "Hint"
-	hint.position = Vector2(158, 332)
-	root.add_child(hint)
+	_hint = MenuStyle.label("any key: next     Esc: skip", 8, MenuStyle.DIM)
+	_hint.name = "Hint"
+	_hint.position = Vector2(158, 332)
+	root.add_child(_hint)
 	_show(0)
 	if not get_tree().paused:
 		get_tree().paused = true
@@ -139,8 +145,14 @@ func _show(i: int) -> void:
 	_index = i
 	var line: Array = SCENES[scene_id][i]
 	_speaker.text = line[0]
-	_portrait.texture = PORTRAITS[line[1]]
+	_portrait.texture = PORTRAITS.get(line[1])
 	_text.text = line[2]
+	# A10 (revision 6): a line with no portrait (the tips card) starts its text where the portrait would be.
+	var left := 158.0 if _portrait.texture else 36.0
+	_speaker.position.x = left
+	_text.position.x = left
+	_text.size.x = 610.0 - left
+	_hint.position.x = left
 
 
 ## The key or click that closes the scene must not also act in the game (a Space that jumps, a click that casts):
@@ -153,5 +165,8 @@ func _close() -> void:
 	await get_tree().physics_frame
 	if _paused_by_me:
 		get_tree().paused = false
+	# A10 (revision 6): give the name back before `finished`, so a scene opened from it (the before scene after the
+	# tips card) is the one named "Story".
+	name = "StoryClosed"
 	finished.emit()
 	queue_free()

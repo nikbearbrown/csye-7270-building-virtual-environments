@@ -7,6 +7,8 @@ const LEVEL_WIDTH := 1280
 const VIEW := Vector2(640, 360)
 const RELOAD_DELAY := 1.2   # longer than SFX-FAIL (trimmed to 1.0 s), CHANGE-BRIEF failure case 6
 const BOSS_ROOM := "res://game/boss_room.tscn"   # A9: Enter on the Cleared screen loads it
+## A10 (revision 6): the controls hint shown as level 1 first starts in a game.
+const CONTROLS_HINT := "A / D move    Space jump    mouse aims, click casts    Shift dash    Esc pause"
 
 ## Tests set this so a fail or restart does not reload the scene underneath them.
 var test_mode := false
@@ -44,6 +46,12 @@ func _ready() -> void:
 			wolf.target = player
 		if hud:
 			hud.set_hp(player.hp, Tuning.MAX_HP)
+		# A10 (CHANGE-BRIEF revision 6): the fireball and dash bars above her hat, as in the boss room.
+		CastReadyCue.attach(player)
+		# The controls, once per game, where play first shows (a game from the title; a test loading level 1 directly
+		# has no Session, so no hint).
+		if hud and Session.first_time("controls"):
+			hud.show_controls_hint(CONTROLS_HINT)
 		if audio:
 			audio.connect_game(player, wolves)
 	if hud:

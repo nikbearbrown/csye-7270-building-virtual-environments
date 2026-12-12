@@ -52,10 +52,9 @@ func _ready() -> void:
 	player.cast_cooldown_time = BOSS_CAST_COOLDOWN
 	# A10 (CHANGE-BRIEF revision 5): the rock stops her fireballs; hiding behind it is only defence.
 	player.fireball_stop_mask = SIGHT_LAYER
-	# A10: the ready cue above her hat (ui/cast_ready_cue.gd); added here, so player.tscn and level 1 are unchanged.
-	var cue := CastReadyCue.new()
-	cue.player = player
-	player.add_child(cue)
+	# A10: the ready cue above her hat (ui/cast_ready_cue.gd); added here, so player.tscn is unchanged. Revision 6:
+	# two bars, the fireball's and the dash's, in both rooms (level 1 adds them in game/main.gd).
+	CastReadyCue.attach(player)
 	player.failed.connect(_on_player_failed)
 	player.hurt.connect(_on_player_hurt)
 	hud.set_hp(player.hp, Tuning.MAX_HP)
@@ -64,6 +63,11 @@ func _ready() -> void:
 	if boss:
 		boss.target = player
 		boss.defeated.connect(_on_boss_defeated)
+		# A10 (revision 6): "INTERRUPT!" and "ARMOURED" over the wolf, on the HUD (ui/move_feedback.gd).
+		var feedback := MoveFeedback.new()
+		feedback.boss = boss
+		feedback.hud = hud
+		add_child(feedback)
 	audio.connect_game(player, bosses)
 	# A10: the best time (CHANGE-BRIEF section 3). Reads only if a save path is set; warns on the HUD if the file is
 	# damaged, newer or unreadable.
@@ -77,8 +81,9 @@ func _ready() -> void:
 	pause_menu.quit_chosen.connect(quit_game)
 	# A10: in a game from the title, the before-scene, once per game. It pauses the tree, so the fight's clock below
 	# and the great wolf's tree start only when it closes.
+	# Revision 6: the tips card comes first; the before scene opens as it closes (still paused: no tick runs between).
 	if Session.first_time("before"):
-		StoryScene.play(self, "before")
+		StoryScene.play(self, "tips").finished.connect(func() -> void: StoryScene.play(self, "before"))
 
 
 func _physics_process(_delta: float) -> void:

@@ -13,6 +13,8 @@ signal cast_fired(origin: Vector2, direction: Vector2)
 signal hurt(hp: int)
 ## SFX-CLEAR listens to this. Emitted once, guarded by `cleared`.
 signal cleared
+## A10 (revision 6): a dash started (dir -1 or 1). The dash trail listens to it.
+signal dashed(dir: int)
 
 enum State { IDLE, RUN, RISE, FALL, CAST, HURT, FAIL, WIN }
 
@@ -38,6 +40,12 @@ const TEXTURES := {
 const FIREBALL := preload("res://features/fireball/fireball.tscn")
 ## The crystal in the cast image, relative to the feet (canvas 42,7 minus anchor 31,67); mirrored with facing.
 const STAFF_TIP := Vector2(11, -60)
+## A10 (CHANGE-BRIEF revision 6): the dash on Shift. In physics ticks (always 60 per second), so the arithmetic is
+## exact: 6 ticks at 600 px/s = 0.10 s and 60 px, then 120 ticks (2.0 s) before the next. Here, not in tuning.gd,
+## which is out of scope.
+const DASH_TICKS := 6
+const DASH_SPEED := 600.0
+const DASH_COOLDOWN_TICKS := 120
 
 var state: State = State.IDLE
 var facing := 1                 # 1 = right (as drawn), -1 = left (flip_h)
@@ -63,6 +71,21 @@ var cast_ready: bool:
 var cast_charge: float:
 	get:
 		return 1.0 - _cast_cooldown / cast_cooldown_time if cast_cooldown_time > 0.0 else 1.0
+## A10 (revision 6), read only: a dash press arriving now dashes on the next physics tick. That tick first counts the
+## dash cooldown and the knockback down by one step, then dashes if both are 0 (_physics_process); failing or
+## cleared, she never dashes. The dash bar (ui/cast_ready_cue.gd, DashReadyCue) shows it.
+var dash_ready: bool:
+	get:
+		var step := get_physics_process_delta_time()
+		return _dash_cooldown <= 1 and maxf(_hurt_hold - step, 0.0) == 0.0 and not is_failing and not is_cleared
+## A10 (revision 6), read only: how far the dash cooldown has run, 0 as a dash starts to 1 when it is over.
+var dash_charge: float:
+	get:
+		return 1.0 - float(_dash_cooldown) / DASH_COOLDOWN_TICKS
+## A10 (revision 6), read only: a dash is moving her this tick; she cannot be hurt (take_damage) and does not fall.
+var dashing: bool:
+	get:
+		return _dash_left > 0
 
 ## Headless tests drive the player through `scripted` instead of the keyboard and mouse:
 ## {"move": -1..1, "jump_pressed": bool (one frame), "jump_held": bool,
@@ -75,6 +98,10 @@ var _jump_buffer := 0.0
 var _cast_cooldown := 0.0
 var _cast_hold := 0.0
 var _hurt_hold := 0.0
+var _dash_request := false   # a Shift press arrived (_unhandled_input); used on the next physics tick
+var _dash_left := 0          # ticks of the current dash still to move, this one included
+var _dash_cooldown := 0      # ticks until the next dash
+var _dash_dir := 1
 
 @onready var sprite: Sprite2D = $Sprite2D
 @onready var anim: AnimationPlayer = $AnimationPlayer
@@ -82,6 +109,7 @@ var _hurt_hold := 0.0
 
 func _ready() -> void:
 	_set_state(State.IDLE)
+	add_child(DashAfterimage.new())   # A10 (revision 6): the dash's trail; added here, so player.tscn is unchanged
 
 
 func _physics_process(delta: float) -> void:
@@ -110,7 +138,13 @@ func _physics_process(delta: float) -> void:
 	sprite.visible = invulnerable == 0.0 or int(invulnerable / Tuning.BLINK_PERIOD) % 2 == 0
 
 	var cast_pressed := _read_cast_pressed()
-	if _hurt_hold > 0.0:
+	_update_dash(move)
+	if _dash_left > 0:
+		# Dashing: a fixed burst along the ground or the air, no gravity; she can still cast.
+		velocity = Vector2(_dash_dir * DASH_SPEED, 0.0)
+		if cast_pressed and _cast_cooldown == 0.0:
+			cast(_read_aim())
+	elif _hurt_hold > 0.0:
 		# Knocked back: no control until the hold ends.
 		velocity.x = move_toward(velocity.x, 0.0, Tuning.AIR_ACCEL * 0.5 * delta)
 	else:
@@ -124,6 +158,32 @@ func _physics_process(delta: float) -> void:
 
 	move_and_slide()
 	_update_state()
+
+
+## A10 (revision 6): the dash's tick. The tick after the last dash tick ends it: her speed becomes the run speed she
+## asks for (0 if no key is held), so the burst covers its 60 px and does not slide on. A press starts a dash only
+## with the cooldown over and outside the knockback; it goes the way she moves, else the way she faces.
+func _update_dash(move: float) -> void:
+	if _dash_left > 0:
+		_dash_left -= 1
+		if _dash_left == 0:
+			velocity.x = move * Tuning.RUN_SPEED
+	_dash_cooldown = maxi(_dash_cooldown - 1, 0)
+	var request := _dash_request
+	_dash_request = false
+	if request and _dash_cooldown == 0 and _hurt_hold == 0.0 and _dash_left == 0:
+		_dash_dir = (1 if move > 0.0 else -1) if move != 0.0 else facing
+		facing = _dash_dir
+		_dash_left = DASH_TICKS
+		_dash_cooldown = DASH_COOLDOWN_TICKS
+		dashed.emit(_dash_dir)
+
+
+## A10 (revision 6): Shift, as an event, so a key a story scene or a menu swallows never reaches it, and none arrives
+## while the tree is paused (this node pauses with it).
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("dash", false) and not is_failing and not is_cleared:
+		_dash_request = true
 
 
 ## One fireball from the crystal toward `aim`. Turns to face the aim point first.
@@ -187,10 +247,10 @@ func win() -> void:
 	cleared.emit()
 
 
-## A wolf lunge. Ignored while invulnerable, failing or cleared; the invulnerability starts in the same
+## A wolf lunge. Ignored while invulnerable, dashing (A10 revision 6), failing or cleared; the invulnerability starts in the same
 ## call (CHANGE-BRIEF guard for SFX-HURT). HP 0 fails with the kneeling image.
 func take_damage(amount: int, from_x: float) -> void:
-	if is_failing or is_cleared or invulnerable > 0.0:
+	if is_failing or is_cleared or invulnerable > 0.0 or _dash_left > 0:
 		return
 	hp = maxi(hp - amount, 0)
 	invulnerable = Tuning.INVULNERABLE_TIME
