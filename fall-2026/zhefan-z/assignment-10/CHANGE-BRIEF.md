@@ -165,3 +165,5 @@ What the inspection found, and my decisions. The original sections above stay as
   silhouettes of games like Ori and Hollow Knight). Gameplay,
   timing and every test result stay as they are; readability with
   the sound off comes first; frame time is measured.
+
+Revision 5, addendum (2026-12-12): the run cycle alternates the lunge's gathered and stretched poses, reaching about half as far and at a slower rhythm than the lunge.
