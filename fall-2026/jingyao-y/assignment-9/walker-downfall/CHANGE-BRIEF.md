@@ -599,3 +599,21 @@ Drafted by the agent; the user may revise before the tryout.
   path appears 2 or 3 ticks after the forced rebake (`map_force_update`
   does not make the new mesh visible to `map_get_path` on the same tick).
   That line is a note, not an assertion; every asserted value is identical.
+- **2026-12-12 r5 (user: "按推荐改", translated: "change it as
+  recommended").** Plan step 4 was delivered with R5 16/16, R7 19/19 and R6
+  20/21 (commit `77f6e427`, `logs/a9_r6_drain_Cfail_60fps.log`). R6 check C,
+  a hit 0.409 m outside the ring, measured a jump of 34.104 against
+  35 × (1 − 0.409/10) = 33.570 ± 0.5. The game was right; the plan's model
+  of the hit tick was wrong. The model subtracted that tick's drain
+  (0.534), but her landed swing sets the enemy's `hitstop_remaining` to
+  0.03 or 0.05 s (`entities/player.gd:1041, 1051`). While that is above 0,
+  the enemy's tick returns before `_tick_aggro`
+  (`entities/enemy.gd:556-558`), so nothing drains on that tick. Change to
+  `tests/test_a9_r6_drain.gd` only: C subtracts the drain only on a tick
+  the enemy really updated its aggro. The test decides that from the
+  enemy's `hitstop_remaining` before and after the tick, read-only, and
+  prints the decision. C's expected value and tolerance are unchanged.
+  Result: 21/21 in four runs, identical. On the hit tick hitstop goes
+  0 → 0.0133 s (0.03 − 1/60), a frozen tick, and the jump is 33.570. The
+  other branch (a hit landing after the enemy's own tick, so the drain
+  counts) does not occur at seed 1729 and is not exercised.
