@@ -82,6 +82,35 @@ Confirmed on this machine (Godot 4.7.2) unless marked.
 ## Current change
 @CHANGE-BRIEF.md
 
+## Handoff
+`HANDOFF.md` (this folder) carries one run's facts to the next. Each run adds one dated section at the end; earlier
+sections are never rewritten.
+- **Every run starts** by reading the latest section of `HANDOFF.md`, then `git status`, then rerunning every test
+  command it lists, exactly as written; it reports any count that differs before changing anything.
+- **Every run ends** by writing its section: files changed (paths); the exact test commands and their real results
+  (the summary line and exit code, from the log, not from memory); what the next task may rely on; what is unverified
+  (not run, run but not by a human, or inferred from reading code). Nothing goes in it that was not run or read.
+
+## A10 test contract (`CHANGE-BRIEF.md` section 2)
+New A10 tests read only: the great wolf's read-only state and its HP; the positions of the wolf and the player; the
+player's HP; the HUD's visible text (`ui/hud.gd` `message_text()`, `sub_text()`); which scene is current; the focus
+owner in a menu; the save file's contents at the path the test set.
+- The player moves only through `Input.parse_input_event`; casts only through mouse events.
+- Never call the tree's tick, a condition or action, the save code's internal functions, or a menu button's `pressed`
+  handler. Menus are driven by key events: `ui_up`, `ui_down`, `ui_accept`, `ui_cancel`, Esc.
+- Frame-counted tests run at a pinned rate: 60; the boss rules also at 30 and 144. Audio tests keep their modes.
+- The A9 boss tests read more than this (the blackboard, `armoured`, the clip) and set fixtures (`wolf.hp`); they
+  are existing tests and are not edited (Out of scope).
+
+## Save tests
+- A test that saves sets the save path itself, to a file in a scratch folder; never `user://best_time.json`.
+- A test-mode session saves nothing unless the test set a path.
+- Backstop on Windows: every test run has `APPDATA` pointed at a scratch folder, so `user://` resolves there
+  (checked on this machine on 2026-12-12: see `HANDOFF.md`). Without it, Godot's own file logger still writes
+  `user://logs/godot*.log` into the real folder on every headless run, so "the real folder is unchanged" holds only
+  with the backstop on or with `logs/` excluded.
+- The real save folder, `%APPDATA%\Godot\app_userdata\walker-magic\`, is never written, moved or deleted by an agent.
+
 ## Ownership
 
 - The tutorial's prose (`teach/TUTORIAL.md`) and the learning objectives (`CHANGE-BRIEF.md:30–37`) are the human's;
