@@ -33,6 +33,6 @@ The teaching matrix succeeds only for assertion failures in all four starter run
 
 ## Film
 
-[Shot list](youtube/claude-liam-downfall-walkthrough/SHOTLIST.md) · [Script](youtube/claude-liam-downfall-walkthrough/RIFF.md) · [Capture manifest](youtube/claude-liam-downfall-walkthrough/coverage.json). Scripted play. No learner tryout. No hosted reviewer URL available.
+[Shot list](youtube/claude-liam-downfall-walkthrough/SHOTLIST.md) · [Script](youtube/claude-liam-downfall-walkthrough/RIFF.md) · [Capture manifest](youtube/claude-liam-downfall-walkthrough/coverage.json). Scripted play. No learner tryout. [Watch the A9 film on YouTube](https://youtu.be/tBC2cBmmTzo).
 
 Local master file `claude-liam-downfall-walkthrough.mp4` · SHA-256 `32d3e855f0d9d693df8d3b1ba55fc51cd4d06637db8679020b675e7b6d7c19ab`. See [the final QC report](youtube/claude-liam-downfall-walkthrough/_qc/REPORT.md).
