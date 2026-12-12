@@ -429,3 +429,142 @@ The player ended both hide scenarios at 1 HP of 5, after two lunges.
   - Whether the fixture is acceptable under your test contract is your call.
 - **Seeing from inside the rock:** a gameplay question for you, not changed.
 - **No human has watched the hysteresis in play.**
+
+## 2026-12-12, run 2, Part C: persistence, the best fight time (Claude Code, agent)
+
+Started from `0959c0344`. `git diff --stat walker-magic-zhefan/shaders/` printed nothing.
+
+### Files changed (Part C)
+
+- **New `features/save/best_time.gd`** (`class_name BestTime`, with its `.uid`): the save rules of CHANGE-BRIEF section 3
+  and the revision.
+  - Session state is held in static variables, not an autoload, so `project.godot` is unchanged.
+  - `path` is empty unless something sets it. Nothing sets it yet: the title screen will set it to
+    `user://best_time.json`.
+  - `load_best()` reads the file, parses it, then reads `version` before any other field. A newer file is locked
+    for the session.
+  - `record(ticks)` writes `best_time.json.tmp`, then calls `DirAccess.rename_absolute` over `best_time.json`.
+    - A corrupt file is first renamed to `best_time.corrupt.json`, or to `best_time.corrupt.N.json` if that exists.
+    - If the write fails, the module warns and keeps the best in memory for the session.
+- **`game/boss_room.gd`:**
+  - `fight_tick` counts in the room's own `_physics_process`, from the room's first physics tick.
+  - On the wolf's `defeated` signal, the room hands it to `BestTime.record()`.
+  - `_ready` calls `BestTime.load_best()` and shows any warning. The behaviour tree is not touched.
+- **`ui/hud.gd`:**
+  - `show_boss_down(result)` keeps the message `THE GREAT WOLF FALLS`. The sub text becomes
+    `Time X s   Best Y s   NEW BEST` (or `NEW BEST (not saved)`), then `R to fight again`.
+  - A new label for the save warning, read by `save_warning_text()`.
+- **New tests, all at 60:**
+  - `tests/test_save_roundtrip.gd`, `test_save_missing.gd`, `test_save_corrupt.gd`, `test_save_newer.gd`,
+    `test_save_unwritable.gd` and `test_save_isolation.gd`;
+  - a shared helper, `tests/save_fight.gd`, which plays a real fight by input events only;
+  - each file has its `.uid`, from one `--import`.
+- **`scripts/run-all.sh`:** unchanged since Part B. It already ran the save tests if present, with
+  `test_save_isolation` last.
+- **Logs:**
+  - `logs/a10-run2/after-persistence/`, with its SUMMARY and the real-folder lists;
+  - three mutation logs: `mutation-newer-treated-as-valid`, `mutation-room-sets-default-path` and
+    `mutation-manifest-one-hash-changed`.
+
+### Tests (exact commands, real results)
+
+`bash scripts/run-all.sh logs/a10-run2/after-persistence` ran at `0959c0344` plus the Part C changes; the lines are in
+`logs/a10-run2/after-persistence/SUMMARY.txt`.
+- **Earlier runs:** all 43 exited 0 with 0 failures, at the A9 counts. boss_rules is 36/0 at 30, 60 and 144.
+- **Part B tests:** boss_pause 8/0 and boss_hysteresis 7/0 at 30, 60 and 144.
+- **Save tests:** roundtrip 7/0, missing 5/0, corrupt 15/0, newer 10/0, unwritable 7/0, isolation 7/0 (run last).
+- **The audit:** `AUDIT DONE (no assertions)`.
+- **Teach checks:** solution 4/0, 4/0, 3/0; starter 4/3, 4/3, 3/1 (exit 1, assertions only).
+- **Wrapper errors:** 0 lines in every run.
+- **Real `user://`:** `C:/Users/lenovo/AppData/Roaming/Godot/app_userdata/walker-magic` held 86 files,
+  byte-identical before and after the whole run. Two checks agree:
+  - `run-all.sh`'s own before and after lists;
+  - `test_save_isolation`'s whole-suite check, which prints every file and its hash as `REAL <sha256> <path>`.
+- **The first full run had a test bug:** `test_save_isolation` scored 7/1.
+  - Git Bash's `sha256sum` writes `<hash> *./<path>`, its binary-mode marker. The test parsed only
+    `<hash>  ./<path>`, so it read an empty manifest.
+  - The parser now accepts both forms, and any line in neither form fails the check.
+  - Rerun: 7/0.
+  - With one hash in the manifest changed, the check fails 1 of 7 and names `logs/godot.log`
+    (`mutation-manifest-one-hash-changed_60fps.log`).
+- **Single command:** `APPDATA=E:/7270/scratch-appdata ./scripts/run-test.sh test_save_roundtrip.gd 60`, and the same
+  for the other five. Run alone, `test_save_isolation` has no manifest: it prints a NOTE and scores 6 checks.
+
+**What the save tests check, in brief:**
+- **roundtrip:**
+  - fight 1 saves 247 ticks;
+  - a faster fight (242) renames over the existing file, leaving no `.tmp` and only `best_time.json`;
+  - a slower fight saves nothing;
+  - a file written by hand (100 ticks) is read back as `Best 1.67 s`.
+- **missing:** no warning, playable, `NEW BEST`, and the file is created.
+- **corrupt:**
+  - 12 kinds: not JSON; empty; an array; `version` missing, a string, 1.5 or 0; `best_ticks` missing, a string, 0,
+    negative or a fraction.
+  - Each is warned and playable. It is kept as `best_time.corrupt.json` on the next save and replaced with a valid
+    file.
+  - Reading alone changes nothing.
+  - An older corrupt copy is not overwritten: the new one becomes `best_time.corrupt.2.json`.
+- **newer:** `{"version": 2, ...}`, a version 3 with other fields, and `{"version": 2}` alone. Each gets three fights;
+  it is warned on every start, no best is shown, and it is byte-identical after.
+- **unwritable:**
+  - a read-only `best_time.json`, and a "folder" that is really a file;
+  - each case warns, stays playable and shows `NEW BEST (not saved)`;
+  - the best is kept in memory across three rooms, and nothing on disk changes.
+- **isolation:**
+  - no path in a fresh session;
+  - a full fight with no path shows only `Time 4.03 s`;
+  - before and after that fight, `res://` (569 files), the scratch `user://` (excluding Godot's `logs/`) and the
+    real folder are unchanged;
+  - plus the whole-suite check above.
+
+**Mutations, planted one at a time, run, then reverted:**
+- A newer version treated as valid: `test_save_newer` fails 8 of 10.
+- The boss room sets `DEFAULT_PATH` itself: `test_save_isolation` fails 2 of 6. A stray `best_time.json` appeared in
+  the scratch `user://` and was deleted; the real folder was not touched, because the backstop held.
+
+### The rename finding (Windows 11, Godot 4.7.2)
+
+- I checked `DirAccess.rename_absolute(tmp, target)` with a probe script in my scratchpad (not committed). With
+  `target` already existing, it returns `OK`, the target has the new content, and no `.tmp` is left.
+- `test_save_roundtrip` covers the same case: `a-faster-fight-renames-over-the-existing-file`.
+- Over a read-only target it returns `FAILED` (1) and the old content stays. The `.tmp` stays too, so the module
+  removes it (`test_save_unwritable`).
+- Failure case 2 in the brief (only `.tmp` left) did not occur.
+- **Not known:** whether Godot replaces the file atomically (`MoveFileExW` with `MOVEFILE_REPLACE_EXISTING`) or
+  removes, then moves. I did not read the engine source, and a crash between the two steps was not tested.
+
+### What the next task may rely on
+
+- **`BestTime.path`:** empty means nothing is read or saved. The title screen's game start should set
+  `BestTime.path = BestTime.DEFAULT_PATH`. No other scene should set it, and no test may set it to anything but a
+  scratch path.
+- **The boss room:** calls `BestTime.load_best()` in `_ready`, and `BestTime.record(fight_tick)` on the wolf's
+  `defeated` signal.
+- **`record()`'s result:** a dictionary `{ticks, best, new_best, saved}` that an end screen can show. The HUD shows it
+  today.
+- **`tests/save_fight.gd`:**
+  - `Fight.scratch(name)`, `Fight.clear()` and `Fight.put()` handle scratch files;
+  - `Fight.fight()` plays a real fight: "far" dies at tick 242, "ten" at 247;
+  - `Fight.hashes()` hashes a folder.
+- **`scripts/run-all.sh <out-dir>`:** reruns everything with the backstop. Afterwards, restore the committed logs with
+  `git checkout -- 'logs/walker-magic-zhefan_test_*.log' 'logs/solution_*' 'logs/starter_*'`, and delete the new
+  root-level logs the wrapper wrote.
+
+### Unverified, or for you
+
+- **Only you can check this in real play:** quit, relaunch, and see the best time again. Nothing sets the real path
+  until the title screen exists, so real play saves nothing yet; this check waits for the title screen. No human has
+  seen the HUD's time line or the save warning.
+- **My readings of the brief:**
+  - A `version` below 1, or not an integer, is corrupt; the brief names only "missing or not an integer".
+  - JSON `5.0` counts as an integer, because Godot parses every JSON number as a float.
+  - A tie with the best is not a new best.
+  - The fight's time is counted from the boss room's first physics tick, up to the tick whose `defeated` signal
+    fires.
+  - A paused tick is not counted: the room's root node is pausable, and only `UI` and `SessionInput` are ALWAYS.
+    I read this from `game/boss_room.tscn`; no test pauses during a timed fight.
+- **The "real folder unchanged" check covers only the tests' runs.** An editor or game window opened during a suite
+  writes its own logs and shader cache to the real folder, and the check would report that, correctly. No window
+  was opened in this run.
+- **The scratch `user://`** (`E:/7270/scratch-appdata/Godot/app_userdata/walker-magic/a10-save-tests/`) keeps the
+  tests' last files. Each test clears its own folder before use.

@@ -15,6 +15,11 @@ var failed_reason := ""
 var cleared := false        # the great wolf is down
 var restart_requested := false
 var continue_requested := false   # never set here; kept so SessionInput's calls have a target
+## A10: the fight's clock, counted in this room's own physics callback, so it stops while the game is paused
+## (Engine.get_physics_frames() does not). 0 on the room's first tick; on the wolf's DEAD tick it is the fight's time.
+var fight_tick := -1
+## A10: what BestTime.record() returned for this fight ({} until the wolf falls).
+var fight_result := {}
 
 @onready var player: CharacterBody2D = $Player
 @onready var hud: Control = $UI/HUD
@@ -36,6 +41,14 @@ func _ready() -> void:
 		boss.target = player
 		boss.defeated.connect(_on_boss_defeated)
 	audio.connect_game(player, bosses)
+	# A10: the best time (CHANGE-BRIEF section 3). Reads only if a save path is set; warns on the HUD if the file is
+	# damaged, newer or unreadable.
+	BestTime.load_best()
+	hud.show_save_warning(BestTime.warning)
+
+
+func _physics_process(_delta: float) -> void:
+	fight_tick += 1
 
 
 func toggle_pause() -> void:
@@ -88,4 +101,7 @@ func _on_boss_defeated() -> void:
 	if not failed_reason.is_empty():
 		return
 	cleared = true
-	hud.show_boss_down()
+	# A10: the fight's time goes to the save code here; the tree never sees it.
+	fight_result = BestTime.record(fight_tick)
+	hud.show_boss_down(fight_result)
+	hud.show_save_warning(BestTime.warning)

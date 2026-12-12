@@ -16,6 +16,7 @@ var _message: Label
 var _sub: Label
 var _dim: ColorRect
 var _mutes: Label
+var _save_warning: Label   # A10: the save file's warning (BestTime.warning), small, top centre
 
 
 func _ready() -> void:
@@ -32,6 +33,8 @@ func _ready() -> void:
 	_mutes = _make_label(10, 4)
 	_mutes.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_mutes.size.x = 632
+	_save_warning = _make_label(8, 18)
+	_save_warning.visible = false
 	hide_message()
 
 
@@ -88,8 +91,27 @@ Enter: the great wolf", true)
 
 
 ## A9 boss room: the great wolf is down. R fights it again.
-func show_boss_down() -> void:
-	_show("THE GREAT WOLF FALLS", "R to fight again", true)
+## A10: with the fight's result from BestTime.record(): the fight's time, the best time and whether it is new.
+func show_boss_down(result: Dictionary = {}) -> void:
+	var line := ""
+	if result.has("ticks"):
+		line = "Time %s" % BestTime.format_ticks(result.ticks)
+		if result.best > 0:
+			line += "   Best %s" % BestTime.format_ticks(result.best)
+		if result.new_best:
+			line += "   NEW BEST" if result.saved else "   NEW BEST (not saved)"
+		line += "\n"
+	_show("THE GREAT WOLF FALLS", line + "R to fight again", true)
+
+
+## A10: the save file's warning ("" hides it).
+func show_save_warning(text: String) -> void:
+	_save_warning.text = text
+	_save_warning.visible = not text.is_empty()
+
+
+func save_warning_text() -> String:
+	return _save_warning.text if _save_warning.visible else ""
 
 
 func hide_message() -> void:
