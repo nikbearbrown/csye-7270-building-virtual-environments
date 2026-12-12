@@ -519,3 +519,54 @@ Drafted by the agent; the user may revise before the tryout.
      a wandering one: wanderers and patrols are PATROL with
      `leash_radius = 1.0e6` and move their home to where a chase starts
      (`entities/enemy.gd:677, 746-749`), so they cannot show R1's 22 m leash.
+- **2026-12-12 r2 (agent, from the Step 2 plan session and its review;
+  user: "按推荐批准", translated: "approve as recommended").** The plan
+  (`sessions/session-2-plan.excerpt.jsonl`, eight steps, each approved
+  separately) is accepted. Corrections it found, checked against the code:
+  1. **Guards have no all-round sense.** In IDLE the code tries the cone for
+     every behaviour, then the 10 m sense for PATROL and NORMAL only
+     (`entities/enemy.gd:582-587`). R1 applies to NORMAL (and PATROL)
+     enemies; a guard wakes only by its view cone, its post (R3) or a hit.
+     The debug view draws no sense circle for a guard.
+  2. **R4's target is where the player is now.** While chasing,
+     `_tick_aggro` sets `_last_seen_position` to the player's position on
+     every tick unless gear conceals her (`:701`), so "last seen position"
+     means "current position" in practice, and a wall that only blocks
+     sight does not stop the chase: the enemy paths round it. `_step_toward`
+     refuses a step that would cross a sight-blocking body (`:914-922`).
+  3. **R1's "home more than 22 m away" case** cannot arise headless for an
+     idle NORMAL enemy without writing `home_position`, which Enemy alone
+     owns; in the game it is left to Exercise 1. R4's "re-path when the
+     target moves more than 1.5 m" is not asserted; the 0.3 s cadence is.
+  4. **Line references.** R3 cites `guard_post.gd:19-21, 44-50, 69-73`; they
+     are `:18-20, :42-48, :65-68`. R8's `:59-67` is `:59-68`.
+     `WANDER_GROUPS` is `game_manager.gd:4535`.
+  5. **Determinism.** `tests/test_guards.gd` never calls `seed_rng`, so its
+     guard stations vary between runs. The A9 tests call
+     `game.seed_rng(1729)` after the scene is built and `seed(1729)` after
+     the floor is built (`_floor_built` calls the global `randomize()`,
+     `game/game_manager.gd:1433`).
+  6. **Input.** The game has no movement actions; the player walks where
+     the left mouse button points on the ground (`game/keybinds.gd:12-13`,
+     `game/gm_pointer.gd:105-111`). Tests walk her with
+     `Input.parse_input_event` mouse motion and button events at the screen
+     projection of a ground point, as `tests/test_a7_pins.gd:58-79` does.
+
+  Decisions (the agent's recommendations, accepted):
+  - **Q1** `debug_ai` (physical F3) is created in code in
+    `GameManager._setup_input`, like `toggle_pause`; `project.godot` has no
+    `[input]` section and stays unchanged.
+  - **Q2** The debug view reads `enemy._nav_agent` directly, read-only;
+    `entities/enemy.gd` is not edited.
+  - **Q3** `game/ai_debug_view.gd` is committed with `git add -f`, the
+    upload rule's way.
+  - **Q4** Declared fixture writes are allowed, each printed in the log as
+    it happens: `threat.value = 0` after the floor is built, `health =
+    0.5 × max` before the R7 return, `player.invulnerable = true`, and
+    player placements between ticks (`PLACED (between ticks)`). Tests never
+    write `state`, `aggro`, `home_position` or `_rearm_timer`, and never
+    call a decision function.
+  - **Q5** The cost script reports and prints a verdict line against the
+    budget; it exits 1 only if its own preconditions fail (debug view on,
+    floor not ready), not for being over budget. "The real per-floor
+    maximum" is the mine's first floor at seed 1729.
