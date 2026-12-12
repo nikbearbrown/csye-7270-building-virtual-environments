@@ -18,8 +18,9 @@ extends RefCounted
 ##   x 640 release D; aim at the small wolf (screen coordinates) and click every 20 ticks until its HP is 0; hold D to
 ##   the exit (x 1236) until the HUD shows CLEARED; release D.
 ## The boss fight ("slow", Assignment 9's far_shooter, tests/save_fight.gd): the room's default positions (player 60,
-## wolf 500; no fixture), a cast every 24 room ticks from room tick 4, aimed at the wolf. The wolf falls on room tick 282
-## (4.70 s), as in the save tests.
+## wolf 500; no fixture), a cast every 48 room ticks from room tick 4, aimed at the wolf. The wolf falls on room tick 498
+## (8.30 s), as in the save tests. (Run 4: was every 24 ticks, falling on 282, 4.70 s, before the boss room's fireball
+## interval was doubled, CHANGE-BRIEF revision 4.)
 ## Reads only: positions of the player and the wolves, the small wolf's HP (to know when to stop casting), the great
 ## wolf's read-only ai_state, the HUD's visible text, the focus owner, the current scene, the story scene's lines.
 
@@ -28,7 +29,10 @@ const LEVEL_1 := "res://game/main.tscn"
 const TITLE := "res://game/title.tscn"
 const END_SCREEN := "res://game/end_screen.tscn"
 const GALLERY := "res://game/gallery.tscn"
-const CASTS := 12
+## Run 4 (CHANGE-BRIEF revision 4, the boss room's fireball interval doubled to 42 ticks): a cast every 48 room ticks
+## (was 24, which now loses every other click) and 20 casts (were 12).
+const CASTS := 20
+const CAST_EVERY := 48
 
 
 class Sampler extends Node:
@@ -246,7 +250,7 @@ func fight_slow(pause_at := -1, pause_for := 0, limit := 900) -> Dictionary:
 	var wolf: GreatWolf = room.get_node("Level/GreatWolf")
 	var casts := []
 	for i in CASTS:
-		casts.append(4 + 24 * i)
+		casts.append(4 + CAST_EVERY * i)
 	var last := -1
 	var paused_from := -1
 	var paused_all := 0

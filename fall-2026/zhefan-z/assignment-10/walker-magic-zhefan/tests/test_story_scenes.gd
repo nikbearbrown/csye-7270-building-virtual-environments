@@ -6,8 +6,8 @@ extends SceneTree
 ##      is open, D is held for 90 frames and the mouse moves: the great wolf's state, HP and position, the player's
 ##      position and the fight's time do not change. Any key advances (D, then Space); the Space that closes it does not
 ##      make the witch jump.
-##   3. The fight (input only, tests/front_door.gd "slow"): the wolf falls on room tick 282 and the HUD shows
-##      "Time 4.70 s", the same as with no scene before it (tests/test_save_roundtrip.gd).
+##   3. The fight (input only, tests/front_door.gd "slow"): the wolf falls on room tick 498 and the HUD shows
+##      "Time 8.30 s", the same as with no scene before it (tests/test_save_roundtrip.gd).
 ##   4. The after scene (the wolf calm, then the witch victorious) opens 60 ticks after the fall; while it is open
 ##      nothing moves; Esc on its first line skips it; the end screen.
 ## Setup, not play: the test loads the boss room with change_scene_to_file after level 1 starts (test_session.gd walks
@@ -17,6 +17,9 @@ extends SceneTree
 ## From fall-2026/zhefan-z/assignment-10/:
 ##   APPDATA=E:/7270/scratch-appdata ./scripts/run-test.sh test_story_scenes.gd 60
 ## Prints one line per assertion, then "WALKER TESTS: N checks / F failures"; exit code 1 on any failure.
+## Run 4 (CHANGE-BRIEF revision 4, approved): the boss room's fireball interval is doubled, so the fights cast every
+## 48 ticks (tests/save_fight.gd, tests/front_door.gd) and the expected times are rewritten: "slow" 282 -> 498 ticks
+## (4.70 -> 8.30 s), "fast" 235 -> 451 (3.92 -> 7.52 s). Nothing else in this test changed.
 
 const Door := preload("res://tests/front_door.gd")
 
@@ -108,8 +111,8 @@ func run() -> void:
 		{"closed": closed, "player_y_min_max_room_ticks_0_to_20": ys})
 
 	# 3. The fight.
-	check("the-fight-time-is-the-same-as-without-the-scene", r.dead_room_tick == 282
-		and str(r.hud_sub).begins_with("Time 4.70 s"), {"dead_room_tick": r.dead_room_tick, "hud": r.hud_sub})
+	check("the-fight-time-is-the-same-as-without-the-scene", r.dead_room_tick == 498
+		and str(r.hud_sub).begins_with("Time 8.30 s"), {"dead_room_tick": r.dead_room_tick, "hud": r.hud_sub})
 
 	# 4. The after scene.
 	var opened := await d.wait_story(true, 90)
@@ -118,7 +121,7 @@ func run() -> void:
 	var after_open := snapshot()
 	check("after-appears-60-ticks-after-the-fall", opened and after1 == ["Great Wolf",
 		"...Your fire burns brighter than my teeth. Go on."] and after1_portrait == "wolf_calm.png"
-		and after_open.room_tick == 282 + 60 and paused and after_open.state == "DEAD",
+		and after_open.room_tick == 498 + 60 and paused and after_open.state == "DEAD",
 		{"line": after1, "portrait": after1_portrait, "room_tick": after_open.room_tick, "state": after_open.state})
 	d.key(KEY_A, true)
 	await d.frames(1)

@@ -201,15 +201,18 @@ func run_at(rows: Array, t: int) -> Array:
 
 
 func scenarios() -> Dictionary:
+	# Run 4 (CHANGE-BRIEF revision 4, approved): the boss room's fireball interval is doubled (42 ticks), so a cast
+	# every 24 ticks loses every other click. ten_hits and far_shooter now cast every 48 ticks, 20 times, and run
+	# longer (ten_hits 360 -> 520 ticks, far_shooter 300 -> 560). Was: 14 and 12 casts every 24 ticks.
 	var hits := []
-	for i in 14:
-		hits.append_array(cast_at(4 + 24 * i, 30.0))
+	for i in 20:
+		hits.append_array(cast_at(4 + 48 * i, 30.0))
 	var still := []
 	for i in 10:
 		still.append_array(cast_at(2 + 24 * i))
 	var far := []
-	for i in 12:
-		far.append_array(cast_at(4 + 24 * i))
+	for i in 20:
+		far.append_array(cast_at(4 + 48 * i))
 	return {
 		# R1, R2, R5: walk from behind the rock into the open and into range.
 		"walk_in": {"player_x": 200.0, "wolf_x": 500.0, "length": 260, "events": [
@@ -223,7 +226,7 @@ func scenarios() -> Dictionary:
 		# R6 and R1's line of sight: within 160 px but behind the rock.
 		"behind_rock": {"player_x": 260.0, "wolf_x": 400.0, "length": 240, "events": []},
 		# R7: ten fireballs from behind the rock while the wolf patrols.
-		"ten_hits": {"player_x": 265.0, "wolf_x": 500.0, "length": 360, "events": hits},
+		"ten_hits": {"player_x": 265.0, "wolf_x": 500.0, "length": 520, "events": hits},
 		# R7: the killing hit during TELEGRAPH, then during LUNGE (start HP 1).
 		"kill_in_telegraph": {"player_x": 360.0, "wolf_x": 500.0, "wolf_hp": 1, "length": 60, "events": cast_at(2)},
 		"kill_in_lunge": {"player_x": 360.0, "wolf_x": 500.0, "wolf_hp": 1, "length": 90, "events": cast_at(36)},
@@ -243,7 +246,8 @@ func scenarios() -> Dictionary:
 		"hit_while_chasing": {"player_x": 265.0, "wolf_x": 500.0, "wolf_min_x": 430.0, "length": 360,
 			"events": cast_at(4, 30.0) + cast_at(100)},
 		# The playtest: standing still at the far side and casting at the cooldown (every 24 ticks) is not safe.
-		"far_shooter": {"player_x": 60.0, "wolf_x": 500.0, "length": 300, "events": far},
+		# (Run 4: every 48 ticks, the boss room's cooldown being 42.)
+		"far_shooter": {"player_x": 60.0, "wolf_x": 500.0, "length": 560, "events": far},
 		# R3 revised: a still player in range casting on every cooldown (every 24 ticks): a stagger, the armoured (gold)
 		# telegraph and its lunge, then a telegraph that can be staggered again.
 		"still_in_range": {"player_x": 360.0, "wolf_x": 500.0, "length": 230, "events": still},

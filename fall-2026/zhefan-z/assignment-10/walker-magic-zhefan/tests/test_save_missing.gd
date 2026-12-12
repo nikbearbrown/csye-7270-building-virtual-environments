@@ -7,6 +7,9 @@ extends SceneTree
 ## From fall-2026/zhefan-z/assignment-10/:
 ##   APPDATA=E:/7270/scratch-appdata ./scripts/run-test.sh test_save_missing.gd 60
 ## Prints one line per assertion, then "WALKER TESTS: N checks / F failures"; exit code 1 on any failure.
+## Run 4 (CHANGE-BRIEF revision 4, approved): the boss room's fireball interval is doubled, so the fights cast every
+## 48 ticks (tests/save_fight.gd, tests/front_door.gd) and the expected times are rewritten: "slow" 282 -> 498 ticks
+## (4.70 -> 8.30 s), "fast" 235 -> 451 (3.92 -> 7.52 s). Nothing else in this test changed.
 
 const Fight := preload("res://tests/save_fight.gd")
 
@@ -45,7 +48,7 @@ func run() -> void:
 	check("no-warning-on-the-hud-at-start", a.warning_at_start == "", {"warning": a.warning_at_start})
 	check("playable-the-fight-ends-with-the-end-screen", a.dead_tick > 0 and a.message == "THE GREAT WOLF FALLS",
 		{"dead_tick": a.dead_tick, "message": a.message})
-	check("no-best-before-so-this-one-is-new", a.sub.begins_with("Time 3.92 s   Best 3.92 s   NEW BEST")
+	check("no-best-before-so-this-one-is-new", a.sub.begins_with("Time 7.52 s   Best 7.52 s   NEW BEST")
 		and a.warning_at_end == "", {"hud": a.sub, "warning": a.warning_at_end})
 	check("the-file-is-created-with-the-fights-ticks", Fight.parsed(p) == {"version": 1, "best_ticks": a.dead_tick}
 		and not FileAccess.file_exists(p + ".tmp"), {"file": Fight.text_of(p)})

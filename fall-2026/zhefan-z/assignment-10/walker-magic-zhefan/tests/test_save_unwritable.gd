@@ -4,14 +4,17 @@ extends SceneTree
 ##   read-only-file: a valid best_time.json (best 9999 ticks) with the read-only attribute set by the test. The temporary
 ##     file can be written, the rename over the read-only file fails (as measured on this machine in run 2).
 ##   folder-is-a-file: the save path's folder is a plain file, so nothing can be created in it.
-## Three real fights in each case (tests/save_fight.gd): "slow" (282, a new best but not saved), "fast" (235, better, not
-## saved), "slow" again (not better than the 235 kept in memory). Scratch folder user://a10-save-tests/unwritable/ (the
+## Three real fights in each case (tests/save_fight.gd): "slow" (498, a new best but not saved), "fast" (451, better, not
+## saved), "slow" again (not better than the 451 kept in memory). Scratch folder user://a10-save-tests/unwritable/ (the
 ## backstop's); the read-only attribute is cleared at the end.
 ## Reads only the HUD's visible text, the wolf's ai_state (through the helper) and the files at the test's path. Sets only
 ## BestTime.path. Never calls the save code.
 ## From fall-2026/zhefan-z/assignment-10/:
 ##   APPDATA=E:/7270/scratch-appdata ./scripts/run-test.sh test_save_unwritable.gd 60
 ## Prints one line per assertion, then "WALKER TESTS: N checks / F failures"; exit code 1 on any failure.
+## Run 4 (CHANGE-BRIEF revision 4, approved): the boss room's fireball interval is doubled, so the fights cast every
+## 48 ticks (tests/save_fight.gd, tests/front_door.gd) and the expected times are rewritten: "slow" 282 -> 498 ticks
+## (4.70 -> 8.30 s), "fast" 235 -> 451 (3.92 -> 7.52 s). Nothing else in this test changed.
 
 const Fight := preload("res://tests/save_fight.gd")
 
@@ -67,9 +70,9 @@ func run() -> void:
 	check("read-only-file-warns-and-stays-playable", r.all(func(x: Dictionary) -> bool:
 		return x.dead_tick > 0 and x.message == "THE GREAT WOLF FALLS") and r[0].warning_at_end.contains("Cannot save"),
 		{"warning_after_first_fight": r[0].warning_at_end, "messages": r.map(func(x: Dictionary) -> String: return x.message)})
-	check("read-only-file-new-bests-kept-in-memory", r[0].sub.begins_with("Time 4.70 s   Best 4.70 s   NEW BEST (not saved)")
-		and r[1].sub.begins_with("Time 3.92 s   Best 3.92 s   NEW BEST (not saved)")
-		and r[2].sub.begins_with("Time 4.70 s   Best 3.92 s\n"),
+	check("read-only-file-new-bests-kept-in-memory", r[0].sub.begins_with("Time 8.30 s   Best 8.30 s   NEW BEST (not saved)")
+		and r[1].sub.begins_with("Time 7.52 s   Best 7.52 s   NEW BEST (not saved)")
+		and r[2].sub.begins_with("Time 8.30 s   Best 7.52 s\n"),
 		{"huds": r.map(func(x: Dictionary) -> String: return x.sub)})
 	check("read-only-file-the-next-room-still-warns", r[1].warning_at_start.contains("Cannot save")
 		and r[2].warning_at_start.contains("Cannot save"),
@@ -85,9 +88,9 @@ func run() -> void:
 		{"files": top})
 	check("folder-is-a-file-warns-playable-best-in-memory", s[0].warning_at_start == ""
 		and s[0].warning_at_end.contains("Cannot save")
-		and s[0].sub.begins_with("Time 4.70 s   Best 4.70 s   NEW BEST (not saved)")
-		and s[1].sub.begins_with("Time 3.92 s   Best 3.92 s   NEW BEST (not saved)")
-		and s[2].sub.begins_with("Time 4.70 s   Best 3.92 s\n")
+		and s[0].sub.begins_with("Time 8.30 s   Best 8.30 s   NEW BEST (not saved)")
+		and s[1].sub.begins_with("Time 7.52 s   Best 7.52 s   NEW BEST (not saved)")
+		and s[2].sub.begins_with("Time 8.30 s   Best 7.52 s\n")
 		and s.all(func(x: Dictionary) -> bool: return x.message == "THE GREAT WOLF FALLS"),
 		{"huds": s.map(func(x: Dictionary) -> String: return x.sub), "warning": s[0].warning_at_end})
 	finish()

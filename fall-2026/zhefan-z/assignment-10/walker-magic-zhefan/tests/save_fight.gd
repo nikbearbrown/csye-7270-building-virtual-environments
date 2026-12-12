@@ -4,8 +4,10 @@ extends RefCounted
 ##
 ## A fight loads res://game/boss_room.tscn (test_mode, the default seed) and kills the great wolf with input only, using
 ## one of Assignment 9's two input-only kills from test_boss_rules.gd (no HP fixture):
-##   "fast" ten_hits:    player 265, wolf 500, a cast every 24 ticks from tick 4 aimed 30 px ahead (DEAD on tick 235);
-##   "slow" far_shooter: player 60, wolf 500, a cast every 24 ticks from tick 4 (DEAD on tick 282).
+##   "fast" ten_hits:    player 265, wolf 500, a cast every 48 ticks from tick 4 aimed 30 px ahead (DEAD on tick 451);
+##   "slow" far_shooter: player 60, wolf 500, a cast every 48 ticks from tick 4 (DEAD on tick 498).
+## Run 4 (CHANGE-BRIEF revision 4, approved): with the boss room's fireball interval doubled (42 ticks), a cast every
+## 24 ticks loses every other click, so both recipes cast every 48; before, "fast" fell on tick 235 and "slow" on 282.
 ## Run 3 (CHANGE-BRIEF revision 3, the rock stops the great wolf): the recipes are named by role. Before, "far" (now
 ## "slow") fell on tick 242 and "ten" (now "fast") on 247; with the rock in its way the far-side wolf is stopped and
 ## shot at the rock (282), and from behind the rock it falls sooner (235), so the two swapped places.
@@ -17,10 +19,13 @@ extends RefCounted
 
 const GROUND_TOP := 327.0
 const RECIPES := {
-	"fast": {"player_x": 265.0, "wolf_x": 500.0, "lead": 30.0, "casts": 14},
-	"slow": {"player_x": 60.0, "wolf_x": 500.0, "lead": 0.0, "casts": 12},
+	"fast": {"player_x": 265.0, "wolf_x": 500.0, "lead": 30.0, "casts": 20},
+	"slow": {"player_x": 60.0, "wolf_x": 500.0, "lead": 0.0, "casts": 20},
 }
-const MAX_TICKS := 420
+## Run 4 (CHANGE-BRIEF revision 4, the boss room's fireball interval doubled to 42 ticks): a cast every 48 ticks
+## (was 24, which now loses every other click), 20 casts (were 14 and 12), up to 1000 ticks (was 420).
+const CAST_EVERY := 48
+const MAX_TICKS := 1000
 
 
 class Sampler extends Node:
@@ -62,7 +67,7 @@ func fight(recipe: String) -> Dictionary:
 	tree.root.add_child(s)
 	var casts := []
 	for i in rc.casts:
-		casts.append(4 + 24 * i)
+		casts.append(4 + CAST_EVERY * i)
 	var warning_at_start := ""
 	var seen_first := false
 	var last_t := -1
