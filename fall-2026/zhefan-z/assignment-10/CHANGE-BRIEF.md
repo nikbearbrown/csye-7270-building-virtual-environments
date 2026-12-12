@@ -130,3 +130,18 @@ What the inspection found, and my decisions. The original sections above stay as
 - `test_boss_hysteresis` moves to the open floor, so the wolf's eye does not start inside the rock.
 - `test_boss_rock_sight` asserts the rule: no wind-up while I stay hidden; patrol after the hit chase ends.
 - The lunge-passes-the-rock variant was measured and not taken: it failed the seeded-pause check at 144 fps, unexplained. It is recorded in HANDOFF as a finding.
+
+## Revision 4 (2026-12-12, after my playtest)
+- In the boss room only, the mage's fireball interval is doubled.
+  Level 1 keeps its interval, so Assignment 6 and 7 tests and the
+  pin stay as they are. Boss-room tests whose expected times or
+  casts change are rewritten in their own commit with old and new
+  values; each fight must still be winnable by input alone.
+- The player can see when the next fireball is ready (a small cue on
+  the staff or the HUD), readable with the sound off.
+- The boss room's rock looks like a rock, made from my Assignment 3
+  rock, matching its collider exactly; gameplay unchanged.
+- The 3D Gallery stays, with one line on entry saying it shows the
+  game's 3D assets from Assignment 3 with real 3D collision.
+- The HD-2D cave backdrop (section 4b) is how my 3D assets reach the
+  levels.
