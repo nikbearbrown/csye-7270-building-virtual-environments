@@ -1,4 +1,4 @@
-[gd_scene load_steps=18 format=3]
+[gd_scene load_steps=23 format=3]
 
 [ext_resource type="Script" path="res://game/main.gd" id="1_main"]
 [ext_resource type="Texture2D" path="res://assets/sprites/env/cave_bg.png" id="2_bg"]
@@ -13,6 +13,8 @@
 [ext_resource type="Script" path="res://audio/audio_director.gd" id="11_audio"]
 [ext_resource type="PackedScene" path="res://effects/cave_lights.tscn" id="12_lights"]
 [ext_resource type="PackedScene" path="res://effects/embers.tscn" id="13_embers"]
+[ext_resource type="PackedScene" path="res://effects/cave_backdrop.tscn" id="14_cave"]
+[ext_resource type="Script" path="res://effects/look_fx.gd" id="15_lookfx"]
 
 [sub_resource type="RectangleShape2D" id="Shape_pit"]
 size = Vector2(60, 100)
@@ -25,6 +27,21 @@ size = Vector2(16, 720)
 
 [sub_resource type="RectangleShape2D" id="Shape_exit"]
 size = Vector2(20, 60)
+
+[sub_resource type="CanvasItemMaterial" id="Mat_glow"]
+blend_mode = 1
+
+[sub_resource type="Gradient" id="Grad_glow"]
+offsets = PackedFloat32Array(0, 0.45, 1)
+colors = PackedColorArray(1, 0.6, 0.3, 0.2, 1, 0.5, 0.22, 0.09, 1, 0.4, 0.15, 0)
+
+[sub_resource type="GradientTexture2D" id="Tex_glow"]
+gradient = SubResource("Grad_glow")
+width = 360
+height = 360
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
 
 [node name="Main" type="Node2D"]
 script = ExtResource("1_main")
@@ -40,6 +57,22 @@ centered = false
 color = Color(0.55, 0.53, 0.64, 1)
 
 [node name="CaveLights" parent="Background" instance=ExtResource("12_lights")]
+
+[node name="TorchGlowLeft" type="Sprite2D" parent="Background"]
+material = SubResource("Mat_glow")
+position = Vector2(78, 150)
+texture = SubResource("Tex_glow")
+
+[node name="TorchGlowRight" type="Sprite2D" parent="Background"]
+material = SubResource("Mat_glow")
+position = Vector2(566, 140)
+texture = SubResource("Tex_glow")
+
+[node name="CaveBackdrop" parent="." instance=ExtResource("14_cave")]
+player_path = NodePath("../Player")
+center_x = 640.0
+brightness = 0.62
+flat_paths = Array[NodePath]([NodePath("../Background/CaveBG")])
 
 [node name="Darken" type="CanvasModulate" parent="."]
 color = Color(0.8, 0.78, 0.86, 1)
@@ -104,6 +137,12 @@ position = Vector2(60, 327)
 
 [node name="Camera2D" type="Camera2D" parent="."]
 position = Vector2(320, 180)
+
+[node name="LookFx" type="Node" parent="."]
+script = ExtResource("15_lookfx")
+player_path = NodePath("../Player")
+camera_path = NodePath("../Camera2D")
+backdrop_path = NodePath("../CaveBackdrop")
 
 [node name="UI" type="CanvasLayer" parent="."]
 process_mode = 3

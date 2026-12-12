@@ -25,6 +25,13 @@ const PARALLAX := 0.35
 const FOLLOW := 5.0
 
 @export var player_path: NodePath
+## A10 run 5: the player's x at which the 3D camera is centred (the room's middle): 320 in the boss room, 640 in level 1
+## (1280 px wide), so the cave drifts the same either way along the level.
+@export var center_x := CENTER_X
+## A10 run 5: the cave's brightness (the environment's adjustment_brightness, on this instance's own copy of the
+## environment). Level 1 keeps the darker background of its Assignment 7 grade (Background/Darken, a CanvasModulate,
+## does not reach the 3D cave), so its sprites keep their contrast.
+@export var brightness := 1.0
 @export var flat_paths: Array[NodePath] = []
 
 ## Pooled lights for fireballs and flashes, and how far behind the gameplay plane they sit (they light the floor and
@@ -56,6 +63,10 @@ func _ready() -> void:
 		vignette.visible = enabled
 	if enabled:
 		camera.position.x = _target_x()
+		if brightness != 1.0:
+			var we := $WorldEnvironment as WorldEnvironment
+			we.environment = we.environment.duplicate()
+			we.environment.adjustment_brightness = brightness
 		for i in LIGHT_POOL:
 			var l := OmniLight3D.new()
 			l.visible = false
@@ -131,4 +142,4 @@ func _release(l: OmniLight3D) -> void:
 func _target_x() -> float:
 	if _player == null or not is_instance_valid(_player):
 		return 0.0
-	return (_player.global_position.x - CENTER_X) / PX * PARALLAX
+	return (_player.global_position.x - center_x) / PX * PARALLAX
