@@ -494,4 +494,28 @@ Drafted by the agent; the user may revise before the tryout.
 
 ## Revisions
 
-_(none yet)_
+- **2026-12-12 r1 (agent, from the Step 1 review; user: "全部接受",
+  translated: "accept all").** Three corrections, each found by the Step 1
+  session or the probe `tests/a9_probe_headless.gd`
+  (`logs/a9_probe_headless_30fps.log`, `logs/a9_probe_headless_60fps.log`):
+  1. **Exercise 3, different physics rates.** The adopted suggestion "run the
+     check at 30 and at 60 fps" was wrong (the agent's error): `--fixed-fps`
+     pins the rendered frame rate, not the physics step. At `--fixed-fps 30`
+     the engine runs two physics ticks a frame, each with delta 1/60 s
+     (probe: 59 ticks in 30 frames, mean delta 0.016667 s), so a per-tick
+     `aggro -= 15` would pass both runs. Instead the check itself runs the
+     same scenario three times in one process at
+     `Engine.physics_ticks_per_second` = 30, 60 and 120, set between runs
+     (as `tests/test_guards.gd:44` already does), and asserts the same
+     expected values (70, 40, 60, …) in each within tolerance; a decrement
+     without `delta` is off by 2× at 30 and 120 and fails. The tutorial gives
+     one command, at 60: `GODOT_PROJECT=teach/starter ./scripts/run-test.sh
+     <exercise-3 check>.gd 60`. This supersedes the 30/60 note in Exercise 3.
+  2. **R1's radius depends on the enemy type.** 10 m holds for ordinary melee
+     types; ranged enemies (`keeps_distance`) and sentinels (`alarm`) sense
+     at 14 m, the ice hunter at 17 m (`entities/enemy.gd:227`). R1 and its
+     tests use a 10 m type; the debug view draws each enemy's own radius.
+  3. **Scenario S1** is "a lone ordinary (NORMAL) enemy in open ground", not
+     a wandering one: wanderers and patrols are PATROL with
+     `leash_radius = 1.0e6` and move their home to where a chase starts
+     (`entities/enemy.gd:677, 746-749`), so they cannot show R1's 22 m leash.
