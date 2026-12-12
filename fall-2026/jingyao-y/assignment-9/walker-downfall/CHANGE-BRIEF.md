@@ -577,3 +577,25 @@ Drafted by the agent; the user may revise before the tryout.
   with `_clear_field` (as `tests/test_guards.gd` does); (b) a sight-blocking
   test wall (`StaticBody3D`, collision layer 1) added or removed between
   ticks.
+- **2026-12-12 r4 (user: "按推荐改", translated: "change it as
+  recommended").** Plan step 3's R4 test failed one assertion as delivered
+  (commit `1553c0b2`, `logs/a9_r4_path_A2fail_60fps.log`): A2, "the
+  distance to the player falls by more than 3 m in 3 s", gave 8.000 →
+  5.851 m. The enemy was walking round the wall, as R4 says; the 3 s window
+  in the evidence split was the plan's error, because it did not allow for
+  the detour. The path round the 8 m wall is 13.374 m, and the enemy's
+  speed is 2.520 m/s, so it needs about 5.3 s (318 ticks). Changes to
+  `tests/test_a9_r4_path.gd` only:
+  1. The window is 6 s (360 ticks), and the comment derives it from the
+     path length over the speed. A4's mid-window sample moves to tick 180.
+  2. A2 keeps its 3 m: the expected value is not weakened.
+  3. A3 (never inside the wall) and A5 (never stops at the wall) cover the
+     whole window.
+  4. New A6: within the window the enemy comes within its attack reach
+     (2.4 m) of the player. It prints the first tick and the predicted tick.
+  Result: 21/21 in four runs at 60 fps. A6's first tick is 266, against
+  the prediction of 318 (the prediction ignores the 2.4 m reach). A2 goes
+  from 8.000 to 2.058 m. Between runs one log note differs: the navigation
+  path appears 2 or 3 ticks after the forced rebake (`map_force_update`
+  does not make the new mesh visible to `map_get_path` on the same tick).
+  That line is a note, not an assertion; every asserted value is identical.
