@@ -570,3 +570,10 @@ Drafted by the agent; the user may revise before the tryout.
     budget; it exits 1 only if its own preconditions fail (debug view on,
     floor not ready), not for being over budget. "The real per-floor
     maximum" is the mine's first floor at seed 1729.
+- **2026-12-12 r3 (user: "接受并开始", translated: "accept and start").**
+  Two fixture kinds beyond r2 Q4, found in plan step 1, are allowed, each
+  printed when it happens: (a) test enemies spawned through the game's own
+  `GameManager._spawn_enemy` / `_spawn_guard_post` and the floor cleared
+  with `_clear_field` (as `tests/test_guards.gd` does); (b) a sight-blocking
+  test wall (`StaticBody3D`, collision layer 1) added or removed between
+  ticks.
