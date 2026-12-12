@@ -245,3 +245,59 @@ They explained all five ideas back. Their explanation of objective 4, which no c
   the final project (CHANGE-BRIEF revision 2026-12-08); a run cycle would change the small wolf, which this
   assignment keeps fixed.
 - **The price was not re-measured after the chase and the armour.** The three cost runs are from `fb91e367`.
+
+## Price, re-measured 2026-12-12 on the final game
+
+The price was re-measured at `4f69a95f`, on the same machine (`"cpu":"AMD Ryzen 9 8945HX with Radeon Graphics"`,
+`"os":"Windows 10.0.26300"`, Godot 4.7.2). The game source is unchanged since `e07a93c3`, so the chase and the armour
+are in. The method:
+
+- `walker-magic-zhefan/tests/cost_boss.gd`, unchanged since `91e99346`; since `fb91e367` only a header comment changed (its list of states);
+- three cases: an empty-scene control, the room without wolves, and the room with 4 great wolves;
+- 60 warm-up and 300 timed frames per case;
+- three fresh processes (`COST_RUN=1, 2, 3`, the case order rotated), `--fixed-fps 60`, debug view off.
+
+Logs: `logs/cost-boss-final_run{1,2,3}.log`. The earlier logs, `logs/walker-magic-zhefan_cost_boss_60fps_run{1,2,3}.log`,
+are kept as they were.
+
+| Run | Empty scene, µs/frame | Room without wolves | Room with 4 wolves | Per agent vs the empty scene | Per agent vs the room without wolves (2 SE) | `fb91e367`: vs the empty scene | `fb91e367`: vs the room without wolves (2 SE) |
+|---|---|---|---|---|---|---|---|
+| 1 | 3.69 | 203.43 | 352.94 | 87.31 | **37.38** (2.47) | 81.91 | 32.44 (2.48) |
+| 2 | 5.07 | 215.18 | 361.97 | 89.23 | **36.70** (2.67) | 80.96 | 30.10 (2.60) |
+| 3 | 4.36 | 221.47 | 346.29 | 85.48 | **31.21** (2.88) | 80.71 | 30.51 (2.69) |
+
+**Verdict: within the 50 µs (0.05 ms) budget per agent per frame in all three runs.** The budget figure is the
+comparison with the room without wolves, as in the earlier Price section: 31.21–37.38 µs. It is higher than at
+`fb91e367` (30.10–32.44) by about 1 to 7 µs per run. The comparison with the empty scene, 85.48–89.23 µs, also charges
+the room to the wolves and remains an upper bound, over 50 as before.
+
+The three new runs disagree with each other by more than their 2 SE: 31.21 against 36.70 and 37.38. The room without
+wolves alone also drifted between processes, from 203.43 to 221.47 µs/frame. So part of the rise may be the
+machine's state, not the new branches. These runs do not separate the two.
+
+**What the wolves did during the timed frames.** In every run, `"load":{"as_claimed":true,...}`:
+
+- `"wolves":4`, `"tree_ticks_each":[300,300,300,300]` and `"debug_view_on":false`;
+- `"states_seen":["LUNGE","TELEGRAPH","RECOVER","IDLE","PATROL","CHASE"]`. CHASE is the chase branch, and IDLE is the
+  seeded pause before it.
+
+At `fb91e367` the states were `LUNGE, TELEGRAPH, PATROL, RECOVER, IDLE, APPROACH`; APPROACH is the branch the chase
+replaced.
+
+The armour: its flag is written to the blackboard and read by "Hit while telegraphing?" on every tick
+(`great_wolf.gd:173`, `great_wolf_tree.gd:48`), so that cost is in these figures. But the test casts no fireball, so
+no STAGGER, no armoured (gold) telegraph and no hit-triggered chase happened in the timed frames. Exercising them
+would need a change to `cost_boss.gd`, which this re-measure kept unchanged.
+
+The film (game source `35bd9807`) was made before this re-measure and says the cost was not re-measured; this section
+supersedes that.
+
+**Nothing else changed.** The full suite was run once more at `4f69a95f`, through `scripts/run-test.sh`: the 35
+baseline runs and every boss suite at its rates (boss_rules and boss_debug at 30, 60 and 144; boss_structure and
+boss_entry at 60). All 43 runs exited 0 with 0 failures. The counts are the same as above, and boss_rules is 36 and
+boss_debug 20 at every rate.
+
+Against the committed logs, the only differences are Godot's exit-warning counts (`ObjectDB instances were leaked`,
+`resources still in use`) and the timing figure in `test_fireball_impact_config`'s `cpu-price` observation. No check
+line changed. The re-run's logs and a one-line-per-run summary are in `logs/recheck-2026-12-12/`. The committed
+`logs/walker-magic-zhefan_test_*.log` were left as committed.
