@@ -1,4 +1,4 @@
-# CLAUDE.md — walker-magic-zhefan, Assignment 9
+# CLAUDE.md — walker-magic-zhefan, Assignment 10
 
 Treat `fall-2026/zhefan-z/assignment-10/` as the repository root; do not read or change anything outside it.
 Paths below are relative to that folder. `res://` = `walker-magic-zhefan/`. No `AGENTS.md`; `README.md` is the reviewer's entry.
@@ -105,8 +105,9 @@ owner in a menu; the save file's contents at the path the test set.
 ## Save tests
 - A test that saves sets the save path itself, to a file in a scratch folder; never `user://best_time.json`.
 - A test-mode session saves nothing unless the test set a path.
-- Backstop on Windows: every test run has `APPDATA` pointed at a scratch folder, so `user://` resolves there
-  (checked on this machine on 2026-12-12: see `HANDOFF.md`). Without it, Godot's own file logger still writes
+- Backstop on Windows: every run sets `APPDATA=E:/7270/scratch-appdata` (outside the repository), so `user://`
+  resolves there, e.g. `APPDATA=E:/7270/scratch-appdata ./scripts/run-test.sh test_boss_rules.gd 60` (checked on this
+  machine on 2026-12-12: see `HANDOFF.md`). Without it, Godot's own file logger still writes
   `user://logs/godot*.log` into the real folder on every headless run, so "the real folder is unchanged" holds only
   with the backstop on or with `logs/` excluded.
 - The real save folder, `%APPDATA%\Godot\app_userdata\walker-magic\`, is never written, moved or deleted by an agent.
@@ -160,7 +161,8 @@ start a new session stating what is done and what is not.
 
 ## Out of scope
 Collision, movement, input, damage, every timing in `tuning.gd` and `wolf.gd`, the fireball and both A6 effects, the hurt
-tint, the A3 prop room, `project.godot` and the original sprite PNGs (`CHANGE-BRIEF.md:83`); also the raw files in `design/a7/`.
+tint, the A3 prop room, `project.godot` (lifted for this assignment for the main scene, the input actions and the export,
+with every suite rerun after each change) and the original sprite PNGs (`CHANGE-BRIEF.md:83`); also the raw files in `design/a7/`.
 The only gameplay change is the growl interrupt, re-pinned after play (`ff71bbb`). Existing tests are not edited, weakened
 or deleted (the 13 earlier suites in the baseline; A7 tests evolve with the brief). The capture overlays are debug-only and live in the capture harnesses under `tests/`.
 
