@@ -13,7 +13,10 @@ Assignment 7 measured robe-to-cave 3.07 in level 1 (TUNING.md, 2026-11-12) but d
 numbers are not comparable to it. Run on level 1's frame (mode "level1") for a baseline measured the same way.
 
 From assignment-10/:  python walker-magic-zhefan/tools/measure_contrast.py screenshots/boss_telegraph_gold [wolf_split]
+A10 run 5: each sprite is measured only if its hidden frame exists, and <prefix>_no_fireball.png adds the fireball
+(the in-flight frame "boss_fireball" of mode "shots").
 """
+import os
 import sys
 from collections import Counter
 
@@ -46,12 +49,23 @@ def brown(c):
     return r > b + 8 and g >= b - 4 and lum(c) < 0.2
 
 
+## A10 run 5: --mask-from=<prefix> takes each sprite's pixel mask from another capture of the same tick (the before
+## frames), so a before/after comparison measures the same pixels: a bluer background otherwise lets more of a
+## sprite's dark outline pass the 24-level difference and pulls the sprite's mean down.
+MASK_FROM = None
+
+
 def measure(full, hidden, name, keep=lambda x: True):
     a = full.load()
     b = hidden.load()
     w, h = full.size
+    src_a, src_b = a, b
+    if MASK_FROM is not None:
+        suffix = {"fireball": "_no_fireball", "mage": "_no_player"}.get(name, "_no_wolf")
+        src_a = Image.open(MASK_FROM + ".png").convert("RGB").load()
+        src_b = Image.open(MASK_FROM + suffix + ".png").convert("RGB").load()
     mask = [(x, y) for y in range(h) for x in range(w)
-            if keep(x) and sum(abs(a[x, y][i] - b[x, y][i]) for i in range(3)) > 24]
+            if keep(x) and sum(abs(src_a[x, y][i] - src_b[x, y][i]) for i in range(3)) > 24]
     if not mask:
         return {"sprite": name, "pixels": 0}
     sprite = [a[x, y][:3] for x, y in mask]
@@ -71,6 +85,10 @@ def measure(full, hidden, name, keep=lambda x: True):
 
 def main(prefix, split=None):
     full = Image.open(prefix + ".png").convert("RGB")
+    if os.path.exists(prefix + "_no_fireball.png"):
+        print("CONTRAST %s" % measure(full, Image.open(prefix + "_no_fireball.png").convert("RGB"), "fireball"))
+    if not os.path.exists(prefix + "_no_player.png"):
+        return
     print("CONTRAST %s" % measure(full, Image.open(prefix + "_no_player.png").convert("RGB"), "mage"))
     wolf = Image.open(prefix + "_no_wolf.png").convert("RGB")
     if split is None:
@@ -81,4 +99,8 @@ def main(prefix, split=None):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else None)
+    args = [a for a in sys.argv[1:] if not a.startswith("--mask-from=")]
+    for a in sys.argv[1:]:
+        if a.startswith("--mask-from="):
+            MASK_FROM = a.split("=", 1)[1]
+    main(args[0], int(args[1]) if len(args) > 1 else None)

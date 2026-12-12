@@ -11,6 +11,14 @@ extends SceneTree
 ## rock's drawn outline can be compared with its collider (x 272-328, y 227-327).
 ## Mode "level1" (with --fixed-fps 60): the same three frames in res://game/main.tscn (Assignment 7's look, no 3D
 ## backdrop), the player placed at x 760 so the small wolf (x 860) is in view, for the same contrast measurement.
+## Mode "wolves" (A10 run 5, with --fixed-fps 60): one stride of each wolf's run cycle, four frames each at the clip's
+## quarter times, cropped around the wolf and enlarged 4x (nearest), plus a strip of the four: the small wolf
+## patrolling in res://game/main.tscn (player at x 600, out of its reach), the great wolf patrolling in
+## res://game/boss_room.tscn (player at x 60, hidden behind the rock) and chasing (player at 340 in the open, the wolf
+## moved to 560 as in test_boss_rules' chase_on_sight: the wolf pauses 24 ticks, then chases). Saved as <out>/runcycle_<wolf>_f<0-3>.png and runcycle_<wolf>_strip.png.
+## A10 run 5: at the fireball frame, "shots" also saves <prefix>_no_fireball (every Fireball hidden) for the fireball's
+## contrast. Mode "title" (with --fixed-fps 60): res://game/title.tscn after 90 frames, saved as title.png.
+## "time" takes --scene=boss (default), level1 (the player runs between x 620 and 1180, clear of the pit) or title.
 ## Mode "time": vsync off, no frame cap; the player runs left and right across the room for 6 s; after a 1 s warm-up it
 ## records every frame's wall-clock time and the root viewport's measured CPU and GPU render time, and prints them.
 ##
@@ -43,6 +51,10 @@ func run() -> void:
 		await measure_time()
 	elif args.get("mode") == "level1":
 		await level1_shots()
+	elif args.get("mode") == "wolves":
+		await wolf_strides()
+	elif args.get("mode") == "title":
+		await title_shot()
 	else:
 		await shots()
 	quit(0)
@@ -111,6 +123,15 @@ func shots() -> void:
 		taken[name] = t
 		var img := await grab()
 		save(img, out, "%sboss_%s" % [tag, name])
+		if name == "fireball":
+			paused = true
+			var balls := room.get_children().filter(func(c: Node) -> bool: return c is Fireball)
+			for b: Node2D in balls:
+				b.visible = false
+			save(await grab(), out, "%sboss_%s_no_fireball" % [tag, name])
+			for b: Node2D in balls:
+				b.visible = true
+			paused = false
 		if name == "telegraph_gold":
 			paused = true
 			player.visible = false
@@ -156,8 +177,28 @@ func level1_shots() -> void:
 func measure_time() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
-	var room := load_room(100.0)
-	var player: Player = room.get_node("Player")
+	var scene: String = args.get("scene", "boss")
+	var lo := 110.0
+	var hi := 530.0
+	var player: Player = null
+	if scene == "level1":
+		var level: Node = load("res://game/main.tscn").instantiate()
+		level.test_mode = true
+		player = level.get_node("Player")
+		player.position = Vector2(620.0, GROUND_TOP)
+		player.use_scripted = true
+		root.add_child(level)
+		current_scene = level
+		lo = 630.0
+		hi = 1170.0
+	elif scene == "title":
+		var title: Node = load("res://game/title.tscn").instantiate()
+		root.add_child(title)
+		current_scene = title
+	else:
+		var room := load_room(100.0)
+		player = room.get_node("Player")
+	print("SCENE %s" % scene)
 	var vp := root.get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(vp, true)
 	var start := Time.get_ticks_usec()
@@ -172,9 +213,9 @@ func measure_time() -> void:
 		if elapsed > 7.0:
 			break
 		# Run between x 100 and 540, so the backdrop's camera keeps moving.
-		if player.global_position.x < 110.0:
+		if player and player.global_position.x < lo:
 			player.scripted.move = 1.0
-		elif player.global_position.x > 530.0:
+		elif player and player.global_position.x > hi:
 			player.scripted.move = -1.0
 		if elapsed > 1.0:
 			frames.append((now - last) / 1000.0)
@@ -197,3 +238,79 @@ func stats(a: Array[float]) -> Dictionary:
 	return {"mean": snappedf(total / n, 0.001), "median": snappedf(s[n / 2], 0.001),
 		"p95": snappedf(s[int(n * 0.95)], 0.001), "p99": snappedf(s[int(n * 0.99)], 0.001),
 		"max": snappedf(s[n - 1], 0.001), "fps_mean": snappedf(1000.0 / (total / n), 0.1) if total > 0 else 0.0}
+
+
+## A10 run 5: the run-cycle frames. `ticks`: the four tick offsets (from the first tick in `state_clip`) to save.
+func wolf_strides() -> void:
+	var out: String = args.get("out", "user://")
+	DirAccess.make_dir_recursive_absolute(out)
+	# The small wolf, level 1.
+	var level: Node = load("res://game/main.tscn").instantiate()
+	level.test_mode = true
+	var p1: Player = level.get_node("Player")
+	p1.position = Vector2(600.0, GROUND_TOP)
+	p1.use_scripted = true
+	root.add_child(level)
+	current_scene = level
+	var small: Node2D = level.get_node("Level/Wolf")
+	await stride(small, "patrol", [0, 9, 18, 27], Vector2(56, 52), out, "runcycle_small_wolf", 30)
+	level.queue_free()
+	await process_frame
+	# The great wolf, patrolling (player hidden behind the rock) and chasing (player in the open).
+	for case: Array in [[60.0, 500.0, "patrol", [0, 12, 24, 36], "runcycle_great_wolf_patrol"],
+			[340.0, 560.0, "chase", [0, 6, 12, 18], "runcycle_great_wolf_chase"]]:
+		var room := load_room(case[0])
+		var great: Node2D = room.get_node("Level/GreatWolf")
+		great.position.x = case[1]
+		case.remove_at(1)
+		await stride(great, case[1], case[2], Vector2(112, 96), out, case[3], 0)
+		room.queue_free()
+		await process_frame
+
+
+func stride(wolf: Node2D, clip: String, offsets: Array, half: Vector2, out: String, name: String, warmup: int) -> void:
+	var ap := wolf.get_node("AnimationPlayer") as AnimationPlayer
+	for i in warmup:
+		await physics_frame
+	var first := -1
+	var t := 0
+	var frames: Array[Image] = []
+	while t < 400 and frames.size() < offsets.size():
+		await physics_frame
+		if ap.current_animation == clip and first < 0:
+			first = t
+		if first >= 0 and (t - first) in offsets:
+			var img := await grab()
+			var at := wolf.get_viewport().get_canvas_transform() * wolf.global_position
+			var rect := Rect2i(Vector2i(at - Vector2(half.x, half.y * 1.6)), Vector2i(half * 2.0))
+			rect = rect.intersection(Rect2i(Vector2i.ZERO, img.get_size()))
+			var crop := img.get_region(rect)
+			crop.resize(crop.get_width() * 4, crop.get_height() * 4, Image.INTERPOLATE_NEAREST)
+			crop.save_png("%s/%s_f%d.png" % [out, name, frames.size()])
+			print("SAVED %s/%s_f%d.png tick %d clip_pos %.3f wolf %s" % [out, name, frames.size(), t,
+				ap.current_animation_position, wolf.global_position])
+			frames.append(crop)
+		t += 1
+	if frames.is_empty():
+		print("NO FRAMES %s (clip %s never played)" % [name, clip])
+		return
+	var w := frames[0].get_width()
+	var h := frames[0].get_height()
+	var strip := Image.create(w * frames.size() + 4 * (frames.size() - 1), h, false, frames[0].get_format())
+	strip.fill(Color(0.1, 0.1, 0.1))
+	for i in frames.size():
+		strip.blit_rect(frames[i], Rect2i(Vector2i.ZERO, Vector2i(w, h)), Vector2i(i * (w + 4), 0))
+	strip.save_png("%s/%s_strip.png" % [out, name])
+	print("SAVED %s/%s_strip.png" % [out, name])
+
+
+## A10 run 5: the title screen, for the before/after look.
+func title_shot() -> void:
+	var out: String = args.get("out", "user://")
+	DirAccess.make_dir_recursive_absolute(out)
+	var title: Node = load("res://game/title.tscn").instantiate()
+	root.add_child(title)
+	current_scene = title
+	for i in 90:
+		await process_frame
+	save(await grab(), out, "title")
