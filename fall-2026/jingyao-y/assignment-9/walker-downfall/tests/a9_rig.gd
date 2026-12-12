@@ -259,6 +259,67 @@ func polyline_length(path: PackedVector3Array, flat_only: bool = true) -> float:
 		total += flat(path[i - 1], path[i]) if flat_only else path[i - 1].distance_to(path[i])
 	return total
 
+## (Added in plan step 4.) Four sight-only walls (add_wall: collision layer 1,
+## not in the navmesh) round `centre`, `half` m from it on each side, `thick`
+## m thick. Each wall is 2 * (half + thick) wide, so the corners overlap and no
+## ray slips between them. Returns the walls (remove each with remove_wall).
+func add_enclosure(centre: Vector3, half: float, thick: float) -> Array[StaticBody3D]:
+	var walls: Array[StaticBody3D] = []
+	for dir in [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 0, -1)]:
+		walls.append(add_wall(centre + dir * (half + thick * 0.5), dir, 2.0 * (half + thick), thick))
+	return walls
+
+## (Added in plan step 4.) The R1 spot search (tests/test_a9_r1_sense.gd:48-86)
+## as a helper: the entry, then each open room in the floor's order; at the
+## first spot with clearance it spawns a `type` enemy (the player PLACED 40 m
+## away first) and takes the first of 24 bearings at least `min_off` deg off
+## the enemy's facing whose line from 1 m to `line_len` m is open ground and
+## whose points at each of `sight_at` m are in clear sight from its home. A
+## spot without such a bearing loses its enemy and the next is tried, up to
+## `max_tried` spots. Returns {"enemy", "home", "bearing", "tried"}; "enemy"
+## is null when none was found.
+func find_spot(type: String, min_off: float, line_len: float, sight_at: Array, max_tried: int = 12) -> Dictionary:
+	var candidates: Array[Vector3] = [ContinuousWorldMap.ENTRY_POSITION]
+	for c in game.world_map._open_circles: candidates.append(Vector3(c.x, 0.7, c.y))
+	var tried := 0
+	for c in candidates:
+		if tried >= max_tried: break
+		var at := walkable(c)
+		if not game.world_map._has_clearance(Vector2(at.x, at.z)): continue
+		tried += 1
+		place(at + Vector3(0, 0, 40), "away from the candidate spot while the enemy is spawned")
+		var cand := spawn_enemy(at, type)
+		var h := cand.home_position
+		var facing := cand.facing_dir()
+		for i in range(24):
+			var b := Vector3(cos(TAU * i / 24.0), 0.0, sin(TAU * i / 24.0))
+			if flat_angle(b, facing) < min_off: continue
+			if not open_line(h, b, 1.0, line_len): continue
+			var clear := true
+			for reach in sight_at:
+				if not game.line_of_sight(h, h + b * float(reach)): clear = false
+			if clear: return {"enemy": cand, "home": h, "bearing": b, "tried": tried}
+		remove_enemy(cand)
+	return {"enemy": null, "home": Vector3.ZERO, "bearing": Vector3.ZERO, "tried": tried}
+
+## (Added in plan step 4.) A left click on enemy `e` (she locks it and attacks,
+## gm_pointer.gd:93-99). It hovers points up the enemy's figure until the
+## game's own pick (GameManager._get_enemy_under_pointer, read-only) names
+## `e`; it presses only then. Returns false (and clicks nothing) if no point
+## picks it. Takes one step.
+func click_enemy(e: Enemy) -> bool:
+	for lift in [0.8, 0.5, 1.1, 0.3, 1.4]:
+		var point := e.global_position + Vector3.UP * float(lift)
+		hover(point)
+		if game._get_enemy_under_pointer() == e:
+			note("attack click on %s at lift %.1f m" % [e.enemy_type, lift])
+			mouse(point, true)
+			await step()
+			mouse(point, false)
+			return true
+	note("attack click: no point up the figure picks the enemy")
+	return false
+
 func remove_wall(wall: StaticBody3D) -> void:
 	if not is_instance_valid(wall): return
 	fixture("wall removed")

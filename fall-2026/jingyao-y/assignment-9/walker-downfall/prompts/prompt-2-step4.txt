@@ -1,0 +1,40 @@
+Plan step 3 is committed after the A2 decision (brief r4, f8360d3b). Plan
+step 4 is approved: R5, R6 and R7.
+
+Implement only that step: tests/test_a9_r5_hold.gd, tests/test_a9_r6_drain.gd
+and tests/test_a9_r7_return.gd as your plan describes them (A1-A2 for R5;
+A1-A3, B1-B3 and the conditional C for R6; A1-A5 for R7), using
+tests/a9_rig.gd. You may add helpers to tests/a9_rig.gd; do not change what
+its existing functions do, and if you touch it, re-run the R1-R4 tests
+afterwards. Change no game code and no other file.
+
+Keep in mind:
+- Brief r4: a window that is too short is the plan's error. Before you fix
+  a window or a tick count, derive it from the rule (100/15 s = 400 ticks;
+  (30 + 5*out)/60 per tick; 0.6 s = 36 ticks) or from a value the run
+  prints (distance over current_speed()), and say so in a comment. Never
+  pick a number to make a check pass.
+- R6 part A's enclosure walls are sight-only (not in the navmesh), so the
+  enemy stops at the face (brief r2 (2), enemy.gd:914-922). R7 frees the
+  enclosure between ticks before the return; both are r3 (b) fixtures.
+- The only state write is r2 Q4's health = 0.5 * max before the R7 return,
+  printed as a FIXTURE line. Never write state, aggro, home_position,
+  _rearm_timer or facing; never call a decision function (_tick_physics,
+  begin_chase, begin_return, _tick_aggro, _reset, hit_aggro, feed_aggro).
+  The player may be invulnerable (r2 Q4), declared.
+- R6 C is conditional: if no hit lands, print why and that it was skipped;
+  do not count a skipped C as a pass.
+
+The same rules as steps 1-3: real loop at 60 ticks/s and time_scale 1
+(preconditions), seed 1729 with seed_rng and seed(), PLACED / FIXTURE lines
+for every declared fixture, one PASS/FAIL line per assertion naming the
+rule and id, positive controls, a RESULT line, exit 1 on failure.
+
+Run each test through the wrapper twice and show the real output; the two
+runs must print the same asserted values:
+./scripts/run-test.sh test_a9_r5_hold.gd 60 600
+./scripts/run-test.sh test_a9_r6_drain.gd 60 600
+./scripts/run-test.sh test_a9_r7_return.gd 60 600
+If an assertion fails, report it with the output; do not weaken an expected
+value or delete an assertion. List what still needs a human at a screen. Do
+not commit.

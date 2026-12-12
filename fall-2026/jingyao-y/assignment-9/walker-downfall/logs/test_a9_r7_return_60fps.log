@@ -1,0 +1,52 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS PRE P1 Engine.physics_ticks_per_second is 60  60
+PASS PRE P2 Engine.time_scale is 1  1.0
+PASS PRE P3 main.tscn built a GameManager
+  seeds: fixed_map_seed 1729, game.seed_rng(1729) after the scene is built
+  seed(1729) after the floor is built
+FIXTURE (between ticks) game._clear_field(): the floor's own enemies, posts and containers removed
+FIXTURE (between ticks) player.invulnerable = true
+FIXTURE (between ticks) threat.value = 0
+PASS PRE P4 one physics tick per step (--fixed-fps 60)  1
+PASS PRE P5 physics delta is 1/60 s  0.016666667
+PASS PRE P6 in the field, the simulation running
+PASS PRE P7 navigation is ready (F4)
+PASS PRE P8 the floor is cleared: no enemy, no guard post
+PLACED (between ticks) player at (0.000, 18.000), aimed (0.000, 18.000): away from the candidate spot while the enemy is spawned
+FIXTURE (between ticks) spawned thug at (0.000, -22.000) via GameManager._spawn_enemy
+  spot: candidates tried 1; home (0.000, -22.000); bearing (0.8660, 0.5000), 130.7 deg off its facing
+PASS PRE P9 found open ground with a clear line at least 60 deg off the enemy's facing
+PASS PRE P10 the enemy is NORMAL, IDLE, radius 10 m, leash 22 m, not neutral, sight multiplier 1
+PLACED (between ticks) player at (6.062, -18.500), aimed (6.062, -18.500): 7 m out in clear sight, to wake it
+PASS R7 F4 positive control: placed 7 m out in sight, it is CHASING (tick 1)
+FIXTURE (between ticks) wall added at (7.762, -18.500): 3.8 m wide, 0.4 m thick, 3.0 m tall, collision layer 1, not in the navmesh
+FIXTURE (between ticks) wall added at (4.362, -18.500): 3.8 m wide, 0.4 m thick, 3.0 m tall, collision layer 1, not in the navmesh
+FIXTURE (between ticks) wall added at (6.062, -16.800): 3.8 m wide, 0.4 m thick, 3.0 m tall, collision layer 1, not in the navmesh
+FIXTURE (between ticks) wall added at (6.062, -20.200): 3.8 m wide, 0.4 m thick, 3.0 m tall, collision layer 1, not in the navmesh
+PASS R7 F1 fixture: unseen in the enclosure, it turns RETURNING on its own (tick 400, aggro 0.000)
+FIXTURE (between ticks) enemy.health = 0.5 x max_health = 731.500 (brief r2 Q4)
+FIXTURE (between ticks) wall removed
+FIXTURE (between ticks) wall removed
+FIXTURE (between ticks) wall removed
+FIXTURE (between ticks) wall removed
+  it is 4.683 m from home, she 2.317 m from it; move_speed 2.520, current_speed() 6.300
+  click at (3.464, -20.000): screen (718.1, 408.8) of (1280.0, 720.0), hotbar -2, plate false, enemy under pointer true, ground under pointer 0.000 m from the aim
+  click at (3.464, -20.000): screen (718.1, 408.8) of (1280.0, 720.0), hotbar -2, plate false, enemy under pointer true, ground under pointer 0.000 m from the aim
+  click at (3.464, -20.000): screen (718.1, 408.8) of (1280.0, 720.0), hotbar -2, plate false, enemy under pointer true, ground under pointer 0.000 m from the aim
+  click at (3.464, -20.000): screen (718.1, 408.8) of (1280.0, 720.0), hotbar -2, plate false, enemy under pointer false, ground under pointer 0.000 m from the aim
+  return trail (tick:distance home:distance to her:health): ["10:3.63 m home:3.37 m her:760.8 hp", "20:2.58 m home:4.42 m her:790.0 hp", "30:1.53 m home:4.64 m her:819.3 hp", "40:0.48 m home:4.78 m her:848.5 hp"]
+  return: click at tick 21; arrival tick 43; 42 RETURNING ticks, 42 with her seen within 10 m; largest step 0.10500 m (want 0.10500)
+PASS R7 A1 it stays RETURNING on every tick until home although she approaches in sight (42 of 42 ticks with her seen within 10 m; at least 10); it leaves RETURNING as IDLE, never CHASING
+PASS R7 A2 it runs home at 2.5 x its speed: current_speed() = 2.520 x 2.5 = 6.300 on every tick, largest step 0.10500 = that / 60 (+- 1e-3)  off speed []
+PASS R7 A3 it heals 12 % of max a second: 2.926000 a tick on each of 42 RETURNING ticks (+- 1e-6)  off []
+PASS R7 A4 on the arrival tick it is home (0.000000 m), at full health (1463.000 / 1463.000) and IDLE
+  after arrival: CHASING on tick +36; she is 4.208 m from it
+PASS R7 A5 home, it ignores her for 0.6 s: IDLE on ticks +1..+35 and CHASING on +36 or +37 (measured +36)  not IDLE []
+PASS R7 A5f fixture: on every tick after arrival until it chased she was seen (within 10 m, clear sight, inside the ring)  unseen []
+PASS PRE P12 no threat patrol entered during the test (threat 3.16)
+RESULT: 19 checks, 0 failures
+WARNING: 204 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 25 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
