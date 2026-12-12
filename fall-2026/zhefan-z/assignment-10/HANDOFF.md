@@ -1287,3 +1287,265 @@ rates; the audits; the teach checks. Each line is the wrapper's exit and the log
 5. The run cycle (uncommitted, in the working tree): the small wolf in level 1 and the great wolf patrolling and
    chasing. If you keep it: approve the one `test_clip_lunge` change (patrol `[true, false]` → `[false, true]`), then
    the run cycle and that assertion are committed separately.
+
+## 2026-12-12, run 5: the rock as a hiding place, the run cycle from the lunge poses, the lavish look (Claude Code, agent)
+
+Prompt: `C:\Users\lenovo\Downloads\prompt-5.txt`, plus one message during the run replacing Part C (the run cycle from
+the lunge's gathered and stretched poses). Started from `de8eb38f9`, with run 4's run cycle uncommitted in the tree.
+
+### Start of run
+
+- `bash scripts/run-all.sh logs/a10-run5/start-with-run-cycle`: every line equals run 4's
+  `logs/a10-run4/run-cycle-uncommitted/SUMMARY.txt` (test_clip_lunge 18/1, the rest as listed there).
+- Run 4's run cycle was then stashed (`git stash`, "run4 run cycle"; later replaced, see Part C), and
+  `logs/a10-run5/start`: every line equals `logs/a10-run4/after-backdrop/SUMMARY.txt`.
+- The real `user://` held 88 files, byte-identical before and after every full run this run.
+
+### Commits (none pushed)
+
+| Commit | What | Writer |
+|---|---|---|
+| `4938d3b79` | CHANGE-BRIEF revision 5, the prompt's text appended unchanged | mine |
+| `bfa1a413e` | the rock as a hiding place: fireballs burst on its face, she is drawn behind it, it fades; `test_rock_hiding` | agent |
+| `a97dc9b69` | boss-room test expectations for the rock stopping fireballs | mine, approved; committed by Claude Code |
+| `d61abd7af` | CHANGE-BRIEF revision 5 addendum (the run cycle from the lunge's poses), unchanged | mine |
+| `8ee902143` | boss room: the lavish look and effects | agent |
+| `b0ebc6eb9` | level 1: the 3D cave and the look, the A7 torches, embers and grade in front | agent |
+| `7fb24ffc5` | title: the cave drifting behind the portrait, embers, title glow | agent |
+| (this one) | HANDOFF and `logs/a10-run5/`; the run cycle itself is **not committed** | agent |
+
+### Part B: the rock is a hiding place (`bfa1a413e`, `a97dc9b69`)
+
+- **Fireballs stop at the rock** (`features/fireball/fireball.gd`, `Player.fireball_stop_mask`, set only by the boss
+  room to the sight layer): a fireball that touches the rock moves to the rock's face along its path and bursts
+  there (the A6 impact, unchanged). One that is cast from behind the rock (her body centre, `cast_from`, behind the
+  face while the staff tip pokes out) bursts on the face at once. Measured impacts at x 271.05–271.3 for the left
+  face at 272: the physics ray reports its hit 0.7–0.95 px outside the face; the test allows 1.5 px.
+- **She is drawn behind it** (`features/level/rock_look.gd`): while her body's rectangle overlaps the rock's, the
+  rock's `z_index` is 1 and its alpha eases to 0.5 over 0.15 s; otherwise 0 and 1.0. The rock is the only writer.
+- **`test_rock_hiding.gd`**, 11/0 at 30, 60, 144: shooting through, from behind and from the edge (bursts on the
+  face, no hit), the open-floor control (hits), walking in and out (alpha 0.5 and z above her, then back).
+- **Expectations that changed** (`a97dc9b69`, old → new, nothing deleted). Every fight that won by shooting from
+  behind the rock or across it no longer ends:
+  - `tests/save_fight.gd`: "fast" player 345 (was behind the rock), "slow" player 60; both now peek: stand at
+    x 345, cast every 48 ticks, step behind the rock (x 290) while the wolf is in an armoured telegraph or lunge.
+    DEAD tick: "fast" 451 → 631 (7.52 s → 10.52 s), "slow" 498 → 775 (8.30 s → 12.92 s).
+  - `tests/front_door.gd` `fight_slow`: peeks the same way; DEAD on room tick 498 → 727 (8.30 → 12.12 s). Why it is
+    727 and not 775 from the same recipe was not investigated (it starts from the spawn, through the front door).
+  - `test_boss_rules`: the R8 hit scenarios now hit by a jump-shot over the rock (`jump_shot`), `hit_in_pause` by a
+    walking jump-shot (hit on tick 84 in IDLE, pause 65–83); `far_shooter`'s check is renamed
+    `standing-still-at-the-far-side-the-rock-stops-her-fireballs-and-the-wolf` (no hit, never DEAD, HP 10);
+    `ten_hits` peeks from 345 over 700 ticks.
+  - `test_boss_rock_sight` `hit_from_hiding`: player 255, wolf 560, jump at tick 10, aimed 50 px up, cast tick 28.
+  - Save and front-door tests: 498 → 775 / 727, 451 → 631, 8.30 → 12.92 / 12.12 s, 7.52 → 10.52 s; check ids
+    `unpaused-fight-727-ticks-12-12-s` and `enter-the-before-scene-the-fight-727-ticks`.
+- **Before the rewrites** (`logs/a10-run5/after-hiding`): boss_rules 10 failures at each rate, rock_sight 3, the save
+  and front-door suites 1–13 each; every one a fight that never ended or an R8 hit that no longer landed.
+- **After** (`logs/a10-run5/after-hiding-final`): every count as at the start, plus `test_rock_hiding` 11/0 ×3.
+- **The audit** (`audit_hide_and_shoot`, `logs/a10-run5/after-hiding-rewrites/`; run 4's in brackets):
+
+| Scenario | 30 fps | 60 fps | 144 fps |
+|---|---|---|---|
+| far side (player 60) | 21 casts, wolf HP 10, never hurt, PATROL, player HP 5 [DEAD 456] | 22 casts, same [438] | 22 casts, same [438] |
+| behind the rock (265) | same as far side [409] | same [391] | same [391] |
+| open floor (360, standing, clicking) | not won: wolf HP 3, player 1 [423] | wolf HP 2, player 1 [405] | wolf HP 2, player 1 [405] |
+
+  Hiding and shooting no longer wins; standing in the open and clicking is knocked behind the rock and then stopped.
+  Only coming out wins (the peek recipe: 631 and 775 ticks with HP 5 at every rate).
+
+### Part C: the run cycle, redone from the lunge's poses (NOT committed)
+
+**Redone, as asked during the run.** The prompt's version (a body in one piece that bobs, leans and squashes; both
+wolves) was built and captured first, then replaced by the two-pose cycle. The superseded version is kept, not
+applied: `git stash` entry "run5 run cycle" (the scenes), its frames in `screenshots/runcycle-run5-bob-superseded/`,
+its run in `logs/a10-run5/run-cycle-uncommitted/` (the same single failure as below).
+
+**Now, in the working tree** (generated by `walker-magic-zhefan/tools/make_run_cycle.py`, untracked, from the HEAD
+scenes):
+- **The poses** are the small wolf's lunge keys on its cutout rig: *gathered* = frame 25 (Rig scale 1.08 × 0.86,
+  FrontPivot +10°, RearPivot 0); *stretched* = frame 37 at half its reach from rest (1.11 × 0.92, −6°, +4°; frame 37
+  is 1.22 × 0.84, −12°, +8°). The lunge's Rig x travel (−4 back, +3 forward) is left out, so the body stays over its
+  collision box; a 1-unit bob up at the stretched key. Ease in-out (transition −2) between them.
+- **The rhythm**, gathered → stretched → gathered: great wolf chase (165 px/s) 0.40 s per stride, great wolf patrol
+  (45 px/s) 0.80 s, small wolf patrol (45 px/s) 0.60 s; the lunge's own gathered → stretched is 0.20 s.
+- **Small wolf** (`features/wolf/wolf.tscn`): `patrol` 0.1 s → 0.6 s, looped; shows the rig (`Sprite2D` hidden,
+  `Facing` shown) and keys its position, scale and both pivots. `lunge` and `dead` unchanged.
+- **Great wolf** (`features/boss/great_wolf.tscn`): new `Facing/Body/Rig` with `RearPivot/Rear`, `FrontPivot/Front`,
+  cut from `wolf_lunge.png` with the small wolf's regions, pivots and offsets (Body's 2× makes them its size). Every
+  clip keys `Sprite2D:visible`, `Rig:visible` and the four rig tracks (`patrol` and `chase` the stride, the other
+  seven the rest pose, with the rig hidden), keeping A9's every-clip-keys-the-same-tracks rule. `patrol` 0.3 → 0.8 s,
+  `chase` 0.2 → 0.4 s. `features/boss/great_wolf.gd`: one line gives the rig the duplicated flash material.
+- **How it differs from run 4's rig cycle:** run 4 cut the great wolf's parts from `wolf_run.png` and keyed its own
+  gather/extend values, linear, at 0.3 / 0.2 / 0.4 s; this uses the lunge's keyed poses and art, half the reach,
+  eased, slower.
+- **Frames** (4 per stride, at a quarter-stride apart, 4× nearest; window capture, `--mode=wolves`):
+  `screenshots/runcycle_small_wolf_f0..f3.png`, `runcycle_great_wolf_patrol_f0..f3.png`,
+  `runcycle_great_wolf_chase_f0..f3.png`, each with a `_strip.png`. Untracked, with the run cycle.
+- **Checks** (`logs/a10-run5/run-cycle-two-pose/`, against `after-hiding-final`): every line equal except one. A
+  first version failed `test_boss_structure` `every-state-has-a-clip-keying-the-same-tracks` (only patrol and chase
+  keyed the rig); it passes since the other clips key the rest pose (12/0).
+- **The one failing assertion** (animation structure; the test is not edited):
+  - `test_clip_lunge` `visibility-patrol-dead-sprite-lunge-rig`, 18/1.
+  - Old: `patrol` shows `[Sprite2D, Facing] = [true, false]`. New: `[false, true]` (the run is the rig).
+  - `dead` `[true, false]` and `lunge` `[false, true]` unchanged.
+- Positions, states, HP and timing: every other suite's count is unchanged, pin_behaviour 16/0 ×3, state_transitions,
+  boss_rules, anim_edges, afterimage and wolf included.
+
+### Part D: the look, by simple means
+
+Built-in nodes, materials, particles and environment only; **no shader was written**, nothing under `shaders/`.
+
+**Boss room** (`8ee902143`). The backdrop generator (`tools/make_cave_backdrop.py`) adds, from its own seed
+(7271), so no run 4 line of `effects/cave_backdrop.tscn` changed:
+- **Crystal clusters:** four, 5–7 emissive cyan prisms each, each with a cold OmniLight3D that pulses.
+- **Light shafts:** three, each a SpotLight3D down a soft additive double cone (inner and fainter outer
+  CylinderMesh, fading toward the floor); two at the sides, a faint one landing behind the rock, away from the
+  fight's middle band.
+- **Volumetric fog** (density 0.006; the first tries at 0.018 and 0.009 hazed the whole cave blue).
+- **Stalactites:** 12 long prisms, nearer than run 4's ceiling rocks. **A middle layer:** 8 low boulders at the sides.
+- **Foreground silhouettes:** 16 dark unshaded prisms near the camera, at the top 9 % and bottom 6 % of the screen
+  only, blurred by the new **near depth of field** (with run 4's far blur: tilt-shift).
+- **Dust motes** (GPUParticles3D, 140) and **rising embers** at both torches (22 each); fixed seeds.
+- **Torch flicker and crystal pulse:** one AnimationPlayer, `Ambience`, clip `ambience` (4.8 s, looped, process
+  clock); it keys only 3D lights' `light_energy`.
+- **Grade:** colour correction (blacks stay black, mid-tones a little cold, highlights warm), contrast 1.08,
+  saturation 1.12. **Vignette:** a CanvasLayer (layer 5, under the UI), clear except at the corners.
+
+Effects (visual only; no timing or hit-stop change):
+- `effects/cave_backdrop.gd`: a warm light follows each fireball through the cave (`follow_light`); impacts and the
+  fall flash one (`flash`); 8 pooled OmniLight3Ds, written only by this script.
+- `effects/look_fx.gd` (`LookFx`, a node in the boss room): impact sparks and an additive flash
+  (`effects/impact_sparks.tscn`) on top of the unchanged A6 impact; the great wolf's fall: a burst of light and
+  rising embers (`effects/fall_burst.tscn`) and a big flash; a **shake** of `Camera2D.offset` only: 3 px for 0.22 s
+  when the player is hurt, 5 px for 0.45 s when the great wolf falls, falling off with the square of the time left,
+  from a seeded random generator. LookFx is the only writer of that offset.
+- **The shake and tests:** boss-room tests click at screen = world (the room's camera never moves). A click during a
+  shake would land up to 5 px off. No observed value changed in any suite (below), so none clicks during one; that
+  is a measured fact for these tests, not a guarantee.
+
+**Level 1** (`b0ebc6eb9`): the same `cave_backdrop.tscn`, `center_x` 640 (the level's middle for the parallax) and
+`brightness` 0.62 on its own copy of the environment. A7's `Background/Darken` is a CanvasModulate and does not reach
+the 3D cave; at full brightness the mage's contrast fell 2.42 → 2.26, so the cave is darkened as A7 darkened its
+painting. `Background/CaveBG` is hidden by the backdrop (as the boss room's flat boxes are). The A7 torch lights and
+their Flicker clip are unchanged; they light only layer −10, so two new soft warm spills on that layer
+(`Background/TorchGlowLeft`, `TorchGlowRight`, at the torches' positions) carry their flicker. The A7 embers and the
+root `Darken` are unchanged, in front. `LookFx` as in the boss room, without a boss (the shake on the small wolf's
+hit). No existing node path changed.
+
+**Title** (`7fb24ffc5`): `game/title.gd` adds the backdrop (with no player it drifts 2.5 units each way over 40 s;
+brightness 0.8), which hides the painted cave; the A7 embers scene; a warm glow on the title (a wide shadow on its
+label and a faint additive halo). No menu, focus or input code changed.
+
+**Contrast** (`tools/measure_contrast.py`, run 4's method; new option `--mask-from=` measures the after frame on the
+before frame's pixel mask). Without it, a bluer cave lets more of a sprite's dark outline pass the 24-level
+difference into the mask and lowers the sprite's mean (the wolf body's mask grew 3946 → 4375 px, mostly outline): a
+fixed mask compares the same pixels. Gold telegraph frame, split at x 430; fireball frame; level 1 A7 frame:
+
+| | mage | robe | wolf (body) | gold line | fireball |
+|---|---|---|---|---|---|
+| boss, run 4 | 2.62 | 1.86 | 3.90 | 2.58 | not measured |
+| boss, before (run 5) | 2.61 | 1.87 | 3.87 | 2.58 | 9.58 |
+| boss, after | 2.64 | 1.86 | 4.08 | 2.59 | **7.62** |
+| level 1, before | 2.42 | 1.85 | 2.05 | – | – |
+| level 1, after | 2.55 | 1.94 | 2.11 | – | – |
+
+- **Dropped:** the fireball, 9.58 → 7.62: its own new light brightens the cave and fog behind it (behind mean
+  (34, 36, 49) → (33, 49, 71)). Still the highest-contrast thing on screen. The robe in the boss room, 1.87 → 1.86,
+  equal to run 4's 1.86.
+- The first boss-room pass dropped the mage to 1.66 (fixed mask not yet used, a vignette reaching the play band, a
+  grade lifting the blacks to blue); the vignette, grade and fog were tuned until the table above.
+
+**Frame time** (`tests/capture_backdrop.gd --mode=time`, window, vsync off, 640 × 360; before = `run5-before` at
+`a97dc9b69`):
+
+| | mean frame | p95 | render CPU | render GPU |
+|---|---|---|---|---|
+| boss, before | 0.701 ms | 1.36 | 0.16 | 0.236 |
+| boss, after | 0.69 | 0.904 | 0.20 | 0.355 |
+| boss, no backdrop | 0.351 | 0.499 | 0.046 | 0.013 |
+| level 1, before (A7 2D) | 0.40 | 0.892 | 0.059 | 0.025 |
+| level 1, after | 0.669 | 0.853 | 0.228 | 0.362 |
+| level 1, no backdrop | 0.299 | 0.452 | 0.061 | 0.029 |
+| title, before | 0.345 | 0.72 | 0.037 | 0.009 |
+| title, after | 0.643 | 0.778 | 0.206 | 0.347 |
+| title, no backdrop | 0.279 | 0.419 | 0.044 | 0.012 |
+
+One run each. GPU time rises by about 0.12 ms in the boss room and 0.34 ms where there was no 3D before; every frame
+stays under 1 ms on the RTX 5060 Laptop GPU.
+
+**Screenshots** (640 × 360 plus `@2x`): `screenshots/run5-before/` (boss_*, level1_a7*, title) and
+`screenshots/run5-after/` (the same names). The `_no_player`, `_no_wolf`, `_no_rock`, `_no_fireball` frames are for
+the measurements.
+
+### Windows opened this run
+
+Each started by me with `--fixed-fps 60` and `--quit-after` (2000 or 3000 frames; 200000 for frame time) under a
+300 s `timeout`, each closed itself, exit 0; output went to the console only, not to a log file. Times are the last
+write of each run's files (several runs overwrote earlier ones):
+- 08:55: `--mode=wolves`, the superseded bob cycle's frames (twice).
+- 08:58: `--mode=shots`, `level1`, `title` into `screenshots/run5-before/`; three `--mode=time` runs (boss, level 1,
+  title).
+- 09:03: `--mode=wolves`, the two-pose cycle's frames.
+- Before 10:05 (start times not recorded): `--mode=shots` seven times while building and tuning the boss-room look,
+  each overwriting the last. The first printed `SCRIPT ERROR: Trying to assign invalid previously freed instance`
+  (my typed loop over freed fireballs in `cave_backdrop.gd`), fixed before the second. 10:05 the final files; then
+  two `--mode=time --scene=boss` (with and without the backdrop).
+- Up to 10:13: `--mode=level1` three times while tuning; two `--mode=time --scene=level1`.
+- 10:18: `--mode=title`; two `--mode=time --scene=title`.
+
+### Test commands and results (this run's last full run)
+
+`bash scripts/run-all.sh logs/a10-run5/end-with-run-cycle`, from this folder (it sets APPDATA), at `7fb24ffc5` with
+the run cycle uncommitted. Each line is the wrapper's exit and the log's summary line.
+- **The 13 baseline suites:** unchanged (a3_assets 22, audio 13, cast 11, flow 14, player 11, sound_triggers 11,
+  wolf 13, materials 32, fireball configs 54 and 32; hurt_tint 17, fireball_impact 14, fireball_trail 20 at 30, 60,
+  144), all 0 failures.
+- **A7 at 60:** clip_run 17/0, clip_flicker 12/0, anim_structure 11/0. **clip_lunge 18/1, exit 1** (the run cycle,
+  uncommitted; 18/0 at `7fb24ffc5` in `logs/a10-run5/after-title-look`).
+- **A9 and A10 at 30, 60 and 144:** pin 16/0, afterimage 6/0, state_transitions 17/0, boss_rules 36/0, boss_debug
+  20/0, anim_edges 25/0, boss_pause 8/0, boss_hysteresis 7/0, boss_rock_sight 12/0, boss_cooldown 9/0,
+  **rock_hiding 11/0 (new)**.
+- **At 60:** boss_structure 12/0, boss_entry 12/0; save roundtrip 7/0, missing 5/0, corrupt 15/0, newer 10/0,
+  unwritable 7/0, pause_time 5/0, isolation 7/0; title_menu 13/0, pause_menu 11/0, story_scenes 10/0, end_screen 7/0,
+  gallery 6/0, session 9/0.
+- **Audits:** audit_hide_after_hit (60) and audit_hide_and_shoot (30, 60, 144): AUDIT DONE.
+- **Teach:** solution 4/0, 4/0, 3/0; starter 4/3, 4/3, 3/1 (on assertions, no SCRIPT ERROR).
+- **Errors:** 0 wrapper error lines in every log. **Real `user://`:** 88 files, byte-identical before and after.
+- Part D changed no count: `after-boss-look`, `after-level1-look` and `after-title-look` each equal the run before
+  line for line, and every check's observed value too, except anim_structure's `scripts_scanned` 40 → 42 (the two
+  new scripts, no offenders) and hurt_tint's ShaderMaterial instance id (an object address).
+- `git diff --stat walker-magic-zhefan/shaders/`: empty.
+
+### What the next task may rely on
+
+- In the boss room the rock stops fireballs (on its face, also when cast from behind it) and nothing else of hers;
+  she can stand behind it, drawn behind it at half its opacity. Hiding and shooting cannot win.
+- The fights tests use: "fast" DEAD tick 631 (10.52 s), "slow" 775 (12.92 s), the front door's 727 (12.12 s).
+- The backdrop is in all three scenes, visual only, `-- --no-backdrop` turns it off; no existing node path changed.
+- LookFx writes only `Camera2D.offset` (and its own effect nodes); the backdrop script writes only its pooled lights,
+  the camera's x, the hidden flat nodes' `visible` and its environment copy.
+
+### Unverified
+
+- **Not seen by a person:** the hiding, the look in all three scenes, the effects, the two-pose run cycle.
+- **Not seen at all, even in a screenshot:** the impact sparks, the fall burst and flash, the shake (no capture shows
+  an impact or the fall). Headless runs no GPU particles.
+- The shake shifts the mouse-to-world mapping by up to 5 px while it runs; no test clicked during one.
+- Contrast is my method on one frame per scene; frame time one run each, at 640 × 360, vsync off, not the export.
+- Why the front-door fight ends on 727 and not 775 (same peek recipe) was not investigated.
+- **Not run:** the export.
+
+### Your play checks
+
+1. The rock: walk behind it (it fades, you are drawn behind it); shoot from behind it (bursts on its face); peek out
+   to hit the wolf.
+2. The boss room's look at normal speed with the sound off: crystals, shafts, dust, embers, foreground edges, vignette;
+   are the mage, the wolf, the red and gold telegraphs and the fireballs readable? The fireball's light, the impact
+   sparks, the shake when hit and when the wolf falls, the fall's burst.
+3. Level 1 with the 3D cave instead of the painted one: is it readable, and do the A7 torch spills, embers and grade
+   still feel like A7? If not, the brief's fallback is to keep the painted background.
+4. The title: the drifting cave, the embers, the title's glow.
+5. The run cycle (uncommitted): the small wolf in level 1, the great wolf patrolling and chasing; frames in
+   `screenshots/runcycle_*`. If you keep it: approve the one `test_clip_lunge` change (patrol `[true, false]` →
+   `[false, true]`), then the run cycle, its generator and that assertion are committed separately. If not, the
+   ledger records the run cycle as dropped (revision 5).
