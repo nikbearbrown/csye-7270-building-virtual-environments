@@ -114,8 +114,6 @@ Exactly one node writes each piece of state. Never add a second writer.
 
 ## Resolved in review (agent, accepted by the user)
 
-- `test_guards.gd:43-44` and `test_view_cone.gd:49` run at `Engine.time_scale = 3` (guards also at 180
-  physics ticks/s), so they are not 60 Hz tick-exact; `test_guards.gd:175` calls `begin_chase()`
-  directly (brief F1). New A9 tests pin 60 ticks/s and time_scale 1, and call no decision function.
-- Exercise 3's rates, R1's type-dependent radius (10 / 14 / 17 m, `enemy.gd:227`) and S1 being a NORMAL
-  enemy, not a PATROL wanderer (`enemy.gd:677,746-749`): brief r1.
+- `test_guards.gd:43-44`, `test_view_cone.gd:49` run at `time_scale = 3` (guards 180 ticks/s), not 60 Hz
+  tick-exact; `test_guards.gd:175` calls `begin_chase()` (brief F1). A9 tests pin 60 ticks/s, scale 1.
+- Exercise 3's rates, R1's radius by type (10/14/17 m, `enemy.gd:227`), S1 a NORMAL enemy: brief r1.
