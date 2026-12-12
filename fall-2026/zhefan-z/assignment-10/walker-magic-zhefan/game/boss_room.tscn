@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://game/boss_room.gd" id="1_room"]
 [ext_resource type="PackedScene" path="res://features/player/player.tscn" id="2_player"]
@@ -7,6 +7,9 @@
 [ext_resource type="Script" path="res://audio/audio_director.gd" id="5_audio"]
 [ext_resource type="Script" path="res://game/session_input.gd" id="6_input"]
 [ext_resource type="PackedScene" path="res://features/boss/great_wolf.tscn" id="7_boss"]
+[ext_resource type="PackedScene" path="res://effects/cave_backdrop.tscn" id="8_cave"]
+[ext_resource type="Script" path="res://features/level/rock_look.gd" id="9_rocklook"]
+[ext_resource type="PackedScene" path="res://assets/models/rock.glb" id="10_rockglb"]
 
 [sub_resource type="RectangleShape2D" id="Shape_floor"]
 size = Vector2(640, 33)
@@ -20,6 +23,13 @@ size = Vector2(16, 720)
 [sub_resource type="RectangleShape2D" id="Shape_rock"]
 size = Vector2(56, 100)
 
+[sub_resource type="Environment" id="Env_rock"]
+background_mode = 1
+background_color = Color(0, 0, 0, 0)
+ambient_light_source = 2
+ambient_light_color = Color(0.32, 0.36, 0.5, 1)
+ambient_light_energy = 0.55
+
 [node name="BossRoom" type="Node2D"]
 script = ExtResource("1_room")
 
@@ -29,6 +39,10 @@ offset_right = 640.0
 offset_bottom = 360.0
 mouse_filter = 2
 color = Color(0.17, 0.176, 0.2, 1)
+
+[node name="CaveBackdrop" parent="." instance=ExtResource("8_cave")]
+player_path = NodePath("../Player")
+flat_paths = Array[NodePath]([NodePath("../Backdrop"), NodePath("../Level/Floor/Box"), NodePath("../Level/WallLeft/Box"), NodePath("../Level/WallRight/Box")])
 
 [node name="Level" type="Node2D" parent="."]
 
@@ -85,8 +99,42 @@ offset_left = -28.0
 offset_top = -50.0
 offset_right = 28.0
 offset_bottom = 50.0
+visible = false
 mouse_filter = 2
 color = Color(0.47, 0.45, 0.42, 1)
+
+[node name="Look" type="Sprite2D" parent="Level/Rock"]
+script = ExtResource("9_rocklook")
+
+[node name="View" type="SubViewport" parent="Level/Rock/Look"]
+own_world_3d = true
+transparent_bg = true
+size = Vector2i(56, 100)
+render_target_update_mode = 4
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="Level/Rock/Look/View"]
+environment = SubResource("Env_rock")
+
+[node name="Camera" type="Camera3D" parent="Level/Rock/Look/View"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 5)
+projection = 1
+size = 1.0
+near = 0.1
+far = 20.0
+
+[node name="Model" parent="Level/Rock/Look/View" instance=ExtResource("10_rockglb")]
+transform = Transform3D(0, 0.8, 0, -1, 0, 0, 0, 0, 1, -0.28, 0, 0)
+
+[node name="ColdLight" type="DirectionalLight3D" parent="Level/Rock/Look/View"]
+transform = Transform3D(0.819152, 0.368688, -0.439385, 0, 0.766044, 0.642788, 0.573576, -0.526541, 0.627507, 0, 0, 0)
+light_color = Color(0.55, 0.66, 0.95, 1)
+light_energy = 0.9
+
+[node name="WarmLight" type="OmniLight3D" parent="Level/Rock/Look/View"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, -0.1, 1.2)
+light_color = Color(1, 0.62, 0.32, 1)
+light_energy = 1.2
+omni_range = 3.0
 
 [node name="GreatWolf" parent="Level" instance=ExtResource("7_boss")]
 position = Vector2(500, 327)
