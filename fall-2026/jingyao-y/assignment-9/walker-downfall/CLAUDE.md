@@ -1,49 +1,57 @@
-# CLAUDE.md — downfall-godot (Assignment 7: two animations)
+# CLAUDE.md — downfall-godot (Assignment 9: teach the game's enemy AI)
 
 ## Project context
 
-- Engine: Godot 4.7.2-stable. The wrapper runs `Godot_v4.7.2-stable_win64_console.exe` five
-  folders above the repo (`scripts/run-test.sh:11`); `project.godot:16` records only "4.7".
-  The repo root is the Godot project: `--path .` (`scripts/run-test.sh:10,19`).
-- Renderer: Forward+, D3D12, RTX 4060 Laptop GPU (engine, windowed: `logs/a7_renderer_windowed.log:1`).
-  `project.godot` sets only `rendering_device/driver.windows="d3d12"` (`:27`), no
-  `rendering_method` and no `physics_ticks_per_second` (default 60, `CHANGE-BRIEF.md:14-15`).
-- Main scene `res://game/main.tscn` (`project.godot:15`) is one `PixelDisplay` node
-  (`game/main.tscn:5-6`). Everything else is built in code: `GameManager` adds
-  `ContinuousWorldMap` and `BaseMap` (`game/game_manager.gd:379-382`) and the `Player`
-  (`:5857-5861`). Other scenes: `effects/*.tscn`, `tests/*.tscn`, `art/models/asset_preview.tscn`;
-  `animations/` does not exist yet.
-- Player state machine: `entities/player.gd`, no state enum; state is fields read in
-  `_physics_process` (`:478`): `swing_remaining` (`:143`), `_attack_cooldown` (`:140`),
-  `sword_charge` (`:168`), `hitstop_remaining`/`dash_remaining` (`:170-171`), `control_timer`
-  (`:236`). Swing `attack_direction()` (`:838`); release test `:849`; spawn on the click tick
-  (`:879-899`); interrupts `interrupt_actions_for()` (`:698-709`); Lappland only
-  `has_sword_wave()` (`:775-776`). Her sprite is `_sprite: LapplandAnimator3D` (`:160`, `:271`),
-  `extends AnimatedSprite3D` (`godot_assets/lappland_animator_3d.gd:1-2`), `ACTIONS.wave =
-  [10, 3]` (`:43`), own clock `action_time += delta` in `_process` (`:217`, `:229`).
-- Clip 1 `npc_idle` (`CHANGE-BRIEF.md:47-68,134-151`): route Sprite3D + AnimationPlayer frame
-  track. Planned node `res://animations/npc_idle.tscn`: `NpcIdle` (Sprite3D) / `AnimationPlayer`,
-  library `""`, clip `idle`, autoplay. Today: `FieldArt.npc_idle()` builds `SpriteFrames` in
-  code (`art/field_art.gd:162-183`). Appears in the base store as `store/Closure`
-  (`world/base_map.gd:762-770`) and in field set pieces (`world/continuous_world_map.gd:2681-2724`;
-  kinds chosen at `:2498-2504`), both built in code, not in scene files.
-- Clip 2 `wave_release` (`CHANGE-BRIEF.md:70-109,153-182`): route 2D cutout rig keyed as
-  resource text, in a `SubViewport` drawn by a `Sprite3D` billboard. Planned node
-  `res://animations/lappland_wave_rig.tscn`: `WaveRig` / `AnimationPlayer` (`root_node =
-  ../Viewport/Rig`, clips `RESET`, `wave_release`). Instanced on the `Player` (child of
-  `GameManager`, `game/game_manager.gd:5861`); swings need `simulation_active()`
-  (`entities/player.gd:841`), so it plays on field floors, not in the base walk.
-- Tests, always through the wrapper: `./scripts/run-test.sh <file>.gd <fps|realtime> [timeout_s]`
-  (`scripts/run-test.sh:2`): `--headless [--fixed-fps N] --path . --script res://tests/<file>`,
-  log `logs/<name>_<N>fps.log`/`_realtime.log`; timeout `$3`, else `TEST_TIMEOUT`, else 120 s;
-  fails on non-zero exit, `SHADER ERROR`, `SCRIPT ERROR`, `Failed loading resource` (`:13-22`).
-  - Realtime drops `--fixed-fps`: `./scripts/run-test.sh <file>.gd realtime` (`:13-14`). No
-    suite in the brief is pinned to realtime.
-  - Existing suites run at 60 (`scripts/run-baseline.sh:3,14`), e.g. `./scripts/run-test.sh
-    test_lappland.gd 60`; test_bosses, test_elevation, test_layout, test_run_save, test_v1 take
-    `1200` (`:10,13`). Baseline: `./scripts/run-baseline.sh <label> [jobs]` (`:2-20`).
-  - New suites, not written yet, each `./scripts/run-test.sh <suite>.gd 60` (`CHANGE-BRIEF.md:249-256`):
-    test_npc_idle_readback, test_wave_rig_readback, test_wave_state_machine, test_wave_edges, test_a7_pins.
+- Engine: Godot 4.7.2-stable official (`logs/a9_import.log:1`: `v4.7.2.stable.official.ed1daf0bf`);
+  the wrapper runs `Godot_v4.7.2-stable_win64_console.exe` five folders up (`scripts/run-test.sh:15`).
+  `project.godot:16` records only "4.7". The repo root is the game project (`run-test.sh:16`).
+- Renderer: Forward+, D3D12 (`CHANGE-BRIEF.md:15`, `README.md:4-5`). `project.godot:27` sets only
+  `rendering_device/driver.windows="d3d12"`; no `rendering_method`, no physics tick rate (60, `CHANGE-BRIEF.md:17`).
+- State machine: `entities/enemy.gd` (`class_name Enemy extends Node3D`, `:1-2`, no collider,
+  `game/game_manager.gd:5358-5360`). `enum Behavior { NORMAL, GUARD, PATROL }`, `enum State { IDLE,
+  CHASING, RETURNING }` (`:49-50`); per-tick decision `_tick_physics` (`:552-630`), called from
+  `_physics_process` with a per-tick sight cache (`:530-550`). RETURNING heal/arrive/IDLE/0.6 s rearm `:594-606`.
+- Perception: `_can_perceive` (`:651-656`), `in_view_cone` (`:508-516`; 16 m, ±30°, `:482-483`),
+  `cone_alert` (12 m one hop, `:484`, `:520-528`), `_sight` → `GameManager.line_of_sight`, a
+  `PhysicsRayQueryParameters3D` ray on mask 1, both ends raised to ground+0.7 (`game_manager.gd:6240-6246`).
+  `perception_radius` 10 / 14 / 17 by type (`enemy.gd:55,227`); `leash_radius` 22 (`:56`).
+- Aggro: constants `:62-72`; `begin_chase` (`:662-681`), `leash_centre`/`leash_ring` (`:684-688`),
+  `_tick_aggro` (`:692-702`), `_holds` (`:704-707`), `hit_aggro` (`:711-714`), `feed_aggro` (`:717-720`).
+- Leash and reset: `_reset` (`:723-726`), `begin_return` (`:728-735`); patrols and wanderers have
+  `leash_radius = 1.0e6` (`configure_patrol` `:737-742`, `configure_wander` `:746-749`).
+- Guard post: `entities/guard_post.gd` (`class_name GuardPost extends Node3D`): radii 7 / 12 / 14
+  (`:18-20`), `_physics_process` (`:32-48`), `alert_from_hit` (`:54-56`), `release` (`:59-62`),
+  `_activate` (`:65-68`); `Enemy.configure_guard` (`enemy.gd:845-851`).
+- Movement: `NavigationAgent3D` built in `_build_navigation` (`enemy.gd:414-420`, from `setup` `:249`);
+  `_move_toward_target` (`:853-867`), re-path every 0.3 s or 1.5 m (`:14-15`). Navmesh: a
+  `NavigationRegion3D` (`world/continuous_world_map.gd:323`) baked in `_build_navigation_mesh` (`:2836-2847`);
+  `navigation_map_rid`/`is_navigation_ready` (`:2823-2829`); spawns wait in `_await_navigation_sync`
+  (`game_manager.gd:6206-6224`).
+- Spawning (`game/game_manager.gd`): `_spawn_enemy` (`:5355-5383`, leaves `Behavior.NORMAL`);
+  `_spawn_guard_post` (`:5400`), called from `_spawn_pois` (`:4279`, `:4308`), `:4259`, `:5127`, `:5201`;
+  `POI_GUARDS` 2–6 (`:4560-4561`); `_spawn_wanderers` (`:4575-4599`, `WANDER_GROUPS` 5–8 `:4535`);
+  threat patrols `_spawn_patrol`/`_spawn_squad` (`:4487-4529`).
+- Tests today: `tests/test_guards.gd` (squad trigger, hysteresis band, aggro drain, squad return,
+  no re-trigger while returning, NORMAL enemy leash/heal/home, LOS through terrain; 71/71 at 60,
+  `logs/test_guards_60fps.log:74`); `tests/test_view_cone.gd` (cone, alarm hop, post wake);
+  `tests/test_threat.gd:124`, `tests/test_new_enemies.gd`, `tests/test_siracusa_enemies.gd`,
+  `tests/test_enemy_attacks.gd` touch state. `tests/ai_driver.gd` is a *player* bot (`:1-16`), tested by
+  `tests/test_ai_driver.gd`; it is not enemy AI.
+- Commands (Git Bash, repo root; `run-test.sh <file>.gd <fps|realtime> [timeout_s]`, `:2`; runs
+  `--headless --fixed-fps N --path $GODOT_PROJECT --script res://tests/<file>`, `:18-25`; fails on
+  non-zero exit or `SHADER ERROR`/`SCRIPT ERROR`/`Failed loading resource`, `:26-28`):
+  - Game (present): `./scripts/run-test.sh test_guards.gd 60`, `./scripts/run-test.sh test_view_cone.gd 60`
+    (`run-test.sh:5`); log `logs/<test>_60fps.log` (`:24`).
+  - Baseline (present, game only: lists the root `tests/test_*.gd`): `./scripts/run-baseline.sh <label> [jobs]`
+    (`run-baseline.sh:2,19`); slow suites 1200 s (`:10,13`).
+  - Starter (PLANNED, `teach/starter/` absent): `GODOT_PROJECT=teach/starter ./scripts/run-test.sh <check>.gd 60`;
+    log `logs/starter_<check>_60fps.log` (`run-test.sh:11,23-24`).
+  - Solution (PLANNED, `teach/solution/` absent): `GODOT_PROJECT=teach/solution ./scripts/run-test.sh <check>.gd 60`
+    (example name `ex1_activation.gd`, `run-test.sh:6`); log `logs/solution_<check>_60fps.log`.
+  - Exercise 3, 30 and 60 (PLANNED, `CHANGE-BRIEF.md:356-361`): `GODOT_PROJECT=teach/starter
+    ./scripts/run-test.sh <exercise-3 check>.gd 30`, then `... 60`; the same two with `teach/solution`.
+  - Checks resolve to `<project>/tests/<check>.gd` (`res://tests/$1`, `run-test.sh:25`). Planned
+    game suites `tests/test_a9_*.gd` (`CHANGE-BRIEF.md:461`) run like test_guards at 60.
 
 ## Current change
 
@@ -51,66 +59,59 @@
 
 ## Ownership
 
-- Shaders: existing files in `shaders/` stay unchanged (the A5/A6 rule; A6 added only
-  `shaders/particles_generated.gdshader`). A7 adds and edits nothing there.
+- Shaders: existing files in `shaders/` stay unchanged (the A5/A6 rule). A9 adds and edits nothing there.
 - Agents do not edit `scripts/run-test.sh`. A6 effect settings stay in `effects/` scene files.
-- Clips live as resources in `animations/` or in the scene that owns them, and are never
-  built in code at runtime. Scripts only instance, `play`/`seek`/`advance`/`stop`, set unkeyed props.
+- A7 clips stay resources in `animations/` (`npc_idle.tscn`, `lappland_wave_rig.tscn`), never built in code.
+- The tutorial's prose (`teach/TUTORIAL.md`) and the learning objectives (`CHANGE-BRIEF.md`
+  "Learning objectives", and "The learner" and "Exercise plan" marked [USER], `:58-109`, `:191-417`)
+  are the user's; agents do not edit them.
 
 ## One authority
 
-Exactly one node writes each animated property. Never add a second writer to a node that has one.
-- `NpcIdle.frame`: its own `AnimationPlayer`, nothing else. Callers set `texture` and placement
-  only; `continuous_world_map.gd:2716` (`figure.frame = ...`) must go, replaced by one
-  `seek(offset, true)` (`CHANGE-BRIEF.md:65-68`). Unkeyed writers that stay: `GmCamera` writes
-  `scale.y` on `upright_figures` (`game/gm_camera.gd:84-85`) and `offset.y` on `upright_sprites`,
-  which includes base `Closure` (`:77-83`; `world/base_map.gd:769`). Never key `scale`/`offset`.
-- `Body`, `ArmBack`, `ArmFront`, `BladeBack`, `BladeFront`: the rig's `AnimationPlayer` alone.
-  Its only caller (`play`, `stop`, `advance`) is `Player`'s wave state machine, which is also
-  the only writer of `Billboard.visible` and `Rig.scale.x`; those are never keyed.
-  `GmCamera` writes `Billboard.offset.y` (unkeyed, `upright_sprites`; brief r3).
-- Operator sprite frames/animation/`flip_h`: `LapplandAnimator3D` itself; `player.gd` and kits
-  only call its methods (`entities/operator_kit.gd:245-250`). Its `visible`: `Player` only
-  (`entities/player.gd:1867,1963`); the wave state hides/shows it; no `show_rig()` (brief r1).
-- `wave_frame`/`wave_state`: `Player._physics_process` only; gameplay never reads the clip.
+Exactly one node writes each piece of state. Never add a second writer.
+- `Enemy.state`, `aggro`, `home_position`, `_rearm_timer`: written only by `Enemy` (`enemy.gd:581-735`)
+  and `GuardPost` (through `begin_chase`/`begin_return`, `guard_post.gd:45,62,68`). `GuardPost.active`:
+  `GuardPost` only. Tests set these only between ticks and say so (`CHANGE-BRIEF.md:167-172`).
+- The AI debug visualization reads enemy and guard-post state and never writes it: no decision
+  calls, no re-path; off by default and in every timed run (`CHANGE-BRIEF.md:137-151`).
+- A7 still applies: `NpcIdle.frame` is its own `AnimationPlayer`'s (callers only `seek`,
+  `world/continuous_world_map.gd:2743`); the wave rig's parts are its `AnimationPlayer`'s, driven only
+  by `Player`'s wave state machine (`entities/player.gd:304,314,333-334`), which alone writes
+  `wave_state`/`wave_frame`; `GmCamera` writes `scale.y`/`offset.y` unkeyed (`game/gm_camera.gd:77-85`).
 
 ## Godot 4 names
 
-- Use: `AnimationPlayer`, `Animation`, `AnimationLibrary`, `Animation.loop_mode` with
-  `LOOP_NONE`/`LOOP_LINEAR`, `Animation.step`, `Animation.length`,
-  `value_track_set_update_mode(..., Animation.UPDATE_DISCRETE)`,
-  `track_set_interpolation_type(..., Animation.INTERPOLATION_NEAREST)`,
-  `AnimationPlayer.speed_scale`, `autoplay`, `root_node`, `callback_mode_process` with
-  `AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE`/`_MANUAL`, `advance()`, `seek()`,
-  `current_animation_position`; `Sprite3D.hframes`/`vframes`/`frame`; `AnimatedSprite3D`;
-  `SubViewport.transparent_bg`, `render_target_update_mode` (`SubViewport.UPDATE_ALWAYS` is used
-  in this repo, `game/pixel_display.gd:26,67`); `ViewportTexture`; `Node2D.rotation` (radians).
-- Never: `loop = true` on an Animation, `playback_speed`, `playback_process_mode`,
-  `AnimatedSprite`, `Spatial`. Every name above, present or absent, is confirmed in 4.7.2 by
-  `tests/a7_probe_headless.gd` (`logs/a7_probe_headless_60fps.log`). Unsure of another? Say so.
+- Navigation (all used here): `NavigationAgent3D` (`radius`, `height`, `path_desired_distance`,
+  `target_desired_distance`, `target_position`, `get_next_path_position()`, `is_navigation_finished()`;
+  `enemy.gd:415-419,856-861`); `NavigationRegion3D` (`navigation_mesh`, `bake_navigation_mesh(false)`,
+  `get_navigation_map()`); `NavigationMesh` (`agent_*`, `cell_size`, `PARSED_GEOMETRY_STATIC_COLLIDERS`,
+  `continuous_world_map.gd:2826-2847`); `NavigationServer3D.map_get_path`/`map_get_closest_point`/
+  `map_force_update` (`game_manager.gd:4590,5409,6215`).
+- Physics/input: `PhysicsRayQueryParameters3D.create`, `direct_space_state.intersect_ray`
+  (`game_manager.gd:6243-6246`); `Input.parse_input_event` (`tests/test_a7_pins.gd:59`).
+- Never Godot 3: `Navigation`, `NavigationMeshInstance`, `get_simple_path`, `ImmediateGeometry`, `Spatial`.
+- Not used anywhere in this repo, so unconfirmed in 4.7.2 until a probe shows them:
+  `NavigationAgent3D.get_current_navigation_path()` (named by the brief, `:151`), `AStarGrid2D`,
+  `ImmediateMesh` (for "immediate geometry"). Unsure of another name? Say so; do not guess.
 
 ## Out of scope
 
-- Hit and wave gameplay values: damage, crit, multipliers (still computed on the click,
-  `CHANGE-BRIEF.md:166-167`), cooldowns, hitstop, dodge, control, combo and charge rules, other
-  than the release changes the brief lists (`:231-239`).
-- Collision, movement, input, enemies, every non-release swing and every other operator's
-  sprites and kits; NPC placement, scale, billboard mode, look and names (`Closure` is
-  excluded by name in `tests/test_base_scene.gd:109`).
-- The delivered sheets (`godot_assets/lappland_combat_64.png`, `art/characters/npc/*`),
-  `shaders/`, `effects/`, `project.godot`, `scripts/run-test.sh`, base crew walkers
-  (`tests/test_base_crew.gd:57`), and no `AnimationTree`, no method tracks.
-
-## Headless facts
-
-Confirmed on this machine by `tests/a7_probe_headless.gd` (`logs/a7_probe_headless_60fps.log`):
-- A headless run advances clips and reads their structure. It draws
-  nothing, so whether the motion reads is not observable here.
-- Key times are 32-bit floats; compare them with a tolerance.
-- value_track_get_update_mode applies only to value tracks.
-- Frame strips come from a windowed Movie Maker run, which I start.
+- Every decision value (radii, rates, timers, multipliers) and every enemy attack; enemy logic at
+  all unless a test exposes a bug, and then only as a dated brief revision in its own commit.
+- Player movement, collision, input and existing input actions (only `debug_ai` may be added);
+  the A7 wave state machine and animations; A5 shaders; A6 effects; `project.godot` beyond that action.
+- Earlier tests and their expected values; `scripts/run-test.sh`. The debug view changes no
+  decision and, off, draws exactly what the game draws today.
 
 ## Unconfirmed
 
-- AGENTS.md does not exist. `README.md:51` says "three folders up"; the wrapper uses five (`:11`).
-- Rig source sheet path and model/terms: "pending" (`CHANGE-BRIEF.md:116-127`). Lines drift.
+- AGENTS.md does not exist; `teach/` does not exist; check file names are not fixed by the brief.
+- Renderer: no engine log in this repo shows Forward+/D3D12 (the A7 log is not here); `README.md` is still A7's.
+- `--fixed-fps 30` sets the frame step; whether it changes the physics rate (60 ticks/s,
+  `CHANGE-BRIEF.md:17`) for Exercise 3 is unverified unless the teach project sets its tick rate.
+- `test_guards.gd:43-44` and `test_view_cone.gd:49` set `Engine.time_scale = 3` (guards also 180 ticks/s),
+  so they are not 60 Hz tick-exact; `test_guards.gd:175` calls `begin_chase()` directly (brief F1).
+- R1 cites `Behavior.NORMAL` with a 22 m leash, but wanderers are `PATROL` with `1.0e6` leash and a
+  home reset on chase (`enemy.gd:677,746-749`); S1 "lone wandering enemy" will not test the 22 m leash.
+- R1's 10 m holds only for types not given 14/17 m (`enemy.gd:227`).
+- `shaders/particles_generated.gdshader` (A6) is not in `shaders/` here. `CHANGE-BRIEF.md` line refs may drift.
