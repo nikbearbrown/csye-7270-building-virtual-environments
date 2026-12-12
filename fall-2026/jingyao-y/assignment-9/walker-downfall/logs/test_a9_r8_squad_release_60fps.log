@@ -1,0 +1,47 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS PRE P1 Engine.physics_ticks_per_second is 60  60
+PASS PRE P2 Engine.time_scale is 1  1.0
+PASS PRE P3 main.tscn built a GameManager
+  seeds: fixed_map_seed 1729, game.seed_rng(1729) after the scene is built
+  seed(1729) after the floor is built
+FIXTURE (between ticks) game._clear_field(): the floor's own enemies, posts and containers removed
+FIXTURE (between ticks) player.invulnerable = true
+FIXTURE (between ticks) threat.value = 0
+PASS PRE P4 one physics tick per step (--fixed-fps 60)  1
+PASS PRE P5 physics delta is 1/60 s  0.016666667
+PASS PRE P6 in the field, the simulation running
+PASS PRE P7 navigation is ready (F4)
+PASS PRE P8 the floor is cleared: no enemy, no guard post
+PLACED (between ticks) player at (79.873, 50.928), aimed (79.873, 50.928): away from candidate anchor 0 while its post is spawned
+FIXTURE (between ticks) spawned a guard post at anchor 0 (39.873, 50.928) via GameManager._spawn_guard_post, 2 guards
+  anchor index 0; post (39.873, 50.928); approach bearing (0.9239, 0.3827)
+PASS PRE P9 found a post with 2 guards and a line from 5.5 to 13.5 m no guard's cone covers
+  guard thug station (41.947, 46.021), 5.327 m from the post, facing (0.3893, -0.9211), health 1463.0
+  guard thug station (38.999, 53.377), 2.600 m from the post, facing (-0.3360, 0.9419), health 1463.0
+PASS PRE P10 both guards are GUARD, IDLE, of this post, not neutral, sentinels or roadblocks; the post is inactive; radii 7 / 12 / 14  ["IDLE", "IDLE"]
+PLACED (between ticks) player at (50.959, 55.521), aimed (50.959, 55.521): 12 m from the post, outside every guard's cone
+  click at (44.492, 52.842): screen (827.2, 429.7) of (1280.0, 720.0), hotbar -2, plate false, enemy under pointer false, ground under pointer 0.000 m from the aim
+PASS R8 F1 fixture: walking in by a real click wakes the post and both guards (tick 55, 6.958 m)  ["CHASING", "CHASING"]
+  click at (51.883, 55.903): screen (487.5, 316.9) of (1280.0, 720.0), hotbar -2, plate false, enemy under pointer false, ground under pointer 0.000 m from the aim
+PASS R8 F2 fixture: a real click sends her out to her 13 m stand
+  attack click on thug at lift 0.8 m
+  first hit at tick 237: hit_first true; hitstop before/after ["0.0000/0.0000", "0.0000/0.0133"]; stun before ["0.000", "0.000"]
+  click at (51.883, 55.903): screen (635.5, 368.9) of (1280.0, 720.0), hotbar -2, plate false, enemy under pointer false, ground under pointer 0.000 m from the aim
+  drain trail (tick:her distance to the post:aggro:states): ["60:12.37 m:[\"98.75\", \"98.75\"]:model [\"98.75\", \"98.75\"]:[\"CHASING\", \"CHASING\"]", "120:12.83 m:[\"83.75\", \"83.75\"]:model [\"83.75\", \"83.75\"]:[\"CHASING\", \"CHASING\"]", "180:12.83 m:[\"68.75\", \"68.75\"]:model [\"68.75\", \"68.75\"]:[\"CHASING\", \"CHASING\"]", "240:12.83 m:[\"88.75\", \"89.25\"]:model [\"88.75\", \"89.25\"]:[\"CHASING\", \"CHASING\"]", "300:12.83 m:[\"73.75\", \"74.25\"]:model [\"73.75\", \"74.25\"]:[\"CHASING\", \"CHASING\"]", "360:12.83 m:[\"58.75\", \"59.25\"]:model [\"58.75\", \"59.25\"]:[\"CHASING\", \"CHASING\"]", "420:12.83 m:[\"43.75\", \"44.25\"]:model [\"43.75\", \"44.25\"]:[\"CHASING\", \"CHASING\"]", "480:12.83 m:[\"28.75\", \"29.25\"]:model [\"28.75\", \"29.25\"]:[\"CHASING\", \"CHASING\"]", "540:12.83 m:[\"13.75\", \"14.25\"]:model [\"13.75\", \"14.25\"]:[\"CHASING\", \"CHASING\"]"]
+  drain: crossed 12 m at tick 56; last tick all at 100 = 55; attack click 236, first hit 237, stop click 238, hit ticks [237]; released at tick 595, model predicted 595 (without a hit: 455)
+PASS R8 F3 fixture: from crossing 12 m to the release she stands between the 12 m hold and the 14 m ring  []
+PASS R8 A1 on the first tick any guard is RETURNING, every guard is and the post is inactive (tick 595)  ["RETURNING", "RETURNING"], active false
+PASS R8 A2 the squad lets go on the tick the per-tick aggro model predicts +- 2 (predicted 595, measured 595)
+PASS R8 A3 her hit on one guard tops up every CHASING guard by hit_aggro, after that tick's drain where the guard updated (+- 0.5)  ["guard 0: 54.750 -> 89.500, want 89.500 (fed 35.000, drop 0.2500, frozen false)", "guard 1: 54.750 -> 89.750, want 89.750 (fed 35.000, drop 0.0000, frozen true)"]
+  click at (44.492, 52.842): screen (857.2, 446.7) of (1280.0, 720.0), hotbar -2, plate false, enemy under pointer false, ground under pointer 0.000 m from the aim
+  after the release: walk-back click tick 1; she first inside 7 m at tick 65; guards home at ticks [110, 101]; post active at tick 147; earliest predicted 146; ticks inside 7 m while blocked 81 (with a guard RETURNING 45)
+PASS R8 F4 fixture: no IDLE, re-armed guard's view cone could see her after the release (no cone decides A4 or A5)  []
+PASS R3 A4 while a guard is RETURNING or re-arming, her walking back inside 7 m wakes no guard and the post stays inactive (81 such ticks, 45 with a guard RETURNING)  []
+PASS R3 A5 positive control: after the rearm (36 ticks) and the cooldown (48 ticks) the post triggers again on the earliest tick +0..+2 (earliest 146, measured 147)  ["CHASING", "CHASING"]
+PASS PRE P12 no threat patrol entered during the test (threat 5.44)
+RESULT: 20 checks, 0 failures
+WARNING: 204 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 25 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

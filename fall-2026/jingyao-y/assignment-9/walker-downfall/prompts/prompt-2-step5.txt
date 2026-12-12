@@ -1,0 +1,43 @@
+Plan step 4 is committed after the R6 C decision (brief r5, 2f056294).
+Plan step 5 is approved: R8, squad disengage, plus R3's second half (a
+RETURNING guard is not woken by its post; the user's decision in R3 and r1).
+
+Implement only that step: tests/test_a9_r8_squad_release.gd as your plan
+describes it (A1-A5), using tests/a9_rig.gd. You may add helpers to
+tests/a9_rig.gd; do not change what its existing functions do, and if you
+touch it, re-run the R1-R7 tests afterwards. Change no game code and no
+other file.
+
+Keep in mind:
+- Briefs r4 and r5: a window, tick count or per-tick model is derived from
+  the rule or from a value the run prints, with a comment saying how, and
+  it accounts for ticks the enemy spends in hitstop (enemy.gd:556-558,
+  player.gd:1041, 1051) wherever she hits a guard. Never pick a number to
+  make a check pass.
+- A4 is the user's decision, not a free choice: while any guard is
+  RETURNING or re-arming, her walking back inside 7 m wakes no guard and
+  leaves the post inactive. A5 is its positive control: after the rearm
+  (0.6 s) and the post's cooldown (0.8 s, guard_post.gd), the post
+  triggers again. Derive the earliest re-trigger tick and say whether the
+  test waits for it or asserts it.
+- Guards wake by the post, their view cone or a hit, never by an
+  all-round sense (brief r2 (1)). Choose her approach and her 13 m stand
+  so no cone decides a check by accident, as the R3 test does, and assert
+  that as a fixture.
+- Never write state, aggro, home_position, _rearm_timer, facing or
+  GuardPost.active; never call a decision function (_tick_physics,
+  begin_chase, begin_return, _tick_aggro, _reset, hit_aggro, feed_aggro,
+  GuardPost._activate / release / alert_from_hit). The player may be
+  invulnerable (r2 Q4), declared.
+
+The same rules as steps 1-4: real loop at 60 ticks/s and time_scale 1
+(preconditions), seed 1729 with seed_rng and seed(), PLACED / FIXTURE lines
+for every declared fixture, one PASS/FAIL line per assertion naming the
+rule and id, positive controls, a RESULT line, exit 1 on failure.
+
+Run the test through the wrapper twice and show the real output; the two
+runs must print the same asserted values:
+./scripts/run-test.sh test_a9_r8_squad_release.gd 60 600
+If an assertion fails, report it with the output; do not weaken an
+expected value or delete an assertion. List what still needs a human at a
+screen. Do not commit.
