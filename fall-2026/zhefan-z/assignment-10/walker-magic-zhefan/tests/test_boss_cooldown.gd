@@ -208,7 +208,11 @@ func run() -> void:
 	check("level-1-interval-unchanged-0.35-s", level.casts.size() >= 5
 		and level_gaps.all(func(g: int) -> bool: return g == level_gap),
 		{"casts": level.casts, "gaps": level_gaps, "expected_gap": level_gap})
-	check("level-1-has-no-cue", not level.has_cue, {"has_cue": level.has_cue})
+	# Run 6 (CHANGE-BRIEF revision 6, approved rewrite): level 1 now has the cue too (the fireball bar). Was
+	# "level-1-has-no-cue" (not level.has_cue); now the same rule the boss room's cue meets.
+	var level_bad := cue_mismatches(level)
+	check("level-1-cue-shows-ready-exactly-when-a-click-casts", level.has_cue and level_bad.is_empty(),
+		{"has_cue": level.has_cue, "mismatches": level_bad.slice(0, 5)})
 
 	print("WALKER TESTS: %d checks / %d failures" % [results.size(), failures])
 	quit(1 if failures else 0)

@@ -19,6 +19,9 @@ extends SceneTree
 ## From fall-2026/zhefan-z/assignment-10/:
 ##   APPDATA=E:/7270/scratch-appdata ./scripts/run-test.sh test_story_scenes.gd 60
 ## Prints one line per assertion, then "WALKER TESTS: N checks / F failures"; exit code 1 on any failure.
+## Run 6 (CHANGE-BRIEF revision 6, approved there: "the story and session tests' key sequences may need one more key
+## press"): the tips card now opens as the boss room starts, before the before scene, so one more key press (Enter, which does nothing else in the boss room)
+## closes it first; then the test waits for the before scene as before. Nothing else in this test changed.
 ## Run 4 (CHANGE-BRIEF revision 4, approved): the boss room's fireball interval is doubled, so the fights cast every
 ## 48 ticks (tests/save_fight.gd, tests/front_door.gd) and the expected times are rewritten: "slow" 282 -> 498 ticks
 ## (4.70 -> 8.30 s), "fast" 235 -> 451 (3.92 -> 7.52 s). Nothing else in this test changed.
@@ -86,6 +89,8 @@ func run() -> void:
 	# 2. The before scene.
 	change_scene_to_file(Door.BOSS_ROOM)
 	await d.wait_scene(Door.BOSS_ROOM, 30)
+	await d.wait_story(true, 10)
+	await d.tap(KEY_ENTER)   # run 6: closes the tips card
 	await d.wait_story(true, 10)
 	var before1 := d.story_line()
 	var before1_portrait := portrait()

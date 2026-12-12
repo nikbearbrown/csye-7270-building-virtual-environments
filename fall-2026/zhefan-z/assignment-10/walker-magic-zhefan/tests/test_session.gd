@@ -23,6 +23,9 @@ extends SceneTree
 ## recipe; this test's fight is tests/front_door.gd's fight_slow, which now falls on room tick 727 (12.12 s), not on the
 ## save tests' 775 (tests/save_fight.gd "slow", from the same positions: the two schedules no longer land on the same
 ## tick; cause not investigated). Rewritten: 498 -> 727 ticks (8.30 -> 12.12 s). Nothing else in this test changed.
+## Run 6 (CHANGE-BRIEF revision 6, approved there: "the story and session tests' key sequences may need one more key
+## press"): the tips card now opens as the boss room starts, before the before scene, so one more key press (X) closes
+## it first; then the test waits for the before scene as before. Nothing else in this test changed.
 
 const Door := preload("res://tests/front_door.gd")
 const Fight := preload("res://tests/save_fight.gd")
@@ -93,6 +96,8 @@ func run() -> void:
 
 	await d.tap(KEY_ENTER)
 	var boss := await d.wait_scene(Door.BOSS_ROOM, 30)
+	await d.wait_story(true, 10)
+	await d.tap(KEY_X)   # run 6 (CHANGE-BRIEF revision 6, approved there): closes the tips card
 	await d.wait_story(true, 10)
 	var before := d.story_line()
 	await two_keys()

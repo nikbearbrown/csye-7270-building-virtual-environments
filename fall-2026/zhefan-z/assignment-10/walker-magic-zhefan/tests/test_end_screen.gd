@@ -66,7 +66,9 @@ func play_to_end(save_path: String) -> Dictionary:
 	change_scene_to_file(Door.BOSS_ROOM)
 	await d.wait_scene(Door.BOSS_ROOM, 30)
 	await d.wait_story(true, 10)
-	await d.tap(KEY_ESCAPE)
+	await d.tap(KEY_ESCAPE)   # run 6 (CHANGE-BRIEF revision 6, approved rewrite): skips the tips card
+	await d.wait_story(true, 10)
+	await d.tap(KEY_ESCAPE)   # skips the before scene, as before
 	var r: Dictionary = await d.fight_slow()
 	await d.wait_story(true, 90)
 	await d.tap(KEY_ESCAPE)
