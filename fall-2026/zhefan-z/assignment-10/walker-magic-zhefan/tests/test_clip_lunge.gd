@@ -137,7 +137,7 @@ func run() -> void:
 		and tr[2] > 1.0 and tr[4] > 0.0 and tr[4] < 1.0 and same_everywhere,
 		{"transition_from_key_at_frame": FRAMES, "transitions": tr, "same_on_every_pose_track": same_everywhere})
 
-	# Visibility: patrol and dead show the whole Sprite2D, lunge shows the rig.
+	# Visibility: dead shows the whole Sprite2D; patrol (the A10 run cycle) and lunge show the rig.
 	var vis := {}
 	for n: String in names:
 		var anim := ap.get_animation(n)
@@ -152,7 +152,7 @@ func run() -> void:
 					or absf(anim.track_get_key_time(i, 0)) > TOL:
 				return false
 		return true)
-	check("visibility-patrol-dead-sprite-lunge-rig", vis.get("patrol") == [true, false] and vis.get("dead") == [true, false]
+	check("visibility-dead-sprite-patrol-lunge-rig", vis.get("patrol") == [false, true] and vis.get("dead") == [true, false]
 		and vis.get("lunge") == [false, true] and discrete, {"sprite2d_and_facing_visible": vis, "discrete_at_0": discrete})
 
 	# Rig structure, material and parts.
