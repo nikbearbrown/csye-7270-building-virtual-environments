@@ -63,3 +63,107 @@ The film (game source `35bd9807`) says the cost was not re-measured after the ch
 - The cost load does not exercise the stagger or the gold wind-up.
 - A Sequence `reset()` written without `super()` passes every check while leaving the wind-up's timer running; not yet in the tutorial.
 - My learning objectives were not rewritten in my own words.
+
+---
+
+# FRICTIONAL — Assignment 10 (finishing The Little Flame Witch)
+
+*Added 2026-12-12 by Claude Code (agent) at Zhefan's request, from `HANDOFF.md`, the dated revisions of
+`CHANGE-BRIEF.md`, the commit log and the `PLAYTEST-*.md` records. Where an entry rests only on Zhefan's own words in
+their run-6 prompt (not in a committed file before it), it says so. The A9 section above is kept as written.*
+
+**Who did what, in one line:** claude.ai drafted the brief, its revisions and every prompt from Zhefan's decisions,
+and wrote up their playtests from their words; Claude Code (Opus 5.5) built, tested, measured and committed at their
+request; Zhefan decided, played and approved.
+
+## The runs, in order
+
+| Run | What | Commits |
+|---|---|---|
+| — | The brief, committed before the first prompt (their decisions; claude.ai drafted the text) | `3e434ba75` |
+| 1 | Paths, baseline (43 runs, 6 teach checks at A9 counts), CLAUDE.md draft, inspection | `3e549b025`, `57f6a0e8c`; their review `e3a5edc40`; revision 1 `2023fc6a7` |
+| 2 | Read-only state, chase-stop hysteresis, pause test, the audit; persistence | `0959c0344`, `e868a4379` |
+| 3 | The rock fix (two stops), the portraits, the front door | revisions 2 and 3 `326b8c5eb`, `cf593463b`; `fc0919d74`, `e89ff9546`, `e8e091f29`, `27038b5c8`, `ac3c54496` |
+| 4 | Their playtest, the boss-room interval, the gallery line, the 3D cave and the rock | `e70b6a762`, `83c66cfaf`, `8cfb1847a`, `cb9e651ab`, `45e4b4352`, `99576a30e` |
+| 5 | The rock as a hiding place, the run cycle redone, the look in all three scenes | `4938d3b79`, `bfa1a413e`, `a97dc9b69`, `d61abd7af`, `8ee902143`, `b0ebc6eb9`, `7fb24ffc5` |
+| 6 | Their second playtest, the run cycle and its assertion, revision 6, the export, these documents | `6626d938b`, `72d0cfe97`, `9e53dad52`, `da826aab7`, `6a37a5646`, `49e38a7f9`, `8a47dbc89` |
+| 7, 8 | Films; the clean clone | **pending** |
+
+## The frictions
+
+- **The stops where an A9 assertion would change.** Claude Code stopped three times rather than change an A9 check:
+  - in run 3, when the sight fix alone still let the wolf attack and an R8 assertion would change; Zhefan decided the
+    rock stops the wolf's body (revision 3);
+  - again in run 3 on the walk-in lunge distance; they approved exactly six rewritten assertions (`e89ff9546`);
+  - in run 6, on `test_end_screen` (one more Esc for the tips card) and the level-1 fireball cue in
+    `test_boss_cooldown`, which revision 6 did not name. Their words: "Revision 6 should have named test_end_screen and
+    the level-1 cue"; they approved both after the stop (`49e38a7f9`). The auto-mode permission check had refused those
+    two edits until they approved them.
+- **The prediction that did not hold.** Their prediction 1 (the wolf would stand by them behind the rock without
+  attacking) was wrong on the A9 code: the wolf walked into the rock and, its eye inside the rock box, saw through it
+  (revision 2). After the fix the predicted behaviour holds. Their prediction 6 was wrong too: the A7 pin records no
+  animation (revision 1).
+- **The portraits found on the A8 branch.** The story scenes needed their generated portraits; Claude Code found them
+  read-only on `zhefan-z/assignment-8` (`1020be792`), RGB on a flat green background, and made keyed copies
+  (`e8e091f29`).
+- **What their first A10 playtest found that every test passed** (`e70b6a762`): their A3 3D assets were not in the levels,
+  the gallery's purpose was unclear, the rock looked like a door, and holding attack won.
+- **The run cycle, twice.** The first one looked to them like the body's halves twitching (revision 5); the second, from
+  the lunge's poses, they found "不错" (good) in their second session (`6626d938b`).
+- **From their run-6 prompt only** (no earlier committed record): they clicked a button before reading its conditions, and
+  the conditions were sent after; a network drop during a session; and a launch of their that opened Godot's project
+  manager instead of the game.
+- **Claude Code's own slips this assignment:** in run 6 it ran a full rerun while still editing game files, so one
+  test saw a half-written script (rerun on a clean tree); its first export pack shipped 17 preview scenes, two
+  experiment scenes and edit logs (fixed in the preset before the release export); a fight that ends on tick 727 in
+  one test and 775 in another from the same recipe was left uninvestigated (HANDOFF run 5).
+
+## The five capacities, each one moment
+
+- **Problem awareness (PA): their A9 playtest.** Every test passed, but playing they found the great wolf's warning range
+  too small (they could hit it from far away) and both wolves sliding on one frame (`PLAYTEST-2026-12-09.md`). Their
+  response: the chase in A9 (`f305e33d1`, `91e99346e`) and the run cycle in A10 (`72d0cfe97`, `9e53dad52`).
+- **Problem formulation (PF): the great wolf's rules R1–R8 and the tree's priorities,** written in their A9 brief before
+  Claude Code wrote any code (`2d2c74246`, 2026-12-08). In A10 the same habit: the save rules were written before any
+  save code (`3e434ba75` section 3, before `e868a4379`).
+- **Task orchestration (TO): the order of A10's runs** (inspect and baseline; AI audit and persistence; front door;
+  difficulty and backdrop; the look; export and documents; films; clean clone), each run starting from `HANDOFF.md` and
+  rerunning every suite; planned with claude.ai, approved and sequenced by them, with stops where they decided (the table
+  above; each run's "Start of run" in `HANDOFF.md`).
+- **Interpretive judgement (IJ): the rock as a hiding place.** Tests could say the wolf stops at the rock; only they could
+  decide a safe spot should be defence only: the witch hides behind it, the wolf cannot follow, fireballs cannot leave
+  it (revision 5 `4938d3b79`; `bfa1a413e` with `test_rock_hiding`).
+- **Executive integrity (EI): the HD-2D cave as their game's identity,** from their GDD ("an HD-2D cave action game",
+  `GDD.md` line 9; the A8 pitch `pitch-a8/PROJECT-BRIEF.md`) to A10: they insisted the 3D cave be added ("this is my
+  game's feature", their words in their run-6 prompt), their A3 assets reach the levels through it, in both rooms and the
+  title (`99576a30e`, `8ee902143`, `b0ebc6eb9`, `7fb24ffc5`), with "look lavish by simple means" as the bar
+  (revision 5). The A4 origin they name is outside this folder and was not checked here.
+
+## Changed pitch items (referenced from the ledger)
+
+- **The HD-2D cave.** Planned: 2D sprites standing in a 3D cave. Built: the 3D cave behind 2D gameplay, the fallback
+  the A8 risk section named, so no test, node path or tick changed (brief section 4b; their decision). In the gallery the
+  mage walks among the A3 props.
+- **The look.** Built: depth of field, fog, light shafts, fire lights, crystals, embers, the fireball's light, impact
+  sparks, a short camera shake, the fall's burst (run 5). Dropped: hit-stop and the boss title card (section 6).
+  The camera shake, predicted dropped, was built in run 5 as part of revision 5's "lavish by simple means".
+- **Story scenes.** Three, not four: the campfire scene went with the campfire. The tips card (revision 6) is new.
+
+## Who did what (A10)
+
+- **Zhefan's own decisions:** every brief decision (the export target and templates, what is saved, the 3D gallery, the
+  pitch items to finish, the HD-2D cave as a backdrop, the story scenes, no tag); the rock stopping the wolf; the rock
+  as a hiding place; the doubled boss-room interval; the run cycle's second try and its approval; revision 6's dash,
+  feedback, bars and tips card; every assertion change approved; both A10 playtests and the look checks; installing
+  the export templates.
+- **Suggested by claude.ai, approved by them:** the brief's and the revisions' text, the save rules (from Module 15's
+  corrected rules), the test contract and the predictions drafted from their decisions; every prompt; the written-up
+  playtests.
+- **Proposed by Claude Code, approved by them:** the four readings of the save rules (version below 1 is corrupt, `5.0`
+  is a whole number, a tie is not a new best, paused ticks do not count) and the hysteresis test's `invulnerable`
+  fixture (revision 2); the reading that the 160 px boundary cannot flicker while the 60 px one can (revision 1).
+- **Claude Code's work:** all code, scenes and tests; the audits, mutations and cost runs; the portrait keying; the
+  capture screenshots; the export preset, pack listings, release export and launch; `HANDOFF.md`, `PERFORMANCE.md`,
+  `TEST-REPORT.md` and these documents from the records; every commit they asked for.
+- **Not theirs:** the lunge-passes-the-rock variant was measured by Claude Code and not taken by them (it failed the
+  seeded-pause check at 144 fps, unexplained).

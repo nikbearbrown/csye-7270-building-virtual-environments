@@ -1,3 +1,148 @@
+# The Little Flame Witch (walker-magic) — Assignment 10: the finished game
+
+Zhefan Zhang (zhefan-z) · CSYE 7270 Fall 2026 · *written 2026-12-12 by Claude Code (agent) from the records; the
+Assignment 9 README is kept unchanged below the divider.*
+
+- **Project:** walker-magic (folder `walker-magic-zhefan`), the game Zhefan has built since Assignment 2.
+- **Starting point:** Assignment 9 at `b0bc5a2f` (copied as `00e171313`).
+- **Engine and renderer:** Godot 4.7.2-stable (official build `ed1daf0bf`), **Forward+** (Vulkan), unchanged; Windows
+  desktop. 640 × 360 viewport in a 1280 × 720 window.
+- **Credits:** `SOURCES.md` (every asset, model, tool and person), `LICENSE` (MIT for Zhefan's own parts; what is not theirs
+  keeps its own terms). The portraits are generated (Gemini) and labelled so in the title's credits line; the sprites are generated too
+  (`SOURCES.md`).
+
+## What Assignment 10 finished
+
+- **The front door:** a title screen (Start, 3D Gallery, Quit, the best time), a pause menu (Resume, Restart, Title,
+  Quit), an end screen with the fight's time and the best, three skippable story scenes with Zhefan's portraits and a
+  tips card before the great wolf; keyboard only.
+- **The great wolf's behaviour tree, finished:** read-only state for tests, a 60/72 px chase-stop hysteresis, pause-safe
+  wind-ups, the rock that blocks its sight even from inside and stops its body; the rock is a hiding place (she is
+  drawn behind it, it stops her fireballs, so hiding is only defence).
+- **Persistence:** the best fight time, `{"version": 1, "best_ticks": N}` at `user://best_time.json`, with the missing,
+  corrupt, newer-version and unwritable cases handled (CHANGE-BRIEF section 3).
+- **The HD-2D cave:** a real 3D cave behind the 2D gameplay in the boss room, level 1 and the title, with the A3 rock,
+  crystal and chest in it, depth of field, fog, light shafts and fire lights.
+- **Feel:** a dash (Shift), "INTERRUPT!" and "ARMOURED" feedback, two cooldown bars above the witch, both wolves' run
+  cycle, the boss-room fireball interval doubled.
+- **3D Gallery:** the A3 prop room, walkable, with the rock's box collider stopping her.
+- **The Windows export:** preset "Windows Desktop", release exported and launched.
+
+## Run it
+
+From a clone (Windows, Git Bash). The course repository has long file names: set `git config --global core.longpaths
+true` before cloning.
+
+```bash
+git clone --branch zhefan-z/assignment-10 <course-repository-url> csye-7270-course
+cd csye-7270-course/fall-2026/zhefan-z/assignment-10
+<godot> --headless --path walker-magic-zhefan --import     # once: a fresh copy has no .godot cache
+<godot> --path walker-magic-zhefan                         # the game, from the title screen
+```
+
+`scripts/run-test.sh` line 6 holds the path to Godot on Zhefan's machine; change it to yours.
+
+**Export** (needs the Godot 4.7.2 Windows export templates, installed through the editor's Export Template Manager):
+
+```bash
+mkdir -p build/windows
+<godot> --headless --path walker-magic-zhefan --export-release "Windows Desktop" ../build/windows/walker-magic.exe
+./build/windows/walker-magic.exe
+```
+
+`build/` is ignored by git; the package is not committed.
+
+## Controls
+
+| Key | Action |
+|---|---|
+| A / D or Left / Right | move |
+| Space, W or Up | jump |
+| mouse | aim |
+| left click | cast a fireball |
+| **Shift** | **dash** (0.10 s, about 60 px, cannot be hurt while it lasts; 2 s cooldown) |
+| Esc | pause menu; again to resume; in a story scene, skip |
+| any key | advance a story scene or the tips card |
+| Up / Down or W / S, Enter, Esc | menus (Space never activates a menu button) |
+| Enter | on level 1's CLEARED screen, enter the boss room |
+| R | restart after a clear or after the great wolf falls |
+| F3 | the great wolf's AI debug view |
+| M / N | mute music / sound effects |
+
+## Checks
+
+From this folder in Git Bash. Every run sets `APPDATA` to a scratch folder so no test can touch the real save folder:
+
+```bash
+export APPDATA=E:/7270/scratch-appdata          # any folder outside the repository
+```
+
+| Command (`./scripts/run-test.sh <file> <rate> [timeout]`) | Time mode |
+|---|---|
+| `test_a3_assets`, `test_audio`, `test_cast`, `test_flow`, `test_player`, `test_sound_triggers`, `test_wolf`, `test_materials`, `test_fireball_impact_config`, `test_fireball_trail_config` | 60 |
+| `test_clip_run`, `test_clip_lunge`, `test_clip_flicker`, `test_anim_structure` | 60 |
+| `test_hurt_tint`, `test_fireball_impact`, `test_fireball_trail` | 30, 60, 144 |
+| `test_pin_behaviour`, `test_afterimage`, `test_state_transitions` | 30, 60, 144 |
+| `test_anim_edges` (timeout 300) | 30, 60, 144 |
+| `test_boss_structure`, `test_boss_entry` | 60 |
+| `test_boss_rules`, `test_boss_debug`, `test_boss_pause`, `test_boss_hysteresis`, `test_boss_rock_sight`, `test_boss_cooldown`, `test_rock_hiding` | 30, 60, 144 |
+| `test_dash`, `test_move_feedback`, `test_tips_card` | 30, 60, 144 |
+| `test_save_roundtrip`, `test_save_missing`, `test_save_corrupt`, `test_save_newer`, `test_save_unwritable`, `test_save_pause_time`, `test_save_isolation` | 60 |
+| `test_title_menu`, `test_pause_menu`, `test_story_scenes`, `test_end_screen`, `test_gallery`, `test_session` | 60 |
+| `../audit/audit_hide_after_hit.gd` | 60 |
+| `../audit/audit_hide_and_shoot.gd` | 30, 60, 144 |
+| `cost_effects.gd 60 300`; `COST_RUN=<1..3> cost_boss.gd 60 300` | 60 (cost) |
+
+```bash
+./scripts/run-test.sh test_boss_rules.gd 60                               # one suite at one rate
+bash scripts/run-all.sh logs/my-run                                         # everything, with SUMMARY.txt
+GODOT_PROJECT=teach/solution ./scripts/run-test.sh ex1_sequence.gd 60      # must pass (ex2_selector, ex3_condition too)
+GODOT_PROJECT=teach/starter  ./scripts/run-test.sh ex1_sequence.gd 60      # must fail on an assertion
+```
+
+Final counts: 46 suites, 80 test runs, 0 failures (`TEST-REPORT.md` section 2).
+
+## State claimed
+
+**Export-ready.** The evidence: the release export to `build/windows/` (`walker-magic.exe` 109,127,680 bytes, SHA-256
+`82ad37c2…afeb3`; `walker-magic.pck` 6,191,668 bytes, `8a170403…1dbc`), launched by Claude Code with exit 0 on Forward+;
+the pack listing shows nothing from `tests/`, `teach/`, `youtube/`, logs or documents (`TEST-REPORT.md` section 5).
+**Pending:** Zhefan playing the exported game; the clean-clone check.
+
+## The pitch ledger
+
+| Will exist (A8 pitch) | Outcome |
+|---|---|
+| Two to three 3D cave levels and the HD-2D camera | **Changed**: two levels, 2D gameplay with a real 3D cave behind (FRICTIONAL A10, "The HD-2D cave") |
+| The sprites placed in 3D | **Changed**: in front of the cave; inside the 3D Gallery (same entry) |
+| The look | **Changed**: DOF, fog, shafts, lights, embers, sparks, camera shake; hit-stop and title card dropped (FRICTIONAL A10, "The look") |
+| The four story scenes | **Changed**: three, plus a tips card (FRICTIONAL A10, "Story scenes") |
+| The heal spell | **Dropped** (time) |
+| The great-wolf boss | **Delivered** (`test_boss_*`, playtests) |
+| Spikes and a rolling boulder | **Dropped** (time) |
+| The chest-and-campfire rest point | **Dropped** (time); the chest is in the 3D Gallery |
+| A title and an end screen | **Delivered** (`test_title_menu`, `test_end_screen`, `test_session`) |
+| The Windows export | **Delivered** (release exported and launched; Zhefan's play pending) |
+| A test report for the slice | **Delivered** (`TEST-REPORT.md`) |
+
+**4 delivered, 4 changed, 3 dropped.** Against the brief's predictions (section 6): the camera shake was predicted
+dropped and is built; hit-stop and the boss title card stay dropped; the run cycle is delivered; the dash, the
+read-the-move feedback, the cooldown bars and the tips card are added, not in the pitch.
+
+## Films
+
+**Pending** (links to be added).
+
+## Known limitations
+
+- The rock stops the great wolf and her fireballs, not her body (she can stand behind it).
+- Revision 6 (dash, feedback text, bars, tips card) is tested but not yet played by a person.
+- Not measured: the exported game's frame time, 1080p (`PERFORMANCE.md`).
+
+---
+
+*Assignment 9's README follows, unchanged (divider added 2026-12-12).*
+
 # walker-magic — Assignment 9: a behaviour tree for the great wolf
 
 Zhefan Zhang (zhefan-z) · CSYE 7270 Fall 2026

@@ -1549,3 +1549,201 @@ the run cycle uncommitted. Each line is the wrapper's exit and the log's summary
    `screenshots/runcycle_*`. If you keep it: approve the one `test_clip_lunge` change (patrol `[true, false]` →
    `[false, true]`), then the run cycle, its generator and that assertion are committed separately. If not, the
    ledger records the run cycle as dropped (revision 5).
+
+## 2026-12-12, run 6: the playtest record, the run cycle, revision 6, the export, the frame budget, the documents (Claude Code, agent)
+
+Prompt: `C:\Users\lenovo\Downloads\prompt-6.txt`, plus one message during the run (below). Started from `5e140136c`,
+with run 5's run cycle uncommitted in the tree.
+
+### Start of run
+
+- `bash scripts/run-all.sh logs/a10-run6/start`: every line equal to run 5's last full run; the only failure was
+  `test_clip_lunge` 18 / 1, the one known assertion (patrol shows the sprite). The real `user://` byte-identical
+  before and after. It held 96 files: 8 more than run 5's 88, all dated 10:31, before this run started at 10:47
+  (Godot's own logs and shader caches; their source was not identified; no full run of this session wrote them).
+
+### Commits (none pushed)
+
+| Commit | What | Writer |
+|---|---|---|
+| `6626d938b` | `PLAYTEST-2026-12-12.md`, second session (run 5's look check) | mine, recorded by claude.ai from Zhefan's words |
+| `72d0cfe97` | both wolves' run cycle from the lunge's gathered and stretched poses; generator `tools/make_run_cycle.py`; screenshots | agent |
+| `9e53dad52` | `test_clip_lunge`: patrol shows the rig (old id `visibility-patrol-dead-sprite-lunge-rig`, patrol `[true, false]` → new id `visibility-dead-sprite-patrol-lunge-rig`, patrol `[false, true]`; 18 checks) | mine, approved after Zhefan's look check; committed by Claude Code at Zhefan's request |
+| `da826aab7` | CHANGE-BRIEF revision 6, the prompt's text appended unchanged | mine |
+| `6a37a5646` | revision 6: dash, read-the-move feedback, two cooldown bars, tips card, controls hint; `test_dash`, `test_move_feedback`, `test_tips_card`; `scripts/run-all.sh` runs them | agent |
+| `49e38a7f9` | four tests rewritten for the tips card and the level-1 bar (old and new below) | mine, approved; committed by Claude Code at Zhefan's request |
+| `8a47dbc89` | export preset, `.gitignore` (`build/`), `tools/pck_list.py`, export logs | agent |
+| (this one) | `PERFORMANCE.md`; A10 sections of `GDD.md`, `TEST-REPORT.md`, `README.md`, `SOURCES.md`, `FRICTIONAL.md`; `LICENSE`; this section; `logs/a10-run6/` | agent; Zhefan's recorded words marked as theirs |
+
+### The stop, and Zhefan's approval after it
+
+After revision 6 was built, four earlier suites failed (`logs/a10-run6/after-a2/SUMMARY.txt`): `test_story_scenes`
+10 / 5, `test_session` 9 / 4, `test_end_screen` 7 / 6, and `test_boss_cooldown` 9 / 1 at 30, 60 and 144
+(`level-1-has-no-cue`: level 1 now has the fireball bar). Revision 6 allowed only the story and session tests' key
+sequences to change, so Claude Code changed those two and stopped on the other two. Zhefan's message during the run,
+verbatim: "Approved: both rewrites (test_end_screen's extra Esc for the tips card, and test_boss_cooldown's level-1
+check now level-1-cue-shows-ready-exactly-when-a-click-casts). Revision 6 should have named test_end_screen and the
+level-1 cue; record in HANDOFF that I approved these two after your stop." The auto-mode permission check refused the
+edit to those two until then; Zhefan granted that one command.
+
+Old → new (`49e38a7f9`, none deleted, every count unchanged):
+- `test_story_scenes` (10): wait for the story scene, read the before scene → wait, tap Enter (closes the tips card),
+  wait, read it.
+- `test_session` (9): wait, read the before scene, two keys → wait, tap X (closes the tips card), wait, the same.
+- `test_end_screen` (7): wait, one Esc, fight → wait, Esc (the tips card), wait, Esc (the before scene), fight.
+- `test_boss_cooldown` (9 ×3): `level-1-has-no-cue` (`not level.has_cue`) →
+  `level-1-cue-shows-ready-exactly-when-a-click-casts` (`level.has_cue` and no press where the bar's ready state and
+  the cast disagree).
+
+### Part A2: revision 6, what was built
+
+- **Dash** (`features/player/player.gd`): Shift (`game/controls.gd`); 6 ticks at 600 px/s (60 px), no gravity during
+  it, the way she moves or else faces; 120-tick cooldown; read in `_unhandled_input`, so a story scene swallows it and
+  it does nothing while paused; `take_damage` returns while it lasts. Trail: `features/player/dash_afterimage.gd`.
+- **Bodies:** the player's body does **not** collide with the great wolf's (her mask is the world only). Damage comes
+  only from the lunge hitbox's first overlap; a dash through it costs 0 HP and she passes through.
+- **Feedback** (`ui/move_feedback.gd`, `ui/hud.gd`): "INTERRUPT!" on entering STAGGER; "ARMOURED" when a hit lands
+  during a gold wind-up; 45 ticks each.
+- **Bars** (`ui/cast_ready_cue.gd`, `ui/dash_ready_cue.gd`): side by side 76 px above her, flame and arrow icons,
+  glow 0.3 s on turning ready; the fireball bar keeps run 4's meaning; level 1 has both.
+- **Tips card** (`ui/story.gd`, `game/boss_room.gd`): before the before-scene, first entry only; same keys.
+- **Controls hint** (`game/main.gd`, `ui/hud.gd`): one line on level 1's first start, fades after 7 s.
+- **Tests** (input only, 30/60/144): `test_dash` 14 / 0 (standing dash 60 px in 6 ticks; dashes at 4, 124, 244; a
+  lunge without a dash HP 5 → 3; a dash on the first LUNGE tick 85: HP 5 → 5 and crossed; a dash on the first
+  TELEGRAPH tick 40: HP 5 → 3; none with the pause menu open; Shift on the title and story scenes dashes nothing);
+  `test_move_feedback` 4 / 0 (INTERRUPT! at tick 64, ARMOURED at 126, at 60); `test_tips_card` 7 / 0.
+- **Mutations** (`logs/a10-run6/mutations/`): the dash not protecting, `test_dash` 14 / 1 (HP [5, 3]); no ARMOURED,
+  `test_move_feedback` 4 / 2; no tips card, `test_tips_card` 7 / 4. Each restored.
+- **Screenshots** (`tests/capture_feel.gd`, a window): `screenshots/feel_*.png`. The bars are 10 px and their dark
+  outline is hard to see against the cave.
+
+### Part B: the export
+
+- Templates: in Zhefan's real template folder; the four `windows_*.exe` were copied (read only there) into
+  `E:/7270/scratch-appdata/Godot/export_templates/4.7.2.stable/` so every export ran with the backstop on.
+- Packs: `--export-pack "Windows Desktop" ../build/pack/game.pck` three times; listings
+  `logs/a10-run6/export/pack_{1,2,3}_listing.txt`: 266 files (shipped `previews/` 17, two `showcase3d` experiment
+  scenes, edit-log JSONs), 238 (still `assets/sprites/edit-log.json`), 237 (right).
+- Release: `--export-release "Windows Desktop" ../build/windows/walker-magic.exe`, exit 0: `walker-magic.exe`
+  109,127,680 bytes, SHA-256 `82ad37c2864f2bbfbfbf366b3d8296f71c24963a6a0dc3267c5feb05f29afeb3`; `walker-magic.pck`
+  6,191,668 bytes, `8a1704035109e6ab6057a23263b20d27862e6a9e8b331611838a55a5ce721dbc`; same 237 files.
+- Launch: `APPDATA=E:/7270/scratch-appdata timeout 120 ./build/windows/walker-magic.exe --quit-after 300` at 11:23:56,
+  a window, exit 0 at 11:24:00, `Vulkan 1.4.351 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 5060 Laptop
+  GPU`, no error lines (`launch_stdout.log`, `launch_godot.log`). Not played.
+- No templates (prediction 4): with `APPDATA=E:/7270/scratch-appdata-notemplates`, `--export-release` exit 1, "Cannot
+  export project with preset "Windows Desktop" due to configuration errors:" naming
+  `.../export_templates/4.7.2.stable/windows_debug_x86_64.exe` and `windows_release_x86_64.exe`; `--export-pack` exit
+  0, 6,191,668 bytes (`no_templates_release.log`, `no_templates_pack.log`). The prediction held.
+
+### Part C: the frame budget (`PERFORMANCE.md`, logs `logs/a10-run6/cost/`)
+
+- Frame time, window, 640 × 360, vsync off, one run each: boss 0.692 ms mean (no backdrop 0.345), level 1 0.674
+  (0.306), title 0.648 (0.282); the backdrop's GPU time about 0.35 ms.
+- `APPDATA=E:/7270/scratch-appdata ./scripts/run-test.sh cost_effects.gd 60 300`: Effect A's own price +29.13 µs (A6
+  +8.2), Effect B's +19.69 (A6 +25.1); effects-off scene 283.35 µs (A6 240.83).
+- `for n in 1 2 3; do COST_RUN=$n APPDATA=E:/7270/scratch-appdata ./scripts/run-test.sh cost_boss.gd 60 300; done`:
+  per agent 39.50 / 39.44 / 38.18 µs against the room without wolves, inside 50; about 103 against the empty scene.
+  States seen: no CHASE (not investigated).
+
+### Part D: the documents
+
+- `GDD.md`: an A10 section appended, following Walker's `prompts/zelda-gdd.md` read with curl from GitHub at
+  `a596b23b1533c090ea9a862512c2da0e95340e0e` (no local Walker checkout under `E:/7270`); the A8 text unchanged.
+- `TEST-REPORT.md`, `README.md`, `SOURCES.md`: the A10 text first, the A9 text unchanged below a dated divider.
+- `FRICTIONAL.md`: an A10 section appended. `LICENSE`: new.
+- Pitch ledger: 4 delivered, 4 changed, 3 dropped (11 items); added: the run cycle, the dash, the feedback and bars,
+  the tips card.
+
+### Test commands and results (this run's last full run)
+
+`bash scripts/run-all.sh logs/a10-run6/end` (each line in `logs/a10-run6/end/SUMMARY.txt` is the log's last
+`checks / failures` line and its wrapper error count):
+
+| Project | Test | Rates | Last line | Exit | Wrapper errors |
+|---|---|---|---|---|---|
+| walker-magic-zhefan | test_a3_assets | 60 | A3 ASSET CHECK: 22 checks / 0 failures | 0 | 0 |
+| walker-magic-zhefan | test_audio | 60 | 13 checks / 0 failures | 0 | 0 |
+| walker-magic-zhefan | test_cast | 60 | 11 checks / 0 failures | 0 | 0 |
+| walker-magic-zhefan | test_flow | 60 | 14 checks / 0 failures | 0 | 0 |
+| walker-magic-zhefan | test_player | 60 | 11 checks / 0 failures | 0 | 0 |
+| walker-magic-zhefan | test_sound_triggers | 60 | 11 checks / 0 failures | 0 | 0 |
+| walker-magic-zhefan | test_wolf | 60 | 13 checks / 0 failures | 0 | 0 |
+| walker-magic-zhefan | test_materials | 60 | 32 checks / 0 failures | 0 | 0 |
+| walker-magic-zhefan | test_fireball_impact_config | 60 | 54 checks / 0 failures | 0 | 0 |
+| walker-magic-zhefan | test_fireball_trail_config | 60 | 32 checks / 0 failures | 0 | 0 |
+| walker-magic-zhefan | test_clip_run | 60 | 17 checks / 0 failures | 0 | 0 |
+| walker-magic-zhefan | test_clip_lunge | 60 | 18 checks / 0 failures | 0 | 0 |
+| walker-magic-zhefan | test_clip_flicker | 60 | 12 checks / 0 failures | 0 | 0 |
+| walker-magic-zhefan | test_anim_structure | 60 | 11 checks / 0 failures | 0 | 0 |
+| walker-magic-zhefan | test_boss_structure | 60 | 12 checks / 0 failures | 0 | 0 |
+| walker-magic-zhefan | test_boss_entry | 60 | 12 checks / 0 failures | 0 | 0 |
+| walker-magic-zhefan | test_hurt_tint | 30, 60, 144 | 17 checks / 0 failures | 0 | 0 |
+| walker-magic-zhefan | test_fireball_impact | 30, 60, 144 | 14 checks / 0 failures | 0 | 0 |
+| walker-magic-zhefan | test_fireball_trail | 30, 60, 144 | 20 checks / 0 failures | 0 | 0 |
+| walker-magic-zhefan | test_pin_behaviour | 30, 60, 144 | 16 checks / 0 failures | 0 | 0 |
+| walker-magic-zhefan | test_afterimage | 30, 60, 144 | 6 checks / 0 failures | 0 | 0 |
+| walker-magic-zhefan | test_state_transitions | 30, 60, 144 | 17 checks / 0 failures | 0 | 0 |
+| walker-magic-zhefan | test_boss_rules | 30, 60, 144 | 36 checks / 0 failures | 0 | 0 |
+| walker-magic-zhefan | test_boss_debug | 30, 60, 144 | 20 checks / 0 failures | 0 | 0 |
+| walker-magic-zhefan | test_anim_edges | 30, 60, 144 | 25 checks / 0 failures | 0 | 0 |
+| walker-magic-zhefan | test_boss_pause | 30, 60, 144 | 8 checks / 0 failures | 0 | 0 |
+| walker-magic-zhefan | test_boss_hysteresis | 30, 60, 144 | 7 checks / 0 failures | 0 | 0 |
+| walker-magic-zhefan | test_boss_rock_sight | 30, 60, 144 | 12 checks / 0 failures | 0 | 0 |
+| walker-magic-zhefan | test_boss_cooldown | 30, 60, 144 | 9 checks / 0 failures | 0 | 0 |
+| walker-magic-zhefan | test_rock_hiding | 30, 60, 144 | 11 checks / 0 failures | 0 | 0 |
+| walker-magic-zhefan | test_dash | 30, 60, 144 | 14 checks / 0 failures | 0 | 0 |
+| walker-magic-zhefan | test_move_feedback | 30, 60, 144 | 4 checks / 0 failures | 0 | 0 |
+| walker-magic-zhefan | test_tips_card | 30, 60, 144 | 7 checks / 0 failures | 0 | 0 |
+| walker-magic-zhefan | test_save_roundtrip | 60 | 7 checks / 0 failures | 0 | 0 |
+| walker-magic-zhefan | test_save_missing | 60 | 5 checks / 0 failures | 0 | 0 |
+| walker-magic-zhefan | test_save_corrupt | 60 | 15 checks / 0 failures | 0 | 0 |
+| walker-magic-zhefan | test_save_newer | 60 | 10 checks / 0 failures | 0 | 0 |
+| walker-magic-zhefan | test_save_unwritable | 60 | 7 checks / 0 failures | 0 | 0 |
+| walker-magic-zhefan | test_save_pause_time | 60 | 5 checks / 0 failures | 0 | 0 |
+| walker-magic-zhefan | test_title_menu | 60 | 13 checks / 0 failures | 0 | 0 |
+| walker-magic-zhefan | test_pause_menu | 60 | 11 checks / 0 failures | 0 | 0 |
+| walker-magic-zhefan | test_story_scenes | 60 | 10 checks / 0 failures | 0 | 0 |
+| walker-magic-zhefan | test_end_screen | 60 | 7 checks / 0 failures | 0 | 0 |
+| walker-magic-zhefan | test_gallery | 60 | 6 checks / 0 failures | 0 | 0 |
+| walker-magic-zhefan | test_session | 60 | 9 checks / 0 failures | 0 | 0 |
+| walker-magic-zhefan | audit_hide_after_hit | 60 | AUDIT DONE (no assertions) | 0 | 0 |
+| walker-magic-zhefan | audit_hide_and_shoot | 30, 60, 144 | AUDIT DONE (no assertions) | 0 | 0 |
+| solution | ex1_sequence | 60 | EXERCISE 1: 4 checks / 0 failures | 0 | 0 |
+| solution | ex2_selector | 60 | EXERCISE 2: 4 checks / 0 failures | 0 | 0 |
+| solution | ex3_condition | 60 | EXERCISE 3: 3 checks / 0 failures | 0 | 0 |
+| starter | ex1_sequence | 60 | EXERCISE 1: 4 checks / 3 failures | 1 | 0 |
+| starter | ex2_selector | 60 | EXERCISE 2: 4 checks / 3 failures | 1 | 0 |
+| starter | ex3_condition | 60 | EXERCISE 3: 3 checks / 1 failures | 1 | 0 |
+| walker-magic-zhefan | test_save_isolation | 60 | 7 checks / 0 failures | 0 | 0 |
+
+- The real `user://` (`C:/Users/lenovo/AppData/Roaming/Godot/app_userdata/walker-magic`): 96 files, byte-identical before
+  and after. Every line equals `logs/a10-run6/after-rewrites/SUMMARY.txt` (at `49e38a7f9`) apart from the header times.
+- The starter's exits are non-zero by design (it fails on assertions, no `SCRIPT ERROR`).
+- The committed top-level logs were restored from git afterwards.
+- `git diff --stat walker-magic-zhefan/shaders/`: empty.
+
+### What the next task may rely on
+
+- Every suite at the counts above, 0 failures; the starter fails on assertions by design.
+- `build/windows/walker-magic.exe` and `.pck` with the hashes above (not in git; rebuild with the README's command).
+- The A10 documents describe the game at `8a47dbc89`; the game's code last changed in `6a37a5646`.
+
+### Unverified
+
+- **Not played by a person:** revision 6 (the dash, both texts, the bars, the tips card, the controls hint); the
+  exported game.
+- **Not checked by a person:** the great wolf at the edge of its sight, and reappearing while it searches.
+- Not measured: the exported game's frame time, 1080p. Not investigated: Effect A's rise, the cost load's missing
+  CHASE, the 8 new files in the real `user://`.
+- From Zhefan's prompt only, not from a committed record: the button click before reading conditions, the network
+  drop, the launch that opened the project manager, "this is my game's feature".
+- The labour-separation stage name: the course text is outside this folder; left for Zhefan.
+- Not done: the films, the clean clone.
+
+### Your checks
+
+1. Play `build/windows/walker-magic.exe`: launch, a full session from the title to the end screen, the pause menu,
+   quit; in the boss fight the tips card, the dash (through a lunge), "INTERRUPT!" and "ARMOURED".
+2. The great wolf: stand at the edge of its sight; hide, then reappear while it searches.
+3. Are the two bars readable at normal speed with the sound off?
+4. `SOURCES.md`: fill in the labour-separation stage you reached.

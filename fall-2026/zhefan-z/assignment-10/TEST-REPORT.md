@@ -1,3 +1,271 @@
+# TEST-REPORT — Assignment 10: finishing The Little Flame Witch
+
+Written 2026-12-12 by Claude Code (agent) from the committed logs, `HANDOFF.md` and Zhefan's committed records only.
+Every number is copied from the log or record cited next to it. Zhefan's play checks are theirs, from `PLAYTEST-*.md`
+and the dated revisions of `CHANGE-BRIEF.md`; nothing here says they did or saw something those files do not say.
+The Assignment 9 report is kept unchanged below the divider at the end.
+
+- **Revision:** branch `zhefan-z/assignment-10`. The game's code last changed in `6a37a5646` (revision 6); `49e38a7f9`
+  rewrote four tests; `8a47dbc89` added the export preset. Later commits change documents and records only. The
+  submitted SHA is the commit this report is in or a later documents-only commit.
+- **Engine:** Godot 4.7.2-stable, official build `ed1daf0bf` (first line of every log).
+- **Renderer:** Forward+, the default: `walker-magic-zhefan/project.godot` sets no rendering method, and no A10 commit
+  set one. The exported game reports `Vulkan 1.4.351 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 5060
+  Laptop GPU` (`logs/a10-run6/export/launch_stdout.log`).
+- **OS:** Windows 11 Home (Godot reports `Windows 10.0.26300`); AMD Ryzen 9 8945HX; commands in Git Bash.
+- **Date:** 2026-12-12.
+- **Wrapper:** `scripts/run-test.sh`, headless with `--fixed-fps <rate>`; a run fails on a non-zero exit or any
+  `SHADER ERROR`, `SCRIPT ERROR`, `Failed loading resource`, `Failed to load resource` or `Parse Error` line. Every
+  run sets `APPDATA=E:/7270/scratch-appdata` (the save backstop, `CLAUDE.md`, Save tests).
+- **Full rerun:** `bash scripts/run-all.sh <folder>` runs every suite at its rates, the audits, the six teach checks and
+  hashes the real save folder before and after (`SUMMARY.txt` in each folder).
+- **Shaders:** `git log 00e171313..HEAD -- walker-magic-zhefan/shaders` is empty; `git diff --stat` of that folder
+  printed nothing after every session.
+
+## 1. The Use It checks
+
+| Check | State | Evidence |
+|---|---|---|
+| **Clean clone** | **Pending** (the last run, by plan) | — |
+| **Teaching package** (`teach/`) | Unchanged since A9; behaves as in A9 | `git log 00e171313..HEAD -- teach` is empty. Solution `ex1` 4/0, `ex2` 4/0, `ex3` 3/0; starter `ex1` 4/3, `ex2` 4/3, `ex3` 3/1, each on assertions with no `SCRIPT ERROR` (`logs/a10-run6/after-rewrites/SUMMARY.txt`) |
+| **Renderer unchanged** | Forward+ throughout | header above; export preset `export_presets.cfg` (no renderer override); launch log |
+| **The AI element's tests at their time modes** | 0 failures at 30, 60 and 144 | section 2 |
+| **The audits, before and after each fix** | Kept side by side | section 4 |
+| **Zhefan's play against the great wolf** | Done for A9 and runs 3 and 5; **revision 6 not yet played** | `PLAYTEST-2026-12-09.md` (two sessions), `PLAYTEST-2026-12-12.md` (two sessions) |
+| **Persistence tests** | 7 suites, 0 failures | section 2 |
+| **Quit and relaunch** | Done by Zhefan | `PLAYTEST-2026-12-12.md`, first session: "quit and relaunch showing my best time" among the checks where they found no problems |
+| **The whole game** | Title to end screen by input only: `test_session` 9/0 | section 2; played by Zhefan in the editor's window (both 2026-12-12 sessions) |
+| **The menu by keyboard** | `test_title_menu` 13/0, `test_pause_menu` 11/0, `test_end_screen` 7/0, `test_story_scenes` 10/0, `test_tips_card` 7/0 ×3 | section 2 |
+| **Export** | **Release exported and launched by Claude Code; played by Zhefan: pending** | section 5 |
+| **Frame budget** | Measured; inside budget | `PERFORMANCE.md` |
+| **Pitch ledger** | 11 items: 4 delivered, 4 changed, 3 dropped; 4 additions | section 7 |
+| **Human playtests by others** | None in A10; A9's tryout by Zhefan's roommate (exercise 1, `teach/TRYOUT-2026-12-09.md`) | — |
+| **Films** | **Pending** | — |
+
+## 2. Every suite, final counts
+
+From `logs/a10-run6/after-rewrites/SUMMARY.txt` (90 runs: 80 test runs, 4 audit runs, 6 teach runs), confirmed by
+the run-6 end rerun (`logs/a10-run6/end/SUMMARY.txt`). Each line is `WALKER TESTS: <checks> checks / <failures>
+failures` from the suite's log; 0 wrapper error lines in every run. The real save folder (96 files) was byte-identical
+before and after.
+
+| Suite | Rates | Checks / failures | Since |
+|---|---|---|---|
+| a3_assets | 60 | 22 / 0 | A3 |
+| audio | 60 | 13 / 0 | A2 |
+| cast | 60 | 11 / 0 | A2 |
+| flow | 60 | 14 / 0 | A2 |
+| player | 60 | 11 / 0 | A2 |
+| sound_triggers | 60 | 11 / 0 | A2 |
+| wolf | 60 | 13 / 0 | A2 |
+| materials | 60 | 32 / 0 | A5 |
+| fireball_impact_config | 60 | 54 / 0 | A6 |
+| fireball_trail_config | 60 | 32 / 0 | A6 |
+| hurt_tint | 30, 60, 144 | 17 / 0 | A5 |
+| fireball_impact | 30, 60, 144 | 14 / 0 | A6 |
+| fireball_trail | 30, 60, 144 | 20 / 0 | A6 |
+| clip_run | 60 | 17 / 0 | A7 |
+| clip_lunge | 60 | 18 / 0 | A7 (one assertion rewritten, `9e53dad52`) |
+| clip_flicker | 60 | 12 / 0 | A7 |
+| anim_structure | 60 | 11 / 0 | A7 |
+| pin_behaviour | 30, 60, 144 | 16 / 0 | A7 (the small wolves' pin, unchanged) |
+| anim_edges | 30, 60, 144 | 25 / 0 | A7 |
+| afterimage | 30, 60, 144 | 6 / 0 | A7 |
+| state_transitions | 30, 60, 144 | 17 / 0 | A7 |
+| boss_rules | 30, 60, 144 | 36 / 0 | A9 (six assertions rewritten `e89ff9546`, expectations `a97dc9b69`) |
+| boss_debug | 30, 60, 144 | 20 / 0 | A9 |
+| boss_structure | 60 | 12 / 0 | A9 |
+| boss_entry | 60 | 12 / 0 | A9 (one assertion rewritten, `e89ff9546`) |
+| boss_hysteresis | 30, 60, 144 | 7 / 0 | A10 run 2 |
+| boss_pause | 30, 60, 144 | 8 / 0 | A10 run 2 |
+| boss_rock_sight | 30, 60, 144 | 12 / 0 | A10 run 3 |
+| save_missing | 60 | 5 / 0 | A10 run 2 |
+| save_corrupt | 60 | 15 / 0 | A10 run 2 |
+| save_newer | 60 | 10 / 0 | A10 run 2 |
+| save_roundtrip | 60 | 7 / 0 | A10 run 2 |
+| save_unwritable | 60 | 7 / 0 | A10 run 2 |
+| save_isolation | 60 | 7 / 0 | A10 run 2 (asserts the real save folder unchanged) |
+| save_pause_time | 60 | 5 / 0 | A10 run 3 |
+| title_menu | 60 | 13 / 0 | A10 run 3 |
+| pause_menu | 60 | 11 / 0 | A10 run 3 |
+| story_scenes | 60 | 10 / 0 | A10 run 3 (key sequence rewritten, `49e38a7f9`) |
+| end_screen | 60 | 7 / 0 | A10 run 3 (key sequence rewritten, `49e38a7f9`) |
+| gallery | 60 | 6 / 0 | A10 run 3 (5 → 6 checks, `45e4b4352`) |
+| session | 60 | 9 / 0 | A10 run 3 (key sequence rewritten, `49e38a7f9`) |
+| boss_cooldown | 30, 60, 144 | 9 / 0 | A10 run 4 (one assertion rewritten, `49e38a7f9`) |
+| rock_hiding | 30, 60, 144 | 11 / 0 | A10 run 5 |
+| dash | 30, 60, 144 | 14 / 0 | A10 run 6 |
+| move_feedback | 30, 60, 144 | 4 / 0 | A10 run 6 |
+| tips_card | 30, 60, 144 | 7 / 0 | A10 run 6 |
+
+Commands: `APPDATA=E:/7270/scratch-appdata ./scripts/run-test.sh test_<suite>.gd <rate>` from this folder (the A7
+edge suites with a 300 s timeout, `CLAUDE.md`). The A10 tests drive the game only through `Input.parse_input_event`
+and mouse events and read only what the test contract allows (`CHANGE-BRIEF.md` section 2). One accepted exception:
+`test_boss_hysteresis` sets `player.invulnerable = 30.0` as a fixture to reach the 60–72 px band (revision 2).
+
+**Mutations** (each planted, run, caught, restored; logs beside each run):
+
+| Run | Mutation | Caught by |
+|---|---|---|
+| 2 | `CHASE_RESTART := 60.0` (no hysteresis) | `test_boss_hysteresis` 7 / 5 |
+| 2 | the great wolf `PROCESS_MODE_ALWAYS` (ticks while paused) | `test_boss_pause` 8 / 4 |
+| 2 | a newer save version treated as valid | `test_save_newer` 10 / 8 |
+| 2 | the boss room sets the default save path itself | `test_save_isolation` 6 / 2 (a stray file appeared in the scratch `user://` only) |
+| 2 | one hash in the real-folder manifest changed | `test_save_isolation` 7 / 1 |
+| 3 | the rock without its body layer | `test_boss_rock_sight` 12 / 8 |
+| 3 | Space back in `ui_accept` | `test_title_menu`, `test_pause_menu` 11 / 2, `test_end_screen` 7 / 1 |
+| 3 | a story scene unpauses on its closing tick | `test_story_scenes` 10 / 1 |
+| 3 | the gallery's rock collider disabled | `test_gallery` 5 / 2 |
+| 4 | the boss room does not set the longer interval | `test_boss_cooldown` 9 / 2 |
+| 6 | the dash does not protect | `test_dash` 14 / 1 (HP 5 → 3) |
+| 6 | no ARMOURED text | `test_move_feedback` 4 / 2 |
+| 6 | no tips card | `test_tips_card` 7 / 4 |
+
+Logs: `logs/a10-run2/mutation-*.log`, `logs/a10-run3/mutation-rock-without-layer-7_60fps.log`,
+`logs/a10-run3/front-door-mutations/`, `logs/a10-run4/mutations/`, `logs/a10-run6/mutations/`.
+
+**Assertions changed in A10, each approved by Zhefan before it was committed, old and new values in the commit and
+in HANDOFF:** six A9 boss assertions for the rock that stops the wolf (`e89ff9546`); boss-room expectations for the
+doubled interval (`cb9e651ab`) and for the rock stopping fireballs (`a97dc9b69`); `test_clip_lunge`'s patrol
+visibility for the run cycle (`9e53dad52`); four key sequences or checks for revision 6's tips card and fireball bar
+(`49e38a7f9`). Two of those four (`test_end_screen` and the level-1 cue in `test_boss_cooldown`) were approved after
+Claude Code stopped on them: revision 6 named only the story and session tests (HANDOFF, run 6).
+
+## 3. Predictions and failure cases (`CHANGE-BRIEF.md` section 7)
+
+| Prediction or failure case | What happened | Evidence |
+|---|---|---|
+| **P1** Hiding behind the rock after a hit: the wolf stands at or on her for the rest of the 180 ticks without attacking | **Did not hold** on the A9 code: it walked into the rock, saw through it from inside and attacked (wind-up at tick 96 from 143 px; from hiding, tick 70 from 118.5 px). After the fix (revision 3, the rock stops its body and blocks sight from inside) the prediction's behaviour holds: CHASE for 180 ticks, then PATROL, no attack | section 4 |
+| **P1b** Standing exactly at 160 px | It winds up at tick 0 and the branch is committed for 109 ticks, so the boundary cannot flicker; the 60 px chase-stop distance could, and got the 60/72 px hysteresis | audit `at_160` (HANDOFF run 2); `test_boss_hysteresis` |
+| **P2** Without the test-mode rule, the boss tests would save through game code | Saving is opt-in (only the title's Start sets the path). The mutation where the room sets the path itself wrote a stray file into the scratch `user://`, caught by `test_save_isolation`; the backstop kept the real folder unchanged | mutation `room-sets-default-path` |
+| **P3** Files a fresh-clone import creates | **Pending** (the clean clone) | — |
+| **P4** Without templates: release fails naming the 4.7.2 template path; pack succeeds | **Held.** `--export-release` exit 1: "Cannot export project with preset "Windows Desktop" due to configuration errors", naming `.../export_templates/4.7.2.stable/windows_debug_x86_64.exe` and `windows_release_x86_64.exe` (message in Chinese, the editor's locale); `--export-pack` exit 0, 6,191,668 bytes | `logs/a10-run6/export/no_templates_release.log`, `no_templates_pack.log` (run with `APPDATA` pointed at an empty folder) |
+| **F1** A boss test records a best time into the real `user://` | Did not happen: the real folder byte-identical before and after every full rerun (86 → 88 → 96 files over the runs; the new files are Godot's own logs and shader caches, appearing between runs) | `test_save_isolation`; each `SUMMARY.txt` |
+| **F2** On Windows, renaming the tmp over an existing save leaves only the tmp | Did not happen: the rename over an existing file works and leaves no tmp; over a read-only file it fails, the old content stays and the code removes the tmp. Whether the replace is atomic is not known | `test_save_roundtrip`, `test_save_unwritable`; HANDOFF run 2 |
+| **F3** No menu button has focus after returning | Did not happen: focus on Start after every scene start and after returning from a game or the end screen; on Resume when the pause menu opens | `test_title_menu`, `test_pause_menu`, `test_end_screen`, `test_session` |
+| **F4** Pausing during a wind-up changes its length | Did not happen: paused mid-telegraph, the wind-up still gets its 45 unpaused ticks at 30, 60 and 144; paused ticks do not count in the fight's time | `test_boss_pause`, `test_save_pause_time` |
+| **F5** The pack ships `tests/`, `teach/`, `youtube/` or logs | Those never shipped; the first pack shipped other unwanted files (17 `previews/` scenes, two `showcase3d` experiment scenes, the audio and sprite edit-log JSONs). Fixed in the preset; the third pack is clean | section 5 |
+| **F6** The run cycle changes more than the animation in the small wolf's pin | **Prediction wrong**: the A7 pin records no animation, so nothing needed re-pinning; `test_pin_behaviour` 16/0 at every rate throughout. What changed was one `test_clip_lunge` assertion (which node shows during patrol), approved after Zhefan's look check | revision 1; `9e53dad52` |
+| **F7** The level-1 backdrop changes a node path or a tick of the A7 pin | Did not happen: every suite equal line for line before and after `b0ebc6eb9` | HANDOFF run 5 |
+| **F8** The backdrop makes sprites hard to read or costs too much | Frame time: the backdrop costs about 0.35 ms GPU per frame at 640 × 360 (`PERFORMANCE.md`). Contrast (my pixel method, not A7's): mage 2.62 → 2.64 against the cave, the gold telegraph 2.58–2.59, the fireball 9.58 → 7.62 (HANDOFF runs 4 and 5). Zhefan found no readability problems in their second session | `PERFORMANCE.md`; `PLAYTEST-2026-12-12.md` |
+| **F9** A story scene left open lets the tree tick or moves the player | Did not happen: with a scene open, holding D for 90 frames and moving the mouse move nobody, and the room tick stays 0; the same for the tips card at 30, 60, 144 | `test_story_scenes`, `test_tips_card` |
+
+## 4. Inspect-and-revise cycles
+
+Each started from an observation, went into a dated revision of `CHANGE-BRIEF.md` written from Zhefan's decision, and
+ended with every suite rerun.
+
+1. **A9 playtest → the chase** (A9, kept for the record): far away they could hit the wolf freely, and both wolves slid
+   on one frame (`PLAYTEST-2026-12-09.md`). Chase: `f305e33d1`, `91e99346e`. The run cycle was deferred to A10.
+2. **Run 1's inspection → revision 1** (`2023fc6a7`): no read-only state, a chase-stop boundary with no margin, the
+   saving rules. Built in run 2 (`0959c0344`, `e868a4379`).
+3. **The audit and the rock.** Run 2's audit (`audit/audit_hide_after_hit.gd`) showed P1 did not hold. Revision 2
+   (`326b8c5eb`): fix the sight. The sight fix alone (`logs/a10-run3/fix-check/`) still let the wolf attack (wind-ups
+   at 116 and 90), and an A9 assertion would change, so Claude Code stopped. Revision 3 (`cf593463b`): the rock stops
+   the great wolf's body. Built `fc0919d74`; six A9 assertions rewritten with approval `e89ff9546`.
+
+   | Audit `hide_after_hit` (60 fps) | Result | Log |
+   |---|---|---|
+   | before (A9 code) | TELEGRAPH at 96 (hide after hit), at 70 (hit from hiding); player ends at 1 HP | `logs/a10-run2/audit_hide_after_hit_before-hysteresis_60fps.log` |
+   | sight from inside only | TELEGRAPH at 116 and 90 | `logs/a10-run3/fix-check/` |
+   | rock stops the wolf (final) | CHASE 180 ticks, then PATROL; no attack | `logs/a10-run3/audit_hide_after_hit_rock-stops-wolf_60fps.log` |
+
+   A variant where the lunge passes the rock was measured and not taken: it failed the seeded-pause check at 144 fps,
+   unexplained (`logs/a10-run3/experiment-lunge-passes-rock/`).
+4. **First A10 playtest → revision 4** (`e70b6a762`, `83c66cfaf`): the A3 assets missing from the levels, the gallery
+   unclear, the rock looking like a door, too easy. Interval doubled in the boss room (`8cfb1847a`, `cb9e651ab`), the
+   gallery line (`45e4b4352`), the cave backdrop and the rock from `rock.glb` (`99576a30e`).
+
+   | Audit `hide_and_shoot`, DEAD tick at 60 | Run 4 before | Run 4 after the interval | Run 5 after the hiding rock |
+   |---|---|---|---|
+   | far side (player 60) | 258 | 438 | never: wolf HP 10, 22 casts stopped by the rock |
+   | behind the rock (265) | 211 | 391 | never: wolf HP 10 |
+   | open floor (360) | 203 | 405 | not won: wolf HP 2, player HP 1 |
+
+   Logs: `logs/a10-run4/audit-before/`, `logs/a10-run4/after-interval/`, `logs/a10-run5/after-hiding-rewrites/`.
+5. **Zhefan's look check of run 4 → revision 5** (`4938d3b79`, addendum `d61abd7af`): the rock as a hiding place
+   (`bfa1a413e`, `a97dc9b69`), the run cycle redone from the lunge's poses (`72d0cfe97`), the look in all three scenes
+   (`8ee902143`, `b0ebc6eb9`, `7fb24ffc5`).
+6. **Second A10 playtest → approval and revision 6** (`6626d938b`, `9e53dad52`, `da826aab7`): hiding, the look, level
+   1's cave, the title and the run cycle found fine; the game "reads well but plays thin". Dash, feedback text, two
+   bars, tips card (`6a37a5646`, `49e38a7f9`). **Not yet played.**
+
+## 5. Export
+
+- **Preset** `walker-magic-zhefan/export_presets.cfg` (`8a47dbc89`): one preset, "Windows Desktop", release, no
+  credentials, codesign off, `.pck` beside the `.exe`. Exclude filter: `tests/*, teach/*, youtube/*, logs/*,
+  screenshots/*, audit/*, *.md, previews/*, showcase3d/hint_experiment.tscn, showcase3d/material_compare.tscn,
+  *edit-log.json`. `build/` is in `.gitignore`. Templates: installed by Zhefan (Windows x86_64); copied read-only into
+  the scratch `APPDATA` so every export ran with the backstop on.
+- **Pack listing** (`tools/pck_list.py`, pack format 4; `logs/a10-run6/export/pack_{1,2,3}_listing.txt`):
+
+  | Pack | Files | Verdict |
+  |---|---|---|
+  | 1 | 266 | **Wrong**: shipped `previews/` (17), two `showcase3d` experiment scenes, edit-log JSONs |
+  | 2 | 238 | `assets/sprites/edit-log.json` still shipped |
+  | 3 | 237 (6,169,352 bytes of content) | **Right**: nothing from `tests/`, `teach/`, `youtube/`, `logs/`, `screenshots/`, `audit/`, no `.md` |
+
+  Must ship, present in pack 3: every game scene (`game/` main, level 1, boss room, title, gallery; `features/`,
+  `effects/`, `ui/`, `showcase3d/prop_room`); `chest.glb`, `crystal.glb`, `rock.glb` (imported); the six portraits;
+  the music loop and five sound effects; the five shaders in `shaders/`. `design/`, `docs/`, `tools/` and `youtube/`
+  carry `.gdignore` and are never imported.
+- **Release** (`--export-release "Windows Desktop"`, exit 0, `logs/a10-run6/export/export_release.log`; its `.pck`
+  lists the same 237 files):
+
+  | File | Bytes | SHA-256 |
+  |---|---|---|
+  | `build/windows/walker-magic.exe` | 109,127,680 | `82ad37c2864f2bbfbfbf366b3d8296f71c24963a6a0dc3267c5feb05f29afeb3` |
+  | `build/windows/walker-magic.pck` | 6,191,668 | `8a1704035109e6ab6057a23263b20d27862e6a9e8b331611838a55a5ce721dbc` |
+
+- **Launch** by Claude Code: `APPDATA=E:/7270/scratch-appdata timeout 120 ./build/windows/walker-magic.exe --quit-after
+  300`, a window, exit 0 after 4 s, Forward+ on the RTX 5060, no errors (`launch_stdout.log`, `launch_godot.log`).
+- **State claimed: export-ready, not yet verified by a person.** Played by Zhefan: **pending**.
+
+## 6. Frame budget
+
+See `PERFORMANCE.md`. Final game: mean frame 0.65–0.69 ms with the backdrop at 640 × 360 in a window (about 0.35 ms
+of it GPU); the great wolf's tree 38–40 µs per agent per frame against the room without wolves (budget 50); the A6
+effects 29.1 and 19.7 µs of their own. Not measured: the exported game, 1080p.
+
+## 7. The pitch ledger
+
+The A8 pitch's "will exist" list (`pitch-a8/PROJECT-BRIEF.md`), against the prediction in `CHANGE-BRIEF.md` section 6.
+Changed items point to their entry in `FRICTIONAL.md` (A10 section).
+
+| Will exist (A8) | Outcome | Evidence | Against the prediction |
+|---|---|---|---|
+| Two to three 3D cave levels and the HD-2D camera | **Changed**: two levels, 2D gameplay, a real 3D cave behind both rooms and the title, a following 3D camera, depth of field, fog, lights | `99576a30e`, `8ee902143`, `b0ebc6eb9`, `7fb24ffc5`; FRICTIONAL "The HD-2D cave" | As predicted; the title got the cave too |
+| The sprites placed in 3D | **Changed**: in front of the cave; in the gallery the mage walks among the A3 props | `test_gallery`; FRICTIONAL "The HD-2D cave" | As predicted (the gallery mage is a walkable body, not only a billboard) |
+| The look (GDD section 10) | **Changed**: DOF, fog, shafts, fire lights, crystals, embers, fireball light, impact sparks, **camera shake**, the fall's burst; A7 and A9 effects kept; hit-stop and the boss title card dropped | run 5 commits; FRICTIONAL "The look" | **Differs**: camera shake was predicted dropped and is built |
+| The four story scenes | **Changed**: three scenes, plus a tips card | `test_story_scenes`, `test_tips_card`; FRICTIONAL "Story scenes" | As predicted, plus the tips card |
+| The heal spell | **Dropped** (time) | — | As predicted |
+| The great-wolf boss | **Delivered** | `test_boss_*`; PLAYTEST files | As predicted, with the rock as a hiding place added |
+| Spikes and a rolling boulder | **Dropped** (time) | — | As predicted |
+| The chest-and-campfire rest point | **Dropped** (time); the chest is in the 3D Gallery | `test_gallery` | As predicted |
+| A title and an end screen | **Delivered** | `test_title_menu`, `test_end_screen`, `test_session` | As predicted |
+| The Windows export | **Delivered** by the brief's own condition ("if the release export runs"): exported and launched by Claude Code, exit 0; played by Zhefan: pending | section 5 | As predicted; their play still pending |
+| A test report for the slice | **Delivered** | this file | As predicted |
+
+**Counts:** 4 delivered, 4 changed, 3 dropped (11 items).
+**Not in the pitch, added:** the wolves' run cycle (A9's known limitation, delivered `72d0cfe97`), the dash, the
+read-the-move feedback with the two cooldown bars, and the tips card (revision 6).
+
+## 8. Still pending, or unverified
+
+- **Pending:** Zhefan playing the exported `.exe` (launch, a full session, the menus, quit); the clean clone; the films.
+- **Not yet played by a person:** revision 6 (the dash, "INTERRUPT!" and "ARMOURED", the two bars, the tips card, the
+  controls hint). Screenshots in `screenshots/feel_*.png`; the bars are 10 px and their dark outline is hard to see
+  against the cave in them.
+- **Human AI check missing:** standing at the edge of the great wolf's sight, and reappearing while it searches.
+- **Not measured:** the exported game's frame time; 1080p; GPU particle cost on the final game; why Effect A's CPU
+  price rose from 8.2 to 29.1 µs; why the cost load sees no CHASE.
+- **Not known:** whether Godot's rename over an existing save is atomic.
+
+---
+
+*Assignment 9's TEST-REPORT follows, unchanged (divider added 2026-12-12). Its file paths and counts describe the A9
+game; the A10 counts above supersede them.*
+
 # TEST-REPORT — Assignment 9: a behaviour tree for the great wolf
 
 Written by Claude Code (agent) from the committed logs and records only. Every number below is copied from the log or

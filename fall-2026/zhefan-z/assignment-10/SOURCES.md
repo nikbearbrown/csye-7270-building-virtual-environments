@@ -1,3 +1,73 @@
+# SOURCES — Assignment 10: The Little Flame Witch, finished
+
+*Written 2026-12-12 by Claude Code (agent) from the committed records. The Assignment 9 SOURCES is kept unchanged
+below the divider. The game's full asset provenance (every prompt, accepted and rejected output, and edit since
+Assignment 2) is in `walker-magic-zhefan/SOURCES.md`, with per-folder records beside the assets.*
+
+## Starting point
+
+Zhefan Zhang's own game, walker-magic, from Assignment 9 at `b0bc5a2f` (copied as `00e171313`, with the A8 GDD and pitch
+brief from `1020be79`). Everything new in Assignment 10 was built in this repository.
+
+## Assets in the game
+
+| Asset | Source | Terms | Record |
+|---|---|---|---|
+| Mage and wolf sprites, FX, cave tiles and background (A2) | Generated with Google Gemini (Gemini app) from Zhefan's prompts, edited | Google Terms of Service and Generative AI Additional Terms | `walker-magic-zhefan/SOURCES.md` |
+| The great wolf | the A2 wolf sprites at twice the size; the A7 cutout rig (two parts cut from the A2 lunge frame) | as above | `CLAUDE.md`, clip 2 |
+| Both wolves' run cycle (A10) | keyed on the A7 rig from the lunge's two poses; no new art | as above | `72d0cfe97`, `walker-magic-zhefan/tools/make_run_cycle.py` |
+| Six portraits (title, story scenes, end screen) | Zhefan's generated A8 art, **generated with Gemini**, keyed and resized by a script; labelled generated in the title's credits line | Google terms, as above | `walker-magic-zhefan/assets/portraits/SOURCES.md`, `e8e091f29` |
+| `rock.glb`, `crystal.glb`, `chest.glb` (A3) | built in Blender in Assignment 3 by Claude Code through the Blender MCP, after Zhefan approved its plan; Zhefan's own screenshots there include a hand edit of the crystal | Zhefan's project | `walker-magic-zhefan/docs/a3/youtube/claude-liam-walker-magic-3d-assets-gamedev/SOURCES.md` |
+| Rock 01 texture (A5 rock material) | Poly Haven, Rob Tuytel | **CC0** | `walker-magic-zhefan/assets/textures/rock_01/ATTRIBUTION.md` |
+| Spark and smoke textures (A6) | written by code (`tools/write_fx_textures.gd`) | no third-party content | `walker-magic-zhefan/assets/textures/fx/ATTRIBUTION.md` |
+| The 3D cave backdrop, the look, the bars, the menus, the dash trail (A10) | built in Godot from primitives, the A3 `.glb` props and code | no third-party content | runs 4–6 in `HANDOFF.md` |
+| Music, `MUS-LOOP` (A2) | Google Gemini app, music generation (Lyria) | Google terms | `walker-magic-zhefan/SOURCES.md`, Music |
+| Five sound effects (A2) | Stable Audio Open 1.0, run locally in ComfyUI (T5-base text encoder) | Stability AI Community License; ComfyUI GPL-3.0 (tool, not shipped); T5-base Apache-2.0 | `walker-magic-zhefan/SOURCES.md`, Sound effects |
+| Fonts in the game | Godot's built-in default font | Godot's licence (MIT; the default font's own licence ships with the engine) | `walker-magic-zhefan/SOURCES.md`, Code-drawn |
+| Shaders in `walker-magic-zhefan/shaders/` | hand-written by Zhefan (A5–A7) | Zhefan's | `CLAUDE.md`, Ownership |
+
+## Tools and models
+
+- **Godot 4.7.2-stable** (official build `ed1daf0bf`), MIT; the Windows export templates for 4.7.2, installed by Zhefan
+  through the editor's Export Template Manager. The exported `.exe` is Godot's release template (MIT, Godot Engine
+  contributors) with this game's `.pck` beside it.
+- **Claude Code** (Opus 5.5) and **Claude** (claude.ai), through Zhefan's Northeastern access; nothing paid beyond it.
+- **Google Gemini** (images, and music through Lyria), **Stable Audio Open 1.0** (sound effects), as above.
+- **Blender** with the Blender MCP (A3, the three props).
+- **Walker** (`github.com/nikbearbrown/walker`): its GDD prompt `prompts/zelda-gdd.md` read at commit
+  `a596b23b1533c090ea9a862512c2da0e95340e0e` for the A10 section of `GDD.md` (no local checkout was found under
+  `E:/7270`).
+- **Brutalist** (`github.com/nikbearbrown/brutalist.art`) and **Kokoro** text-to-speech (run locally, narrator "Liam"):
+  the A9 film; the A10 films are pending.
+- Python 3 for `tools/pck_list.py` (the pack listing), `tools/measure_contrast.py` and `tools/make_run_cycle.py`;
+  Git and Git Bash on Windows.
+
+## People
+
+- **Zhefan Zhang**: the game, every decision, the playtests (`PLAYTEST-2026-12-09.md`, `PLAYTEST-2026-12-12.md`).
+- **Zhefan's roommate**, who programs, worked the A9 teaching package's exercise 1 on 2026-12-09
+  (`teach/TRYOUT-2026-12-09.md`); not named. No other person played the A10 game (recorded).
+
+## Labour separation (disclosure)
+
+- **Zhefan:** chose what to build and in what order, wrote or approved every decision in `CHANGE-BRIEF.md` and its six
+  dated revisions, played the game twice in A10 and approved every changed assertion after a stop.
+- **claude.ai:** drafted the brief, the revisions, the prompts, the save rules (from Module 15's corrected rules), the
+  test contract and the predictions from Zhefan's decisions, and wrote up the playtests from Zhefan's words.
+- **Claude Code:** wrote all code, scenes and tests, ran every check, mutation, audit, cost run and export, and wrote
+  `HANDOFF.md`, `PERFORMANCE.md`, `TEST-REPORT.md` and this file's A10 section from the records.
+- **The stage reached:** the course's names for the stages of labour separation are in the course's assignment text,
+  outside this folder, which this agent may not read (`CLAUDE.md`); the stage name is **for Zhefan to fill**. What the
+  records show: the human sets goals, rules and order, judges by playing, and approves every change to an existing
+  check; the agents draft and build; no change to an existing assertion went in without a recorded approval.
+- **The five capacities**, each with a concrete moment, are in `FRICTIONAL.md` (A10 section): problem awareness (the A9
+  playtest), problem formulation (R1–R8 before any code), task orchestration (the order of the runs), interpretive
+  judgement (the rock as a hiding place) and executive integrity (the HD-2D cave held from the GDD to A10).
+
+---
+
+*Assignment 9's SOURCES follows, unchanged (divider added 2026-12-12).*
+
 # SOURCES — Assignment 9
 
 ## Starting point

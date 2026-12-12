@@ -130,3 +130,144 @@ A simple story, told in four short, skippable scenes with portraits: the witch g
 - 2D gameplay with a 3D backdrop, or 3D bodies held to a plane? I will find out with the one-room test.
 - Two levels or three? I will decide after the first level is playable.
 - Will the pixel sprites read well under depth of field and coloured light? I will check it in captures from the first room.
+
+---
+
+## Assignment 10 update (2026-12-12): what exists now
+
+*Added 2026-12-12 by Claude Code (agent) at Zhefan's request; everything above this line is the Assignment 8 GDD
+(version 2.0, 2026-11-21) and is kept as written. This section follows Walker's GDD prompt (`prompts/zelda-gdd.md` in
+github.com/nikbearbrown/walker, read at commit `a596b23b1533c090ea9a862512c2da0e95340e0e`, 2026-11-21; that file says
+it was superseded on 2026-09-18 by Walker's `gdd/` skill and is kept as the earlier prose version): stable IDs, and each
+item labelled by what the evidence shows. It records the design as built; it changes none of Zhefan's decisions.*
+
+**Labels.** **Proposed**: in the design, not built. **Implemented**: in the game's code and scenes, with no automated
+check of its own. **Tested**: implemented and checked by a committed test through the real game loop (input only for
+the A10 tests). **Human-checked**: Zhefan played it and recorded the check (PLAYTEST files). **Human decision pending**:
+built or not, it waits on a decision or a play check by Zhefan. **Dropped**: decided against (the reason is given).
+Tests are under `walker-magic-zhefan/tests/`; the counts and rates are in `TEST-REPORT.md`.
+
+**Game revision.** Branch `zhefan-z/assignment-10`; the game's state is the commit this section is committed in.
+Engine Godot 4.7.2-stable, Forward+, Windows desktop; physics 60 ticks per second.
+
+### A10.1 Vision and pillars
+
+Unchanged (sections Vision and 1). Two design facts changed since version 2.0: the game is two levels (level 1 and the
+boss room), and the 3D cave is a backdrop behind 2D gameplay, the fallback named in section 15 (Zhefan's decision,
+CHANGE-BRIEF section 4b).
+
+### A10.2 Player-experience goals
+
+| ID | Goal (section 3) | Status | Evidence |
+|---|---|---|---|
+| G1 | Small but capable: an early fireball cancels a lunge | Tested; human-checked | the small wolf: `test_wolf`, `test_pin_behaviour`; the great wolf's red interrupt: `test_boss_rules` (R3), `test_move_feedback` ("INTERRUPT!"); PLAYTEST-2026-12-09 |
+| G2 | Safe and warm at a campfire | Dropped | the campfire was dropped (CHANGE-BRIEF section 6) |
+| G3 | Tension at the great wolf's entrance | Implemented; human decision pending | the before scene (`test_story_scenes`); the boss title card was dropped (section 6); whether the entrance creates tension is a play judgement not recorded |
+| G4 | Relief when the great wolf is beaten | Implemented; human-checked in part | the fall's burst and shake (run 5, PLAYTEST-2026-12-12 second session), the after scene, the end screen (`test_end_screen`) |
+
+### A10.3 Mechanics
+
+| ID | Mechanic | Input | Rules (units) | Status | Evidence |
+|---|---|---|---|---|---|
+| M1 | Move | A / D, arrows | 110 px/s; ground accel 900 px/s² | Tested | `test_player`, `test_pin_behaviour` |
+| M2 | Jump | Space, W, Up | apex 60 px; coyote 0.08 s; buffer 0.10 s | Tested | `test_player`, `test_state_transitions` |
+| M3 | Aim and cast | mouse, left click | fireball 260 px/s; cooldown 0.35 s in level 1, 0.70 s in the boss room (revision 4) | Tested; human-checked | `test_cast`, `test_boss_cooldown`; PLAYTEST-2026-12-12 (first session asked for the longer interval) |
+| M4 | Dash (new, revision 6, `6a37a5646`) | Shift | 6 ticks (0.10 s), 60 px, the way she moves or else faces; no gravity during it; cannot be hurt during it; 120 ticks (2.0 s) cooldown; none while paused, in a story scene or a menu | Tested; human decision pending (not yet played) | `test_dash` at 30, 60, 144 |
+| M5 | Hide behind the rock (revision 5) | move | she is drawn behind the rock, which turns half transparent while she overlaps it; the rock stops her fireballs and the great wolf's body, not her | Tested; human-checked | `test_rock_hiding`, `test_boss_rock_sight`; PLAYTEST-2026-12-12 second session |
+| M6 | Heal | — | — | Dropped | time (CHANGE-BRIEF section 6) |
+| M7 | Interact (chest, campfire) | — | — | Dropped | time; the chest appears in the 3D Gallery |
+| M8 | Lose and restart | R; automatic reload | pit or 0 HP reloads the room after 1.2 s; R after a clear or the wolf's fall | Tested | `test_flow`, `test_boss_entry` |
+
+Edge cases of M4, each checked by `test_dash`: a dash into the great wolf's lunge costs no HP and passes through it; a
+dash started at the wind-up's first tick is over before the lunge arrives and costs 2 HP; Shift on a story scene closes
+or advances it like any key and never dashes; Shift with the pause menu open does nothing then or after resuming.
+
+### A10.4 Systems
+
+| ID | System | Status | Evidence |
+|---|---|---|---|
+| S1 | Small wolves: patrol, growl, lunge, recover; growl cancel | Tested (A7 pin) | `test_pin_behaviour`, `test_anim_edges` |
+| S2 | The great wolf: a behaviour tree (A9), with chase-stop hysteresis 60/72 px, pause-safe wind-up, the rock blocking its sight from inside | Tested; human-checked | `test_boss_rules`, `test_boss_hysteresis`, `test_boss_pause`, `test_boss_rock_sight`; PLAYTEST-2026-12-09 |
+| S3 | Health: 5 hearts, hurt tint, blink, 1.0 s invulnerability | Tested | `test_hurt_tint`, `test_player` |
+| S4 | Best time (persistence): `{"version":1,"best_ticks":N}` at `user://best_time.json`; missing, corrupt, newer and unwritable cases | Tested; human-checked (quit and relaunch, PLAYTEST-2026-12-12 first session) | `test_save_*` |
+| S5 | Read-the-move feedback (new, revision 6): "INTERRUPT!" on a stagger, "ARMOURED" on a gold-armour hit, 45 ticks | Tested; human decision pending (not yet seen in play) | `test_move_feedback` at 30, 60, 144 |
+| S6 | Two cooldown bars above the witch (revision 6; the fireball bar keeps run 4's ready-cue meaning) | Tested; human decision pending | `test_dash`, `test_boss_cooldown` |
+| S7 | Hazards: spikes, rolling boulder | Dropped | time |
+| S8 | Campfire rest point | Dropped | time |
+
+### A10.5 World, narrative, characters
+
+| ID | Item | Status | Evidence |
+|---|---|---|---|
+| W1 | Level 1 (cave mouth) | Tested | the A7 pin and every A2-A7 suite |
+| W2 | The boss room (the den), the rock as a hiding place | Tested; human-checked | `test_boss_entry`, `test_rock_hiding` |
+| W3 | The 3D Gallery: the A3 rock, crystal and chest, the mage walkable, the rock's box collider | Tested; human-checked | `test_gallery`; PLAYTEST-2026-12-12 first session |
+| N1 | Three story scenes (opening, before, after) with the A8 portraits | Tested; human-checked | `test_story_scenes`, `test_session`; PLAYTEST-2026-12-12 first session |
+| N2 | The tips card before the before scene (revision 6) | Tested; human decision pending | `test_tips_card` at 30, 60, 144 |
+| N3 | The campfire scene | Dropped | with the campfire |
+| C1-C3 | The witch, the wolves, the great wolf | Implemented | sprites (A2), the wolves' run cycle (A10, below), portraits (A8 art, generated) |
+
+### A10.6 Art direction and sound
+
+| ID | Item | Status | Evidence |
+|---|---|---|---|
+| A1 | HD-2D cave backdrop (a real 3D cave behind the 2D layer) in the boss room, level 1 and the title | Implemented; human-checked | every suite unchanged after it (HANDOFF runs 4, 5); PLAYTEST-2026-12-12 second session |
+| A2 | Depth of field, fog, light shafts, fire lights, crystal glints | Implemented; human-checked | run 5 (`8ee902143`, `b0ebc6eb9`, `7fb24ffc5`) |
+| A3 | Fireball light, impact sparks, a short camera shake on a hit and on the fall, the fall's burst | Implemented; human-checked | run 5; PLAYTEST-2026-12-12 second session |
+| A4 | Both wolves' run cycle, from the lunge's two poses | Tested (structure); human-checked | `test_clip_lunge`, `test_boss_structure`; PLAYTEST-2026-12-12 second session (`72d0cfe97`, `9e53dad52`) |
+| A5 | The dash trail (the A7 afterimage method, for the witch) | Implemented; human decision pending | `features/player/dash_afterimage.gd`; screenshot `screenshots/feel_dash_trail.png` |
+| A6 | Hit-stop, a boss title card | Dropped | CHANGE-BRIEF section 6 |
+| A7 | Sprites lit by the scene | Changed | the sprites stand in front of the 3D cave, not inside it (section 6) |
+| SND1 | Music and five sound effects (A2) | Tested | `test_audio`, `test_sound_triggers` |
+| SND2 | Boss theme, growl, boulder rumble, campfire crackle | Proposed (not built) | none |
+
+Asset sources and licences are in `SOURCES.md`. Generated assets: the portraits (Gemini, labelled generated in the
+credits), the A2 sprites (Gemini), the music (Lyria), the sound effects (Stable Audio Open 1.0).
+
+### A10.7 Features (section 12), with what happened
+
+| Feature (section 12) | Tier | Status |
+|---|---|---|
+| The 3D cave with sprites placed in 3D and the HD-2D camera | Must | Changed: a 3D cave behind 2D gameplay, with a following camera (A1) |
+| Move, jump, aim and cast in 3D | Must | Changed: in 2D, in front of the 3D cave (M1-M3) |
+| Wolves with growl, lunge and the growl cancel | Must | Tested (S1) |
+| Two levels from title screen to end screen | Must | Tested (`test_session`: title, opening, level 1, boss room, end screen, by input) |
+| The great wolf boss | Must | Tested; human-checked (S2) |
+| HP, fail and restart | Must | Tested (S3, M8) |
+| The Windows build and a test report a stranger can rerun | Must | Export: see `TEST-REPORT.md` (release export made by Claude Code; played by Zhefan: pending). Report: `TEST-REPORT.md`. The clean-clone rerun: pending |
+| The heal spell, the chest and the campfire | Should | Dropped (time); the chest is in the 3D Gallery |
+| Spikes and the rolling boulder | Should | Dropped (time) |
+| The four story scenes with portraits | Should | Changed: three scenes (N1), plus the tips card (N2) |
+| Depth of field, bloom, the fireball as a light | Should | Implemented (A2, A3) |
+| Sprites lit by the scene | Should | Changed (A7) |
+| A third level | Could | Dropped |
+| Volumetric fog and light shafts | Could | Implemented (A2) |
+| Dust, drips, moss and crystal glints | Could | Implemented in part: dust and embers, crystal glints (run 5); no drips or moss |
+| Hit-stop, camera shake, impact flash | Could | Camera shake and impact sparks implemented; hit-stop dropped |
+| The boss title card and a lit title screen | Could | Lit title screen implemented (run 5); title card dropped |
+| Dash, read-the-move feedback, cooldown bars, tips card | — | Added in revision 6, not in the A8 pitch (M4, S5, S6, N2) |
+
+### A10.8 Out of scope, technical, risks (sections 13-15), revisited
+
+- **Save system:** section 13 said none; Zhefan decided to save one thing, the best fight time (CHANGE-BRIEF section 3,
+  S4). Still no saving of progress.
+- **Technical:** Godot 4.7.2, GDScript, Forward+; the Windows export preset is committed (`export_presets.cfg`).
+  Frame time: `PERFORMANCE.md` (measured at 640 x 360 from scripted runs, not at 1080p in the exported game; the 1080p
+  target of section 14 is not measured).
+- **Risk "moving the 2D game into 3D":** resolved by the fallback: 2D gameplay, 3D backdrop. Every earlier suite kept its
+  count through runs 4 and 5 (HANDOFF).
+- **Risk "cost of the look":** measured, `PERFORMANCE.md`.
+
+### A10.9 Open questions and pending human decisions
+
+- **D1.** Does the dash make the game easy again? Built to the numbers in revision 6; not yet played (pending).
+- **D2.** Are "INTERRUPT!" and "ARMOURED", the two bars and the tips card readable at normal speed with the sound off?
+  Screenshots exist (`screenshots/feel_*`); a human look is pending.
+- **D3.** The exported game: launch, a full session, the menus, quit (pending, Zhefan).
+- **D4.** The great wolf at the edge of its sight, and reappearing while it searches: not yet checked by a human
+  (CHANGE-BRIEF section 1's AI element; the automated rules are in `test_boss_rules`).
+- **D5.** The far-side damage gap noted in A9 (a still player far away killed the wolf during its gold wind-up): since
+  revision 5 the rock stops her fireballs, and the audit (`audit_hide_and_shoot`, HANDOFF run 5) measured that a
+  player standing at the far side or behind the rock never wins (wolf HP 10 after 21-22 casts at 30, 60, 144);
+  `test_boss_rules`' far-shooter check asserts it. Closed by the rock, as measured; whether the fight is now too hard
+  from the open floor is a play judgement (the run-5 audit's open-floor clicker did not win either: wolf HP 2-3).
