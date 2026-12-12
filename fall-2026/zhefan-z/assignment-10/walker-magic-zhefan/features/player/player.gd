@@ -48,6 +48,9 @@ var invulnerable := 0.0         # seconds left
 ## A10 (CHANGE-BRIEF revision 4): the time between casts. Level 1 keeps Tuning.CAST_COOLDOWN; the boss room sets
 ## its own on entry (game/boss_room.gd BOSS_CAST_COOLDOWN).
 var cast_cooldown_time := Tuning.CAST_COOLDOWN
+## A10 (CHANGE-BRIEF revision 5): physics layers that stop her fireballs (Fireball.stop_mask). 0 in level 1; the boss
+## room sets the rock's layer.
+var fireball_stop_mask := 0
 ## A10, read only: a click arriving now casts on the next physics tick. That tick first counts the cooldown and the
 ## knockback down by one step, then casts if both are 0 (_physics_process), so this repeats that arithmetic; failing
 ## or cleared, she never casts. The boss room's ready cue (ui/cast_ready_cue.gd) shows it.
@@ -132,6 +135,8 @@ func cast(aim: Vector2) -> void:
 	var fireball: Fireball = FIREBALL.instantiate()
 	fireball.direction = dir
 	fireball.position = origin
+	fireball.stop_mask = fireball_stop_mask
+	fireball.cast_from = ($CollisionShape2D as Node2D).global_position   # her body centre (A10 run 5)
 	get_parent().add_child(fireball)
 	_cast_cooldown = cast_cooldown_time
 	_cast_hold = Tuning.CAST_HOLD

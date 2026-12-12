@@ -3,7 +3,8 @@ extends Node2D
 ## Greybox: one screen, floor, two walls and a rock in the middle that blocks sight only (CHANGE-BRIEF scenario 2:
 ## the player behind it is out of the great wolf's sight; nothing collides with it). The player spawns at the left.
 ## A10 (CHANGE-BRIEF revisions 2 and 3): the rock blocks the great wolf's sight even from inside, and stops the great
-## wolf's body (WOLF_STOP_LAYER); it still stops nothing else, the player included.
+## wolf's body (WOLF_STOP_LAYER); it still stops nothing else, the player included. Revision 5: it stops her
+## fireballs too (Player.fireball_stop_mask), and she can hide behind it (features/level/rock_look.gd).
 ## Session flow as in level 1: HP 0 -> reload this room; Esc pause; M / N mute; when the great wolf is down, R
 ## fights it again. Enter does nothing here (there is no level 3).
 
@@ -49,6 +50,8 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	player.cast_cooldown_time = BOSS_CAST_COOLDOWN
+	# A10 (CHANGE-BRIEF revision 5): the rock stops her fireballs; hiding behind it is only defence.
+	player.fireball_stop_mask = SIGHT_LAYER
 	# A10: the ready cue above her hat (ui/cast_ready_cue.gd); added here, so player.tscn and level 1 are unchanged.
 	var cue := CastReadyCue.new()
 	cue.player = player
