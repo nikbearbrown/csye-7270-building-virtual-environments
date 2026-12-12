@@ -1,0 +1,30 @@
+Plan step 1 is approved: the test harness and R1 (CHANGE-BRIEF.md r2 records
+the approval, your corrections and the decisions Q1-Q5; read r1 and r2
+before you start).
+
+Implement only that step: tests/a9_rig.gd and tests/test_a9_r1_sense.gd as
+your plan describes them. Change no game code and no other file.
+
+Rules the tests must keep (from the brief and r2):
+- Real loop, --fixed-fps 60, Engine.physics_ticks_per_second 60,
+  Engine.time_scale 1, asserted as preconditions.
+- game.seed_rng(1729) after the scene is built, seed(1729) after the floor
+  is built, fixed_map_seed 1729, persist_sessions false.
+- The player walks by Input.parse_input_event mouse events at the screen
+  projection of a ground point (test_a7_pins.gd's send/hover/mouse).
+  Placements between ticks are allowed and print "PLACED (between ticks)".
+- Declared fixture writes only (r2 Q4), each printed when it happens. Never
+  write state, aggro, home_position or _rearm_timer; never call
+  _tick_physics, begin_chase, _tick_aggro, _reset, begin_return or any
+  other decision function.
+- One PASS/FAIL line per assertion, naming the rule (R1) and the id (A1...),
+  a positive control (F4), a final "RESULT: N checks, M failures" line, exit
+  1 on any failure.
+
+Run it through the wrapper, at least twice, and show the real output:
+./scripts/run-test.sh test_a9_r1_sense.gd 60 600
+The two runs must print the same values (determinism). Also run
+./scripts/run-test.sh test_guards.gd 60 600 once to show the existing
+suite is untouched. If an assertion fails, report it with the output; do
+not weaken an expected value or delete an assertion to get a pass. List
+what still needs a human at a screen. Do not commit.
