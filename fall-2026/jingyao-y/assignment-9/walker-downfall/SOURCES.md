@@ -81,3 +81,9 @@ Both clips use the game's own Sol art; the full record is
 
 The A5 cargo textures (Poly Haven "Rusty Metal Sheet", CC0, credited at tag
 `a5`) stay only because `test_materials` loads them.
+
+## A9 completion · 2026-12-12
+
+- Source of behaviour: existing game code in entities/enemy.gd and entities/guard_post.gd. No claims about a commercial game's internals. Student scope and prior translations are recorded in CHANGE-BRIEF.md and prompts/. The teaching handout copies the project brief, with agent-generated navigation, diagram, commands and extension. Earlier discussion also included AI suggestions for exercises. Human-authored tutorial prose still needs verification.
+- Codex work: 816831e5 (read-only visualization), 4044d4f1 (cost), e8b8ecce (comment only), a2f459e0 and 543bb3c3 (labs and captures). Geometry in the labs uses Godot primitives. No main-game assets are bundled in teach/.
+- Course Brutalist godot-waikthrough walker, Remotion scene components, Kokoro am_onyx, installed Bear Brown jingle. The film folder records the opening reconstruction, clip hashes, script, actual inputs and production limitations. No learner trial or invented feedback.
