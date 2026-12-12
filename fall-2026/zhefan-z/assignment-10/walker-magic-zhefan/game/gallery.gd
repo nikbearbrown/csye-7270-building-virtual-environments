@@ -9,9 +9,12 @@ extends Node3D
 
 const SPEED := 1.6          # m/s
 const LEFT_LIMIT := -3.4    # the camera's left edge, roughly; the rock stops her on the right
+## A10 run 4 (CHANGE-BRIEF revision 4): the line shown on entry.
+const INFO := "The game's 3D assets from Assignment 3, with real 3D collision: walk into the rock."
 
 @onready var body: CharacterBody3D = $MageBody
 var mage: Sprite3D
+var _info: Label
 
 
 func _enter_tree() -> void:
@@ -32,10 +35,20 @@ func _ready() -> void:
 	var heading := MenuStyle.label("3D Gallery: the Assignment 3 props", 12)
 	heading.position = Vector2(12, 8)
 	box.add_child(heading)
+	# A10 run 4 (CHANGE-BRIEF revision 4): one line on entry saying what the gallery is for.
+	_info = MenuStyle.label(INFO, 8)
+	_info.name = "Info"
+	_info.position = Vector2(12, 26)
+	box.add_child(_info)
 	var keys := MenuStyle.label("A/D or arrows: walk     Esc: back to the title", 8, MenuStyle.DIM)
 	keys.name = "Keys"
 	keys.position = Vector2(12, 340)
 	box.add_child(keys)
+
+
+## The line shown on entry (visible text, for tests).
+func info_text() -> String:
+	return _info.text if _info and _info.is_visible_in_tree() else ""
 
 
 func _physics_process(_delta: float) -> void:

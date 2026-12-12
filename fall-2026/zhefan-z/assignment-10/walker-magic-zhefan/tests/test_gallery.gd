@@ -7,7 +7,8 @@ extends SceneTree
 ##   - A held: she walks left to the gallery's left limit (x -3.4);
 ##   - the right arrow held: she stops at the rock again;
 ##   - Esc: back to the title, focus on Start.
-## Reads only: the mage body's position (the player's position), the current scene, the focus owner.
+## Run 4 (CHANGE-BRIEF revision 4): also the one line shown on entry (the gallery's info_text(), its visible text).
+## Reads only: the mage body's position (the player's position), the current scene, the focus owner, that line.
 ## From fall-2026/zhefan-z/assignment-10/:
 ##   APPDATA=E:/7270/scratch-appdata ./scripts/run-test.sh test_gallery.gd 60
 ## Prints one line per assertion, then "WALKER TESTS: N checks / F failures"; exit code 1 on any failure.
@@ -64,6 +65,10 @@ func run() -> void:
 	var x0 := mage_x()
 	check("down-and-enter-on-the-title-open-the-gallery", opened and absf(x0 - -2.5) < EPS,
 		{"scene": d.scene_path(), "mage_x": x0})
+	# Run 4 (CHANGE-BRIEF revision 4): one line on entry says what the gallery shows.
+	var info: String = current_scene.call("info_text") if opened else ""
+	check("on-entry-one-line-says-it-shows-the-assignment-3-assets-with-3d-collision",
+		info.contains("Assignment 3") and info.contains("3D collision") and not info.contains("\n"), {"line": info})
 
 	var right := await hold(KEY_D, 150)
 	var stop := ROCK_LEFT_FACE - HALF_WIDTH
