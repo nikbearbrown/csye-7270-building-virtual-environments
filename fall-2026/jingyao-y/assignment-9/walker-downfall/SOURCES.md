@@ -1,18 +1,68 @@
-# SOURCES.md — Assignment 7
+# SOURCES.md — Assignment 9
 
-The A6 version of this file is at tag `a6`. This file replaces it.
+The A7 version of this file is at tag `a7`. This file replaces it; the A7
+records that still apply to files in this folder are kept below under
+"Carried from Assignment 7".
 
 ## Starting point
 
 Downfall, the game chosen in Assignment 2 (no change of game since), copied
-from the game repository at `22651e36` into this folder (`3dc59cd2`). The A5
-cargo textures (Poly Haven "Rusty Metal Sheet", CC0, credited at tag `a5`)
-stay only because `test_materials` loads them.
+from the game repository (GodotGame) at `dd66ee56` into this folder
+(`83c160f8`). The A7 animation work had already been merged back into the
+game repository (`456ba631`), so it is part of the copy; A7's course files
+(tests, scripts, docs) were copied from the `a7` folder. The test wrapper is
+the A9 course version, adapted (`b542c12f`).
 
-## Sprite art used by the A7 clips
+## The technique
+
+The enemy AI taught in A9 (state machine, perception, aggro and leash, guard
+posts) is the game's own code, written for Downfall before this assignment
+(`entities/enemy.gd`, `entities/guard_post.gd`). Pathfinding in the game is
+Godot's built-in `NavigationAgent3D`. The aggro meter is modelled on how the
+user reads League of Legends jungle camps' reset behaviour ("LoL camp style",
+`entities/enemy.gd:7`); that is the user's own reading of that game, not a
+sourced claim about its implementation.
+
+## Translation and edits adopted from Claude
+
+- **Translation.** The learner, the learning objectives and the exercise plan
+  in CHANGE-BRIEF.md were written by the user in Chinese (2026-12-12;
+  original verbatim in `prompts/a9_user_sections_zh.md`) and translated into
+  English by the agent. The user's English failure messages are verbatim.
+- **Edits to the user's exercise plan adopted from Claude's suggestions**
+  (user, 2026-12-12: "按建议改", translated: "change it as suggested"), each
+  marked "Adopted from Claude's suggestion" in CHANGE-BRIEF.md:
+  1. Exercise 2: a second map with walls added at (2,1), (4,3), (5,4), because
+     on the first map a heuristic-only search also finds 10 steps
+     (`prompts/a9_astar_map_check.py`).
+  2. "Independent checks": each check's scenario starts the enemy in its own
+     exercise's state; "aggro exhausted → RETURNING" is Exercise 3's alone.
+  3. Exercise 1: the home marker placed 18 m or more away for the
+     outside-the-leash case; axis-aligned distances.
+  4. Exercise 3: the different-rates case run at 30 and 60 fps.
+- **Guard-post rule.** The user decided that a returning guard is not woken
+  by its post (translated: "do not wake them"), so the code is the rule and
+  the comment in `entities/guard_post.gd` is the error.
+
+## Assistance and contributions (A9, so far)
+
+- **Agent (Claude Code, Claude Opus 5.5):** the audit of the existing AI; the
+  A9 starting point and `.gitignore`; the wrapper adaptation;
+  CHANGE-BRIEF.md except the user's sections (the technique, rules R1–R8,
+  boundaries, debug view, evidence split, scenarios, budget, predicted learner
+  challenges, predicted failures, answers); the translation; the four
+  suggested edits; this file.
+- **The user:** chose the technique; wrote the learner, the four learning
+  objectives and the four exercise designs with their failure messages;
+  decided the guard-post rule; accepted the four suggested edits.
+- No collaborators. No paid media generation.
+
+## Carried from Assignment 7
+
+### Sprite art used by the A7 clips
 
 Both clips use the game's own Sol art; the full record is
-`animations/ATTRIBUTION.md` (and CHANGE-BRIEF.md "The sheets", r2, r7).
+`animations/ATTRIBUTION.md`.
 
 - **Model:** gpt sol 6.1 (as the user stated it). Fan art of Arknights
   characters. **Terms of use, date checked and prompt log:** not supplied by
@@ -21,40 +71,13 @@ Both clips use the game's own Sol art; the full record is
   `art/portraits/batch_P1_v3/source_paintings/portrait_closure_chibi.png`,
   `art/field/batch_F1C_v1/source_paintings/squad_field_lineup.png`,
   `godot_assets/lappland_combat_source.png`.
-- **Sheets written by code (committed with the code):**
-  `art/characters/npc/prepare_npc.py` (the NPC idle sheets),
-  `godot_assets/prepare_combat_atlas.py` (the combat atlas),
-  `tools/a7_cut_rig_parts.py` (the three rig parts, rectangles only, pixels
-  unchanged).
 - The course rule for generated sprites (a free or local model, no
   copyrighted character) and the user's choice are stated in
   ATTRIBUTION.md; the agent records them without judging.
+- None of this art goes into `teach/`: the teaching projects use greybox
+  shapes only.
 
-## Code and documentation consulted
+### Other carried assets
 
-- The course chapter's read-back snippets (`track_problems`, the tolerance,
-  `step`, loop-mode and update-mode checks), used as given in
-  `tests/a7_readback.gd` and the read-back tests.
-- The A6 suite `tests/test_hit_spark_state.gd` for the headless input path
-  (`root.push_input`).
-- Godot 4.7.2 itself (`tests/a7_probe_headless.gd`) for every class,
-  property and constant name; Godot documentation for AnimationPlayer,
-  Animation, SubViewport and Movie Maker.
-
-## Assistance and contributions
-
-- **Agent (Claude Code, Claude Opus 5.5):** CHANGE-BRIEF.md and revisions
-  r1–r6 (r7 records the user's provenance), the phase table, cycle spec and
-  predictions, the pins, the probe, every review, the previews, the
-  mutation runner, TUNING.md (its strip readings, labelled as claims),
-  TEST-REPORT.md, FRICTIONAL.md, this file, ATTRIBUTION.md, the README and
-  every commit.
-- **Delegated agent sessions** (`prompts/`, `sessions/`): the CLAUDE.md
-  draft; the `npc_idle` scene and read-back; the rig scene, cut script and
-  read-back; the Step 5 plan, the NPC wiring, the rig attach, the wave state
-  machine, the structure test, the edge tests and the re-pin.
-- **The user:** chose the location, the art source, the rig route and the
-  attack-speed rule; approved or declined every brief revision and plan
-  step; watched every preview and gave every verdict (human-checks.md,
-  TUNING.md); ran the Movie Maker capture; kept r0 without a revision.
-- No collaborators. No paid media generation.
+The A5 cargo textures (Poly Haven "Rusty Metal Sheet", CC0, credited at tag
+`a5`) stay only because `test_materials` loads them.

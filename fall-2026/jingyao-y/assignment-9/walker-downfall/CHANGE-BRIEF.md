@@ -1,453 +1,497 @@
-# CHANGE-BRIEF.md — Assignment 7: two animations
+# CHANGE-BRIEF.md — Assignment 9: teach one game-AI technique
 
-The Assignment 6 brief (hit_spark, fire_pit_flames) is at tag `a6`,
-`fall-2026/jingyao-y/assignment-6/walker-downfall/CHANGE-BRIEF.md`. This file
-replaces it. Written by the agent (Claude Code) on 2026-11-22, before any
-animation setup prompt. The user chose where the work lives, the art source
-(the game's Sol art) and the rig route (2D cutout rig on a 3D billboard); the
-agent chose the two clips and wrote everything below, for the user's review.
-Dated revisions go at the end; nothing above them is edited afterwards.
+The Assignment 7 brief (npc_idle, wave_release) is at tag `a7`,
+`fall-2026/jingyao-y/assignment-7/walker-downfall/CHANGE-BRIEF.md`. This file
+replaces it. Drafted by the agent (Claude Code) on 2026-12-12, before any
+build prompt, from an audit of the game at GodotGame `dd66ee56` (the A9
+starting point, commit `83c160f8`). **The user chose the technique** (user,
+2026-12-12, translated: "we already implemented enemy activation, pathfinding
+and disengage AI; use that, no need to implement another one"). The sections
+marked **[USER WRITES]** are the user's by the assignment's rule (the learner,
+the learning objectives and the exercise designs); the agent has left them
+blank. Everything else is the agent's draft for the user's review. Dated
+revisions go at the end; nothing above them is edited afterwards.
 
-Pinned engine: Godot 4.7.2-stable (official), Forward+, D3D12 on Windows
-(`project.godot:16,27`; `scripts/run-test.sh:11`). The repository root is the
-Godot project (`--path .`), so the course's `godot/animations/` is
-`animations/` here. Physics runs at the default 60 ticks/s (`project.godot`
-sets no `physics_ticks_per_second`).
+Pinned engine: Godot 4.7.2-stable (official), Forward+, D3D12 on Windows. The
+repository root is the Godot project (`--path .`), so the course's `godot/` is
+`.` here. Physics runs at the default 60 ticks/s.
 
-## What exists today (audit, 2026-11-22, at game source 22651e36)
+## The technique
 
-No `AnimationPlayer`, `AnimationTree` or `Animation` resource exists in the
-game. Every moving sprite is an `AnimatedSprite3D` whose `SpriteFrames` are
-**built in code at run time**:
+**An enemy finite state machine with three states — IDLE, CHASING, RETURNING
+— driven by perception (activation), a navigation mesh (pathfinding) and a
+draining aggro meter with a leash (disengage).** Squads of guards share one
+machine through their guard post: one wakes them all, one letting go sends
+them all home.
 
-- Operators: `LapplandAnimator3D extends AnimatedSprite3D`
-  (`godot_assets/lappland_animator_3d.gd:1-2`) builds walk, idle and combat
-  animations in `_load_character()` (`:181`), `_build_idle_frames()`
-  (`:328`) and `_build_combat_frames()` (`:341`). Actions run on the
-  animator's own clock: `action_time += delta` in `_process` (`:217`),
-  frame = `action_time * 12 * action_rate` (`_action_frame()`, `:381`).
-- NPCs: `FieldArt.npc_idle(kind)` (`art/field_art.gd:162-182`) builds a
-  4-frame, 3 fps looping `SpriteFrames` and calls `play("default")`. Callers:
-  Closure behind the base store counter (`world/base_map.gd:762`) and the
-  field set pieces (squad, trader, camp) in
-  `world/continuous_world_map.gd:2713-2724`, which also writes a random
-  `figure.frame` so they do not breathe in step (`:2716`).
+- Where it lives: `entities/enemy.gd` (`enum State { IDLE, CHASING,
+  RETURNING }`, `:50`; the per-tick decision in `_tick_physics`, `:552-630`;
+  perception `_can_perceive` `:651`, view cone `in_view_cone` `:508` and
+  `cone_alert` `:520`; `begin_chase` `:662`; aggro `_tick_aggro` `:692`,
+  `hit_aggro` `:711`, `feed_aggro` `:717`; `_reset`/`begin_return`
+  `:723-735`; movement `_move_toward_target` with `NavigationAgent3D`) and
+  `entities/guard_post.gd` (trigger 7 m, release 12 m, leash 14 m; `_activate`,
+  `release`).
+- Where it does real work: every ordinary enemy on every field floor — the
+  wandering groups (5–8 per floor, `game/game_manager.gd:4534`), the guard
+  squads at points of interest (2–6 per post, `:4560`) and the threat patrols.
+  It decides when a fight starts, how the enemy reaches the player around
+  walls and cliffs, and when the fight ends without a kill — the extraction
+  loop's "can I slip past or shake them off?" question.
+- What it replaces: nothing new. The machine predates this assignment (it was
+  built for the game from Assignment 2 on; its current aggro form dates from
+  2026-10-24). **This assignment adds no new decision logic.** It adds: a
+  toggleable debug visualization of the machine's inputs and decisions,
+  deterministic rule tests that drive the real loop, a measured CPU cost, and
+  the teaching package under `teach/`. If a test exposes a bug, the fix is a
+  dated revision here, in its own commit.
+- Why it is worth teaching: almost every action game needs "notice, pursue,
+  give up". A three-state machine is the smallest structure that makes those
+  three decisions observable and testable, and the aggro meter shows the step
+  beyond a plain distance check: *hysteresis* — the condition that starts a
+  chase is not the one that ends it, so enemies do not flicker between states
+  at the boundary. The guard post shows shared state for a group.
+- Built-in part: pathfinding uses Godot's `NavigationAgent3D` on a baked
+  `NavigationMesh`. Per the assignment's rule, the tutorial shows what it does
+  underneath once in the learner's own code (see Answers, 1).
 
-The player has no explicit state enum. Its state lives in fields read by
-`Player._physics_process` (`entities/player.gd:478`): `swing_remaining`,
-`dash_remaining`, `hitstop_remaining`, `control_timer`, `sword_charge`,
-`_attack_cooldown`. A swing is `attack_direction()` (`:838`); when Lappland's
-sword charge is full the swing is a **release**: the sword wave is spawned
-and the charge cleared on the same physics tick as the click (`:849`,
-`:879-899`). A dodge or loss of control calls `interrupt_actions_for()`
-(`:698-709`), which zeroes `swing_remaining` and cancels the sprite action.
+## The learner [USER]
 
-## The two clips
+_Written by the user in Chinese on 2026-12-12 and translated into English by
+the agent (translated); the original is in the conversation record and in
+`prompts/a9_user_sections_zh.md`._
 
-### Clip 1 — `npc_idle` (the cycle)
+**Who the learner is.** A beginning game developer who already has basic
+Godot 4 development skills and wants to build enemy AI for their own action
+game or RPG.
 
-- **What it communicates:** "this person is alive and waiting for you." The
-  NPCs (Closure at the base store; the squad, the trader Cannot and Closure at
-  camps in the field) are where the player trades or talks. A frozen figure
-  reads as scenery; a slow breathing loop reads as someone to walk up to.
-- **Object:** every NPC figure (`FieldArt.npc_idle` callers above), a second
-  object, not the player.
-- **Route: Sprite3D with an AnimationPlayer frame track** — the 3D twin of
-  the course's "Sprite2D with an AnimationPlayer frame track". `Sprite3D` has
-  the same `hframes`, `vframes` and `frame` properties. Chosen because it is
-  the preferred route: the clip is a resource the read-back can see, and
-  `FieldArt.npc_idle` stops building `SpriteFrames` in code.
-- **Scene:** `res://animations/npc_idle.tscn`: root `NpcIdle` (`Sprite3D`)
-  with child `AnimationPlayer`, library `""`, clip `idle`, `autoplay = "idle"`.
-  `FieldArt.npc_idle(kind)` instances this scene and sets only `texture` (the
-  kind's sheet) and the existing placement properties; it never writes
-  `frame`.
-- **Authority:** that `AnimationPlayer`, alone. It reads no game state; it
-  starts on `autoplay`. The random breathing phase becomes a one-time
-  `AnimationPlayer.seek(offset, true)` at placement
-  (`continuous_world_map.gd:2716` stops writing `figure.frame`).
+**What they already know.**
+- Creating scenes and nodes in Godot.
+- Writing basic game logic in GDScript.
+- Variables, functions, conditionals and enums.
+- Moving a character with `CharacterBody3D`.
+- `Vector3`, distance calculations and the basic use of
+  `_physics_process(delta)`.
+- Running the game and reading the errors in the console.
 
-### Clip 2 — `wave_release` (the committing action)
+**What they don't know yet.**
+- How to manage an enemy's different behaviours with a finite state machine.
+- How to combine distance, field of view and obstacles to decide whether the
+  enemy has noticed the player.
+- How to make the enemy go around obstacles instead of moving straight at the
+  player.
+- How to control the enemy's disengage with aggro and an activity range
+  (leash).
+- How to verify that the AI behaves as designed with deterministic tests and
+  visual debugging.
 
-- **What it communicates:** "the stored sword wave is being thrown *now*, and
-  you are committed to it." Today the release is the same 3-frame sprite
-  flourish as a normal swing (`ACTIONS.wave`, 0.25 s), and the wave leaves on
-  the click frame, so a release reads like any hit. A wind-up the player can
-  read, a sweep on which the wave visibly leaves, and a recovery that holds
-  her in place make the big hit read as big, and give the dodge a real choice:
-  dodge during the wind-up and the charge is kept.
-- **Object:** the player, Lappland only (`has_sword_wave()`, `:775-776`;
-  `"signature": "wave"` in `CHARACTERS.lappland`).
-- **Route: cutout rig keyed as resource text.** A 2D cutout rig — `Sprite2D`
-  parts under `Node2D` pivots — lives in a `SubViewport` whose texture is
-  drawn by a `Sprite3D` billboard at the player, at the game's sprite scale.
-  The clip's keys are written by the agent in the `.tscn`, so every diff is
-  reviewable. Chosen because the user picked a 2D cutout rig, and a
-  `SubViewport` lets 2D parts play inside the 3D world exactly where the
-  sprite stands.
-- **Scene:** `res://animations/lappland_wave_rig.tscn`: root `WaveRig`
-  (`Node3D`) → `Billboard` (`Sprite3D`, texture = the viewport's
-  `ViewportTexture`) and `Viewport` (`SubViewport`, 96×96, transparent) →
-  `Rig` (`Node2D`) → `Body` (`Sprite2D`), `ArmBack` (`Node2D` pivot at the
-  rear shoulder) → `BladeBack` (`Sprite2D`), `ArmFront` (`Node2D` pivot at the
-  front shoulder) → `BladeFront` (`Sprite2D`). `AnimationPlayer` child of
-  `WaveRig`, `root_node` = `../Viewport/Rig`, clips `RESET` and
-  `wave_release`.
-- **Parts:** cut from Lappland's combat sheet
-  (`godot_assets/lappland_combat_64.png`, row `west`, the `wave` pose columns
-  10–12, `ACTIONS.wave = [10, 3]`, `lappland_animator_3d.gd:43`) by a committed
-  tool script, `tools/a7_cut_rig_parts.py`, into
-  `animations/lappland_rig/*.png`. The combat sheet is not edited.
-- **Authority:** the rig's `AnimationPlayer` is the only writer to `Body`,
-  `ArmBack`, `ArmFront`, `BladeBack`, `BladeFront`. It is driven by the
-  player's state machine in `entities/player.gd` (state `wave_state`, below),
-  which is the only caller of `play()`, `stop()` and `advance()` on it, and
-  the only writer of `Billboard.visible` and `Rig.scale.x` (facing). Those
-  two are never keyed. During a release, `LapplandAnimator3D` hides itself
-  (`visible = false`, its own property, written by itself through a new
-  method `show_rig(on)`), so the operator sprite and the rig are never drawn
-  together.
+**The problem the learner ends up solving.** The learner may already be able
+to make an enemy that always moves toward the player, but that enemy notices
+the player through walls, runs into walls, chases forever, or switches back
+and forth between states at the edge of its perception range. This tutorial
+helps the learner solve these problems step by step and build an enemy AI
+with explicit behaviour rules that can be tested on its own.
 
-## The sheets
+## Learning objectives [USER]
 
-Provenance, as the user stated it (2026-11-22): the art is **fan art of
-Arknights characters generated with the image model the user calls "gpt
-sol"** (the user's words, translated: "fan art generated with the gpt sol
-model"). The user's position: "ordinary fan derivative work, no violation". Recorded, not judged here. **Not yet
-recorded, to be supplied by the user:** the exact model name and version, the
-terms of use and the date checked, and where the prompts are logged. Until
-then the credits file (`animations/ATTRIBUTION.md`) says "pending" for each.
-The course's own note applies and is repeated in SOURCES.md: Assignment 2's
-rule for generated sprites asks for a free or local model and no copyrighted
-character; this art does not meet the second part, and the user chose to use
-it anyway.
+_The user's, translated (translated)._ Four objectives, each matched to one
+of four progressive exercises.
 
-| | Clip 1 `npc_idle` | Clip 2 `wave_release` (rig parts) |
+| # | Learning objective | Exercise | Automated check |
+|---|---|---|---|
+| LO1 | After the tutorial, the learner can use a finite state machine to decide, from distance and line of sight, when an enemy goes from idle to chasing. | Exercise 1: enemy perception and activation | Verifies the perception distance, line-of-sight blocking and the timing of the state switch. |
+| LO2 | After the tutorial, the learner can implement the A* pathfinding algorithm on a simple grid and make the enemy follow the path around obstacles to approach the player. | Exercise 2: obstacles and path search | Verifies that the path is legal, the shortest path length, and the actual movement result. |
+| LO3 | After the tutorial, the learner can control how long an enemy keeps chasing with a time-decaying aggro value and an activity range. | Exercise 3: aggro and disengage | Verifies that aggro holds, the decay rate, the out-of-range decay and the time to disengage. |
+| LO4 | After the tutorial, the learner can implement a complete returning state and prevent the enemy from being re-activated while it returns. | Exercise 4: returning and state reset | Verifies the returning behaviour, the re-activation block, health recovery and the state reset. |
+
+The four objectives form one complete teaching sequence:
+**notice the player → chase the player → give up the chase → return home.**
+
+## Implementation specification
+
+### Observable rules
+
+All distances are flat (x, z) metres; "seen" means inside the radius, inside
+the enemy's leash ring, not concealed by the player's gear, and with a clear
+`game.line_of_sight`. Multipliers from gear and faction (`_sight_mult`) are 1
+in every test below. Every rule is decided on the enemy's physics tick.
+
+| # | Rule (as the game does it today) | Source |
 |---|---|---|
-| Original as delivered (committed) | `art/portraits/batch_P1_v3/source_paintings/portrait_closure_chibi.png` (Closure); `art/field/batch_F1C_v1/source_paintings/squad_field_lineup.png` (squad, trader) | Lappland's combat sheet as delivered in Sol's batch (path recorded by the Step 4 session from `godot_assets/`'s provenance; pending) |
-| Sheet as used | `art/characters/npc/npc_*_idle.png`, written by code (`art/characters/npc/prepare_npc.py:195-249`), committed with the code | `godot_assets/lappland_combat_64.png` |
-| Cell size | 64×64 px | 64×64 px |
-| Grid | `hframes = 4`, `vframes = 1` (256×64) | 16 columns × 5 rows (`COMBAT_ROWS`) |
-| Frame order | left to right, 0 1 2 3 = one breath (`prepare_npc.py:22-24`) | row 2 = `west`; columns 10, 11, 12 = the wave pose; parts cut from column 10 (wind-up) |
-| Registration | feet 2 px above the cell bottom, centred (`field_art.gd:158`) | parts placed by pivot, checked in the strip |
+| R1 | **Activation by sense.** An IDLE ordinary enemy (behaviour NORMAL) whose home is within 22 m (`leash_radius`) of the player switches to CHASING on the first physics tick on which the player is within 10 m (`perception_radius`) with line of sight. A wall between them prevents it at any distance. | `enemy.gd:586-587, 651-656` |
+| R2 | **Activation by view cone, and the alarm.** An IDLE enemy that has the player within 16 m and within ±30° of its facing, with line of sight, switches to CHASING on that tick, and so does every other IDLE ordinary enemy within 12 m of it (one hop; bosses, sentinels and roadblocks excepted). Outside the cone the 10 m sense of R1 still applies. | `:482-484, 508-528, 582-583` |
+| R3 | **Squad activation.** When the player comes within 7 m of a guard post (`trigger_radius`), every guard of that post switches to CHASING on the same tick; the post does not trigger while any of its guards is RETURNING or re-arming, or for 0.8 s after a release. A RETURNING guard is never woken, even by the post (`begin_chase` returns for RETURNING whatever `force` says, `enemy.gd:669`), although `GuardPost._activate`'s comment says "those on their way home included". **User decision (2026-12-12, translated: "do not wake them"): the code is the rule**; the comment is wrong and is corrected in its own commit, with no change to behaviour. | `guard_post.gd:19-21, 44-50, 69-73` |
+| R4 | **Pursuit by path.** A CHASING enemy moves along a navigation path to the player's last seen position, re-pathing every 0.3 s or when the target has moved more than 1.5 m. With a wall between them it walks around the wall; it does not pass through it, and it does not stop at it. | `:14-15`, `_move_toward_target` |
+| R5 | **Aggro holds while seen.** While CHASING with the player seen (R1's conditions), `aggro` stays at 100. | `:692-698` |
+| R6 | **Aggro drains when unseen.** Unseen inside the ring, `aggro` falls 15 a second: from full, the enemy gives up after 100/15 = 6.67 s (400 ticks at 60 Hz) of not seeing the player. If the player or the enemy is outside the ring by *d* m, it falls (30 + 5 *d*) a second instead. A hit by the player adds 35 inside the ring, fading linearly to 0 at 10 m outside. | `:63-70, 692-714` |
+| R7 | **Disengage.** When `aggro` reaches 0 the enemy switches to RETURNING: it runs home at 2.5× speed, heals 12 % of its maximum health a second, and nothing makes it chase until it is home. Within 0.3 m of home it snaps home, is back at full health, becomes IDLE and ignores the player for 0.6 s more. | `:71-72, 594-606, 669, 723-735` |
+| R8 | **Squad disengage.** For guards, the squad's hold is the post's: a guard holds the player while she is within 12 m of the post (`release_radius`). When one guard's aggro empties, the post releases and every guard returns together; a hit on one guard tops up every chasing guard of the squad. | `guard_post.gd:59-67`, `enemy.gd:704-706, 716-720` |
 
-## The cycle spec — `npc_idle`
+### Boundaries
 
-- **Frame rate:** 12 fps design rate; `Animation.step = 1/12 s` (0.0833).
-  Not the default 1/30.
-- **Frames:** 4 sheet cells, each held 4 design frames: keys at frames
-  **0, 4, 8, 12** (t = 0, 0.3333, 0.6667, 1.0 s) with values **0, 1, 2, 3**.
-  `length = 16/12 = 1.3333 s`. This is today's look exactly (4 frames at
-  3 fps, `field_art.gd:166-167`).
-- **Loop mode:** `Animation.LOOP_LINEAR`.
-- **Track:** one value track, path `.:frame` (relative to `root_node` =
-  `..`, the `NpcIdle` Sprite3D), `Animation.UPDATE_DISCRETE`,
-  interpolation `INTERPOLATION_NEAREST`.
-- **Seam rule (frame track):** no duplicate across the wrap — the last key
-  (value 3) differs from the first (value 0) — and the gap from the last key
-  (1.0 s) to `length` (1.3333 s) equals the key interval (0.3333 s). Every key
-  value is < `hframes * vframes` = 4.
-- **Clock:** `callback_mode_process = ANIMATION_CALLBACK_MODE_PROCESS_IDLE`
-  (process tick). No gameplay reads it.
+Unchanged by this assignment: player movement, collision, input and the input
+map's existing actions; the game-state authority from Assignment 7 (the
+player's wave state machine and every one-authority rule in CLAUDE.md); the
+A5 shaders, the A6 effects and the A7 animations; every enemy's decision
+values above (radii, rates, timers) and its attacks; every earlier test and
+its expected values. **The debug visualization reads enemy and post state and
+never writes it**: it has no effect on any decision, and with it off the game
+draws exactly what it draws today. It is off by default and in every timed
+run.
 
-## The phase table — `wave_release`
+### The debug visualization
 
-Frame rate **30 fps**; `Animation.step = 1/30 s` (0.0333, which is also the
-default — set explicitly anyway, and asserted). Frame 0 is the physics tick
-of the release click. One design frame = 2 physics ticks.
+Toggled by a new input action `debug_ai` (proposed key F3; the only addition
+to the input map). Per enemy: the 10 m sense circle and the 16 m ±30° view
+cone, coloured by state (IDLE / CHASING / RETURNING); its leash ring around
+the ring centre; its current navigation path as a line to the target; a label
+with the state and an aggro bar. Per guard post: the 7 m trigger and 12 m
+release rings. Drawn with immediate geometry under one debug node that the
+game manager owns; it reads `Enemy.state`, `aggro`, `leash_centre()`,
+`leash_ring()` and `NavigationAgent3D.get_current_navigation_path()`.
 
-| Phase | Frames | Begins on | What the player may do | What the game reads |
-|---|---|---|---|---|
-| Startup | 6 (0–5, 0.000–0.200 s) | frame 0 | Dodge: cancels the release, **no wave, charge kept**. Loss of control (stun etc.): same. No move, no new swing. | `wave_state == STARTUP`; nothing spawned; `sword_charge` unchanged |
-| Active | 4 (6–9, 0.200–0.333 s) | frame 6 | Dodge: cuts the rest; the wave is already out. No move, no new swing. | On frame 6, once: the wave(s) spawn, the charge clears, the `burst` VFX and wave relic/trigger effects fire. `wave_state == ACTIVE` |
-| Recovery | 10 (10–19, 0.333–0.667 s) | frame 10 | Dodge: cuts recovery. No move. A new swing still waits on the existing attack cooldown (`current_cooldown()`, unchanged). | `wave_state == RECOVERY`; `swing_remaining > 0` |
-| (end) | — | frame 20 (0.667 s) | everything | `wave_state == READY`; rig hidden, sprite shown |
-
-Damage, crit and multipliers are computed on the click frame as today
-(`:856-866`) and stored; only the spawn moves to frame 6. Attack speed does
-not scale this clip (today the release flourish scales with
-`animation_rate()`, `:879`); the phase table is the design and stays in frames.
-The source of these numbers: today's release is 3 frames at 12 fps = 7.5
-frames at 30; the measured reference is that 0.25 s flourish plus the user's
-existing rule that a dodge interrupts everything (`:498-503`). The agent's
-starting split 6/4/10 is a design proposal for the user to judge in play.
-
-**Keys (Step 4 builds them from this table).** A key at every phase boundary
-on every rig track: t = 0 (f0), 0.2 (f6), 0.3333 (f10), 0.6667 (f20).
-`ArmFront:rotation` and `ArmBack:rotation` wind back through startup with an
-ease-in transition (accelerating into frame 6), sweep forward across active,
-and settle with an ease-out through recovery; `Body:position` leans back in
-startup, lunges forward on frame 6, returns in recovery. `RESET` holds the
-rest pose. Exact angles are Step 4's, listed beside their frames.
-`loop_mode = Animation.LOOP_NONE`.
-
-## The state machine
-
-The player's wave state machine, a new field `wave_state` in
-`entities/player.gd` with a frame counter `wave_frame` advanced in
-`Player._physics_process` (every physics tick that is not frozen by hitstop
-or a closed simulation, i.e. after the existing early returns, `:479-480`,
-`:494`, `:505-507`). No `AnimationTree`.
-
-| State | Clip played on the rig | Enters when | Leaves when |
-|---|---|---|---|
-| `READY` | `RESET` (rig hidden) | start; any exit below | a release swing → `STARTUP` |
-| `STARTUP` | `wave_release` from t = 0 | `attack_direction()` with `release == true` and Lappland's own swing path (`:879`) | `wave_frame == 6` → `ACTIVE`; interrupt → `READY` |
-| `ACTIVE` | `wave_release` (continues) | frame 6 (spawns the wave) | `wave_frame == 10` → `RECOVERY`; interrupt → `READY` |
-| `RECOVERY` | `wave_release` (continues) | frame 10 | `wave_frame == 20` → `READY`; interrupt → `READY` |
-
-"Interrupt" = `interrupt_actions_for()` (dodge or loss of control), operator
-swap (`set_operator`), death, or leaving the floor. On `READY` the state
-machine calls `play("RESET")`, hides `Billboard`, and calls
-`_sprite.show_rig(false)`.
-
-## The two clocks
-
-| Clip | Node | `callback_mode_process` | Advances on |
-|---|---|---|---|
-| `npc_idle` | `NpcIdle/AnimationPlayer` | `ANIMATION_CALLBACK_MODE_PROCESS_IDLE` | process tick |
-| `wave_release` | `WaveRig/AnimationPlayer` | `ANIMATION_CALLBACK_MODE_PROCESS_MANUAL` | the player's physics tick: `Player._physics_process` calls `advance(delta)` on the same tick that it increments `wave_frame` |
-| (operator sprite) | `LapplandAnimator3D` (`AnimatedSprite3D`) | no such setting | process tick (unchanged) |
-
-Gameplay reads one keyed fact: **the active window opens on frame 6** (the
-wave spawns). It is read on the **physics tick**, from `wave_frame`, never
-from the clip. The clip is advanced by the same function on the same tick, so
-the largest disagreement is **0 s** by construction; hitstop and a paused
-simulation stop both together. (For comparison: on
-`ANIMATION_CALLBACK_MODE_PROCESS_IDLE` the clip would run on the process tick
-and keep running through hitstop; at 60 Hz physics and a 144 Hz display the
-disagreement would be up to one physics tick, 16.7 ms, plus the whole
-hitstop.) No method track is used: method tracks are deferred.
-
-## Boundaries
-
-Unchanged: collision, movement, input, enemies, the existing timings of
-every non-release swing, the dodge, hitstop, control and cooldowns, the
-operator walk/idle/combat sprites for every action except Lappland's release,
-existing test expectations, the A5 shaders in `shaders/`, the A6 effects
-(`effects/hit_spark.*`, `effects/fire_pit_flames.tscn`), the NPCs' placement,
-scale, billboard and look, every other object, and the sheets as delivered.
-
-**Changes this brief names** (each predicted in the pins):
-
-1. Lappland's release: the wave spawns 12 physics ticks (0.2 s) after the
-   click, not on it; the charge clears at the spawn, not at the click; a
-   dodge or loss of control during startup spawns no wave and keeps the
-   charge; `swing_remaining` for a release is 0.667 s (was 0.25 s at rate 1);
-   during the release the operator sprite is hidden and the rig is drawn.
-2. NPC idles are `Sprite3D` + `AnimationPlayer` from a scene instead of
-   `AnimatedSprite3D` built in code; same cells, same 1.333 s breath.
-
-Presentation code may read game state; it never writes it. The wave state
-machine is gameplay (it decides when the wave spawns); the rig and the NPC
-clips are presentation.
-
-## The evidence split
+### The evidence split
 
 | Rule | Checked by |
 |---|---|
-| Every track of both clips resolves to a real node and property | read-back (`tests/test_npc_idle_readback.gd`, `tests/test_wave_rig_readback.gd`, `track_problems`) |
-| `npc_idle`: keys 0/4/8/12 → 0/1/2/3, length 16/12, step 1/12, `LOOP_LINEAR`, discrete, every key < 4, seam gap = interval | read-back |
-| `wave_release`: keys at f0/6/10/20 on every track, step 1/30, `LOOP_NONE` | read-back |
-| `npc_idle` has no second writer (nothing writes `frame`) | structure test (scene + grep of callers) and the one-authority rule in CLAUDE.md |
-| State table: every clip the code requests exists; each state plays its clip; transitions at f6/10/20 | structure test `tests/test_wave_state_machine.gd` against the rig's AnimationPlayer resource |
-| States in order under real input (`Input.parse_input_event`) | state test (same file), 60 fps |
-| Interrupt one frame before, on, and after each boundary (f5/6/7, f9/10/11, f19/20/21) | edge tests `tests/test_wave_edges.gd`, 60 fps |
-| Existing behaviour unchanged except changes 1–2 | pins `tests/test_a7_pins.gd`, before and after |
-| Motion reads; phases read as distinct | frame strip (fixture) + the user in play |
-| Cycle wraps without a seam; no drift in cells | the user, 5+ wraps at normal speed; cycle strip |
-| Against the background | the user, darkest and lightest ground the clips appear on |
+| R1 | headless: a fixed-seed floor; the player is walked toward one enemy with `Input.parse_input_event`; assert IDLE at 10.5 m, CHASING within one tick of crossing 10 m; a second case behind a wall stays IDLE |
+| R2 | headless: an enemy faced toward the player at 14 m (inside the cone, outside 10 m) switches; a neighbour 8 m away switches on the same tick; one 15 m away does not; the same distance behind its back does not switch |
+| R3 | headless: walk to a post; every guard CHASING on the tick the player crosses 7 m |
+| R4 | headless: player behind a wall; the enemy's path is longer than the straight line, the enemy's distance to the player falls over 3 s, and it never stands inside the wall's collision; **eyes**: the path line in the debug view bends round the wall |
+| R5, R6 | headless: aggro stays 100 while seen; after the player breaks line of sight, the tick count until RETURNING is 400 ± 2 at 60 Hz; outside the ring, faster by the formula |
+| R7 | headless: RETURNING ignores the player; reaches home; health full; IDLE; no re-trigger for 0.6 s |
+| R8 | headless: one guard's aggro empties → all guards RETURNING on that tick |
+| Debug view shows the decision the tests assert | **eyes**: toggle in play, in every scenario; plus a headless check that toggling it changes no enemy state over 300 ticks (state-hash with view on equals with view off) |
+| In play, the enemies feel right, boundaries hold | **eyes**: the user's playtest in each scenario |
 
-## The frame strip — `wave_release`
+Tests drive the game through the real loop with the time step pinned
+(`--fixed-fps 60`), a fixed map seed and seeded `RandomNumberGenerator`s, and
+never call a decision function (`_tick_physics`, `begin_chase`, `_tick_aggro`,
+`_reset`) directly. Where a test must place the player, it moves her by input
+or sets her position between ticks and lets the enemy decide on the next tick;
+it says which.
 
-Preview `res://previews/wave_release_preview.tscn`: a real Chernobog floor
-loaded with a fixed seed and `game.seed_rng(seed)` (TUNING.md A6 lesson),
-camera at the game's default size and pitch, Lappland with a full charge, an
-enemy stand-in in range. The release is triggered at **frame 10** of the
-capture (`--fixed-fps 30`, `--quit-after 45`). A design frame = a capture
-frame.
+### Scenarios
 
-| Capture frame | Design frame | Should show |
-|---|---|---|
-| 10 | 0 (trigger) | sprite gone, rig in rest pose, blades starting back |
-| 15 | 5 (last startup) | blades fully drawn back, body leaning back; no wave |
-| 16 | 6 (active opens) | blades sweeping forward, body lunging; the wave leaves this frame |
-| 19 | 9 (last active) | sweep nearly done; wave ~0.3 units out |
-| 20 | 10 (recovery opens) | blades past the front, starting to settle |
-| 29 | 19 (last recovery) | nearly at rest |
-| 30 | 20 (end) | rig hidden, operator sprite back, same foot position |
+At least these, each a fixed-seed floor: (S1) a lone wandering enemy in open
+ground; (S2) a guard post with its squad; (S3) the player behind a wall or
+cliff (pathing round an obstacle).
 
-Cycle strip: `res://previews/npc_idle_preview.tscn`, Closure at the base
-store, captured at `--fixed-fps 30 --quit-after 90`. A cell lasts 1/3 s =
-10 capture frames, a breath 40. Read frames 0, 10, 20, 30 (cells 0–3), 40
-(the wrap, cell 0 again) and 80 (second wrap) — for registration and the seam.
+### Budget
 
-## Predicted failures
+Target 60 fps (16.7 ms a frame). The machine runs on the physics tick, 60 a
+second. Budget: **all enemy AI together ≤ 2.0 ms per physics tick at 80
+enemies** (stress count: well above a deep floor's wanderers, guards and
+patrols, since threat patrols are uncapped), i.e. **≤ 25 µs per enemy per
+tick**, with the debug view off. Measured with the A6 cost-script method: an
+empty-scene baseline, 60 warm-up frames, 300 timed frames, three repeats in
+three fresh processes, `--fixed-fps 60`. The real per-floor maximum at the
+test seed is also measured and reported beside the stress count.
+
+## Exercise plan [USER]
+
+_The user's design, translated (translated). The failure messages were
+written by the user in English and are kept verbatim._
+
+### Exercise 1: enemy perception and activation
+
+Objective LO1; game rule R1.
+
+**The starter provides:** a simple Godot 3D greybox scene; a player that can
+move and one ordinary enemy; a wall that blocks line of sight; the three
+states IDLE, CHASING and RETURNING, already defined; helper functions for
+distance and line of sight; an unfinished perception function; the automated
+test script.
+
+**The learner writes:** the enemy's perception test and the switch from IDLE
+to CHASING. It must require all of:
+- the player is no more than 10 m from the enemy;
+- the player is no more than 22 m from the enemy's home (spawn point);
+- nothing blocks the line of sight between the enemy and the player;
+- only an enemy in IDLE can enter the chase through this perception logic.
+
+In this exercise the view cone and the other enemies' alarm are switched off,
+so they do not interfere with the basic perception test.
+
+**The check asserts:**
+
+| Test case | Expected |
+|---|---|
+| Player 10.5 m from the enemy | stays IDLE |
+| Player exactly 10 m from the enemy, unobstructed | enters CHASING within one physics tick |
+| Player 5 m from the enemy, with a wall between them | stays IDLE |
+| Player 5 m from the enemy, but more than 22 m from the enemy's home | stays IDLE |
+
+_Adopted from Claude's suggestion (user: "按建议改", translated: "change it as
+suggested", 2026-12-12):_ an idle ordinary enemy stands on its home, so the
+last case cannot arise on its own in the real loop. Its scenario places the
+enemy's home marker 18 m or more from the enemy, and the tutorial says the
+case is constructed on purpose (an enemy that has been pushed or lured away
+from home). Every distance case puts the player on an axis from the enemy
+(e.g. exactly (10, 0, 0) away), so "exactly 10 m" is exact in floating point.
+
+**Typical mistakes and their messages:**
+
+| Mistake | Message |
+|---|---|
+| Checks distance only, not line of sight | `FAIL: Enemy detected the player through a wall. Check line of sight before entering CHASING.` |
+| Uses `<` instead of `<=` | `FAIL: The player at exactly 10 m should be detectable. Check the boundary condition.` |
+| Ignores the leash around the home position | `FAIL: Enemy activated outside its leash. Measure the player's distance from the home position.` |
+
+**Teaching focus:** the conditions of a state switch, and the difference
+between perception distance and actual visibility.
+
+### Exercise 2: obstacles and A* pathfinding
+
+Objective LO2; game rule R4.
+
+This is a key exercise for the assignment: when a technique uses a Godot
+built-in, the course requires showing the underlying algorithm at least once.
+The Downfall game uses `NavigationAgent3D`; the teaching project uses a
+simplified grid A* to help the learner understand path search.
+
+**The starter provides:** a fixed 7×7 grid map; a start, a goal and
+impassable obstacles; a function returning the four orthogonal neighbours of
+a cell; functions converting between grid and world coordinates; an enemy
+already in CHASING; a first implementation that moves straight at the target;
+path visualization and the automated test script.
+
+**The learner writes:** a simple A* search that
+- records the explored nodes and the nodes waiting to be explored;
+- computes the actual cost g(n) from the start to the current node;
+- computes the heuristic cost h(n) with the Manhattan distance;
+- picks the next node by f(n) = g(n) + h(n);
+- reconstructs the full path by walking back;
+- makes the enemy follow the path's points in order.
+
+**The check asserts.** Start (1,3), goal (5,3), a wall from (3,1) to (3,5),
+four-way movement, cost 1 a step:
+
+```
+. . . . . . .
+. . . # . . .
+. . . # . . .
+. E . # . P .
+. . . # . . .
+. . . # . . .
+. . . . . . .
+
+E = enemy   P = player   # = obstacle
+```
+
+| Test case | Expected |
+|---|---|
+| Wall removed | shortest path is 4 steps |
+| With the wall above | shortest path is 10 steps |
+| Every node of the path | contains no obstacle |
+| Consecutive path nodes | each move is to one adjacent cell |
+| Goal fully enclosed | returns an empty path |
+| Second map (below) | shortest path is 10 steps |
+| Run in the real physics loop | the enemy goes around the wall and arrives near the target |
+
+_Adopted from Claude's suggestion (2026-12-12):_ on the first map a search
+that uses only the heuristic (greedy best-first) also finds 10 steps, so the
+"accumulated movement cost" message could never fire there. The second map
+adds three walls at (2,1), (4,3) and (5,4). Correct A* finds 10 steps; a
+heuristic-only search finds 12 under every one of the 24 neighbour orders and
+both tie-break rules (checked by script, `prompts/a9_astar_map_check.py`).
+That case carries the "accumulated movement cost" message.
+
+```
+. . . . . . .
+. . # # . . .
+. . . # . . .
+. E . # # P .
+. . . # . # .
+. . . # . . .
+. . . . . . .
+```
+
+**Typical mistakes and their messages:**
+
+| Mistake | Message |
+|---|---|
+| Moves straight at the player | `FAIL: The enemy stopped at the wall. Follow the computed waypoints instead of steering directly toward the player.` |
+| Does not exclude obstacles | `FAIL: The calculated path contains a blocked cell. Check neighbour filtering.` |
+| Uses only the heuristic distance | `FAIL: Expected a shortest path of 10 steps. Check whether your search includes the accumulated movement cost.` |
+| Reconstructs the path in the wrong order | `FAIL: The path starts at the goal. Reverse the reconstructed path before following it.` |
+
+**Teaching focus:** the relation between path search and character movement,
+and how a navigation system solves the obstacle problem.
+
+### Exercise 3: aggro and disengage
+
+Objective LO3; game rules R5, R6, R7.
+
+**The starter provides:** an enemy that the check's scenario puts straight
+into CHASING (see "Independent checks" below; Exercise 1's perception is still
+the learner's stub in the starter); an `aggro` value starting at 100; a scene that can block line of sight; a
+visible ring for the enemy's activity range; a display of the current aggro;
+an unfinished aggro update function.
+
+**The learner writes,** following Downfall's existing aggro rules:
+
+| Condition | Aggro change |
+|---|---|
+| Player inside the activity range and continuously visible | stays 100 |
+| Player inside the activity range but not visible | −15 a second |
+| Player or enemy outside the activity range | −(30 + 5 × distance outside) a second |
+| Aggro falls to 0 | switch to RETURNING |
+
+Every decay uses `delta`, so the rate is set by the game time that actually
+passed.
+
+**The check asserts:**
+
+| Test case | Expected |
+|---|---|
+| Player continuously visible for 3 s | aggro 100 |
+| Player out of sight for 2 s | aggro 70 |
+| Player out of sight for 4 s | aggro 40 |
+| Player out of sight for about 6.67 s | aggro exhausted, enters RETURNING |
+| Player 2 m outside the activity range for 1 s | aggro falls from 100 to 60 |
+| Player back in sight inside the range | aggro returns to 100 |
+| Same game time at different physics rates | aggro the same within floating-point tolerance |
+
+_Adopted from Claude's suggestion (2026-12-12):_ one run has one pinned rate,
+so the last case is the same check run twice, at 30 and at 60 fps; both runs
+must give the same expected values (70, 40, 60, …) within tolerance. The
+tutorial gives both commands:
+`GODOT_PROJECT=teach/starter ./scripts/run-test.sh <exercise-3 check>.gd 30`
+and the same with `60`.
+
+**Typical mistakes and their messages:**
+
+| Mistake | Message |
+|---|---|
+| Subtracts 15 every frame | `FAIL: Aggro depleted too quickly. Multiply the decay rate by delta.` |
+| Disengages as soon as the player leaves sight | `FAIL: The enemy should continue chasing while aggro remains above zero.` |
+| No out-of-range penalty | `FAIL: Expected 60 aggro after one second at 2 m outside the leash. Check the additional distance penalty.` |
+| Aggro not restored when the player is seen again | `FAIL: Aggro should return to 100 when the player becomes visible inside the leash.` |
+
+**Teaching focus:** time-based decisions, and how hysteresis keeps an enemy
+from switching states back and forth at the edge of its perception.
+
+### Exercise 4: returning and state reset
+
+Objective LO4; game rule R7.
+
+**The starter provides:** an enemy that the check's scenario puts straight
+into RETURNING, with its aggro just run out (see "Independent checks" below;
+Exercises 1–3 are still the learner's stubs in the starter); its recorded
+spawn position `home_position`; a base move speed and
+maximum health; a navigation movement helper; a test scene that triggers a
+disengage; the unfinished RETURNING logic.
+
+**The learner writes** the full return when aggro runs out:
+- switch to RETURNING;
+- return to the spawn point at 2.5× the normal move speed;
+- recover 12 % of maximum health a second;
+- ignore any re-activation by the player while returning;
+- finish returning when less than 0.3 m from the spawn point;
+- restore full health and switch to IDLE;
+- block re-activation for 0.6 s after returning.
+
+**The check asserts:**
+
+| Test case | Expected |
+|---|---|
+| Player approaches during the return | stays RETURNING |
+| Normal speed 4 m/s | return speed 10 m/s |
+| Max health 100, current 50, returning for 1 s | health 62 |
+| 0.2 m from the spawn point | back at the spawn point, switches to IDLE |
+| Return complete | health at maximum |
+| Player approaches 0.3 s after returning | stays IDLE |
+| More than 0.6 s after returning, player meets the perception conditions | can enter CHASING again |
+
+**Typical mistakes and their messages:**
+
+| Mistake | Message |
+|---|---|
+| Still allows the chase while returning | `FAIL: A returning enemy restarted the chase. Block activation until it reaches home.` |
+| Requires reaching the spawn point exactly | `FAIL: The enemy is oscillating near home. Use an arrival tolerance of 0.3 m.` |
+| Forgets to restore health | `FAIL: Enemy reached home without restoring maximum health.` |
+| Re-activates immediately after returning | `FAIL: Enemy reactivated during the 0.6-second recovery period. Check the activation cooldown.` |
+
+**Teaching focus:** mutually exclusive states, entry and exit conditions, and
+how to keep an AI out of unreasonable behaviour loops.
+
+### Independent checks
+
+_Adopted from Claude's suggestion (2026-12-12)._ `teach/starter/` is one
+project in which all four exercises are still stubs. A check that needed an
+earlier exercise solved would either fail for that earlier exercise (the
+wrong reason) or need solution code in the starter (forbidden). So each
+check's scenario starts the enemy in the state its own exercise is about —
+Exercise 1 in IDLE, Exercise 2 in CHASING, Exercise 3 in CHASING with aggro
+100, Exercise 4 in RETURNING with aggro just run out — and each check fails
+on the starter only because of its own exercise. The test "aggro exhausted →
+enters RETURNING" belongs to Exercise 3 (the 6.67 s case) and is not repeated
+in Exercise 4. The scenario sets the starting state between ticks; it never
+calls a decision function, and the enemy decides everything after that on
+its own physics tick.
+
+### Constraints from the assignment
+
+Constraints every exercise design must meet (from the assignment): the
+starter and solution are standalone Godot projects under `teach/starter/` and
+`teach/solution/` with greybox shapes only; each check drives the scenario
+through the real loop with seeded randomness, prints one PASS/FAIL line per
+assertion, exits 1 on failure, fails on the starter **on an assertion** (not a
+script error) with a message that teaches, and passes on the solution. One
+exercise must show what `NavigationAgent3D` does underneath, in the learner's
+own code.
+
+## Predicted learner challenges
+
+Drafted by the agent; the user may revise before the tryout.
+
+| # | Prediction |
+|---|---|
+| L1 | The learner writes the disengage rule as the negation of the activation rule ("chase while within 10 m"), so the enemy flickers between CHASING and IDLE at the 10 m line. They will not see why hysteresis (a meter, or a larger release radius) is needed until the debug view shows the flicker. |
+| L2 | The learner checks distance but forgets line of sight, or checks line of sight against the wrong point (the enemy's feet into the floor), so the enemy sees through walls or never sees at all. |
+| L3 | The learner decrements aggro by a fixed amount per call instead of per second (`aggro -= 15` rather than `15 * delta`), so the give-up time depends on the frame rate; the check at 60 fps passes or fails by accident. |
+| L4 | The learner treats the navigation path as one straight target and steers directly at the player, so the enemy walks into the wall in S3. |
+| L5 | In RETURNING the learner lets perception re-trigger the chase, so an enemy yo-yos at its leash. |
+
+## Predicted failure cases (implementation)
 
 | # | Failure | Check that catches it |
 |---|---|---|
-| P1 | Godot 3 names: `loop = true` on the Animation (clip does not loop), `playback_speed`, an `AnimatedSprite` class | read-back asserts `loop_mode`; scene load + grep |
-| P2 | Frame track left on `UPDATE_CONTINUOUS` (sweeps 0→3 between keys) | read-back asserts `UPDATE_DISCRETE` |
-| P3 | `step` left at 1/30 for the 12 fps NPC clip; keys snap to 1/30 multiples | read-back `step` and key times with tolerance 0.5/12 s |
-| P4 | Track path names a node or property that does not exist (`Arm_Front:rotation`, `.:frames`) — silently inert | `track_problems` |
-| P5 | NPC caller still writes `figure.frame`: two writers, the random start is overwritten or fights the clip | structure test; the user sees NPCs breathing in step / skipping |
-| P6 | Rig clip on the process tick drifts from `wave_frame` (wave leaves before the sweep, or during hitstop) | brief clock rule; edge test asserts the clip's `current_animation_position` equals `wave_frame / 30` at the spawn tick |
-| P7 | Duplicate frame at the NPC wrap (a key at length with value 0) — a stutter each breath | read-back seam assertion; the user's 5-wrap check |
-| P8 | Rig `SubViewport` not transparent or not updating (`UPDATE_DISABLED`): a black or frozen square | strip; the user in play |
-| P9 | Operator sprite and rig drawn together (sprite not hidden) | strip frame 10–29; state test asserts `_sprite.visible == false` in each wave state |
-| P10 | Dodge in startup still clears the charge (spawn logic left on the click) | edge test f5 |
+| F1 | A rule test that calls `begin_chase()` or `_tick_aggro()` directly, so the clock and the perception path stop mattering (the A5 lesson; `tests/test_guards.gd:175` already does it once) | review of every new test; a grep for decision-function calls in `tests/test_a9_*.gd` |
+| F2 | The debug view writes state (e.g. calls `leash_centre()` that later gains a side effect, or forces a navigation re-path by reading the path), changing behaviour when on | the view-on/view-off state-hash test |
+| F3 | The give-up time measured with a variable step or the player teleported through a wall, so the 400-tick result is luck | the test pins `--fixed-fps 60` and asserts ± 2 ticks; the wall case uses the R1 wall fixture |
+| F4 | A test passes because the navigation map was not ready yet (`is_navigation_ready()` false) and the enemy did not move at all, read as "stayed IDLE" | each test asserts navigation is ready before its first assertion and asserts a positive control (the enemy *does* react in the matching open-ground case) |
+| F5 | The cost run times the debug view or the floor's generation instead of the AI | the cost script asserts the view is off, warms up 60 frames after the floor is ready, and reports an empty-scene baseline |
+| F6 | Godot 3 navigation names (`Navigation`, `get_simple_path`, `NavigationMeshInstance`) in the teaching projects | the exercise checks fail with SCRIPT ERROR on the solution; the class reference |
 
 ## Answers
 
-1. **Routes.** `npc_idle`: Sprite3D + AnimationPlayer frame track.
-   `wave_release`: cutout rig keyed as resource text. Both are AnimationPlayer
-   clips, so one read-back (`track_problems` plus key/step/loop checks) sees
-   both. The read-back of the AnimatedSprite route would only see a
-   `SpriteFrames` resource — frame counts, speed, loop — and nothing about
-   which node it drives; ours sees the track paths and can prove each resolves.
-2. **Continuous frame track.** Between keys 0 and 1 the integer `frame` would
-   be interpolated and rounded, so between two keys four cells apart it would
-   step through every cell in between; here keys are adjacent cells, so it
-   would change cell half-way between keys (at frame 2, 6, 10 instead of 4, 8,
-   12) and blend 3→0 across the wrap through 2 and 1 — a visible rewind each
-   breath.
-3. **step.** `npc_idle`: `1/12`; `wave_release`: `1/30`. Left at the default
-   1/30 for the 12 fps clip, the editor snaps keys to multiples of 1/30: frame
-   4 at 0.3333 s would snap to 0.3333 (10/30) by luck, but a revised table at
-   an odd frame (e.g. 5/12 = 0.4167) would snap to 0.4 and the key-time
-   assertion (tolerance 0.0417) still passes it — so the `step` assertion is
-   what pins it.
-4. **One authority.** NPC sprite: its `AnimationPlayer` (others that could
-   write it: `continuous_world_map.gd:2716`'s `figure.frame`, which this change
-   removes; `GmCamera._keep_sprites_upright` writes only `scale`, not keyed).
-   Rig parts: the rig's `AnimationPlayer`, driven by the player's
-   `wave_state`; nothing else references the parts. Operator sprite:
-   `LapplandAnimator3D` itself; `player.gd` only calls its methods
-   (`play_attack`, `start_dash`, `cancel_action`, new `show_rig`).
-5. **Ticks.** `npc_idle`: process tick, no gameplay read. `wave_release`:
-   manual, advanced from `Player._physics_process`, the same tick gameplay
-   reads frame 6 on; largest disagreement 0 s (measured by the edge test).
-6. **Seam.** Frame track: no duplicate value across the wrap, gap last key →
-   length = key interval (0.3333 s). A duplicated frame at the wrap would hold
-   cell 0 for two intervals (0.667 s) once per breath — a hitch at the bottom
-   of each breath.
-7. **Imported rig:** not applicable; the rig is a keyed 2D cutout. Mutation 4
-   (empty import cache) is still run: the rig's part PNGs and the NPC sheets
-   reimport, and both read-backs must still pass.
+1. **Built into Godot?** Partly. The state machine, perception and aggro are
+   our own code. Pathfinding is Godot's `NavigationAgent3D` over a baked
+   navigation mesh. The tutorial shows what it does underneath once in the
+   learner's own code: A* over a small grid graph (the same search the
+   navigation server runs over mesh polygons, followed by path smoothing),
+   with the enemy following the waypoints it returns.
+2. **Clock.** Every physics tick (`_physics_process`, 60 Hz): perception, the
+   aggro update and the state switch run every tick per enemy; line of sight
+   is a physics ray, cached so it is asked once per pair of points per tick
+   (`enemy.gd:530-550`); path queries run at most every 0.3 s per enemy. At 80
+   enemies that is 4 800 decisions and up to 4 800 rays a second, plus up to
+   about 267 path queries a second. The budget above prices it.
+3. **Determinism.** A fixed map seed (`game.fixed_map_seed = 1729`, as
+   `tests/test_guards.gd:47` does) and `game.seed_rng(seed)` for the
+   generators; `--fixed-fps 60`; spawn positions from the seeded layout; enemy
+   facing comes from position, not a random stream (`enemy.gd:492-498`). The
+   teaching projects place their greybox agents by hand and use one seeded
+   `RandomNumberGenerator`.
+4. **Headless versus a real learner.** A headless check can verify that the
+   learner's code *produces* the rules — the state switches on the right tick,
+   the give-up time, the path around the wall, the squad wake-up. Only a real
+   learner can show whether they can *explain* why the meter is needed
+   (hysteresis), *predict* what a changed number does before running it, and
+   *diagnose* a broken enemy from the debug view.
 
 ## Revisions
 
-- **2026-11-22 r1 (agent, from the Step 1 review; user: "Accept both").**
-  (a) One authority over the operator sprite's `visible`: `Player` already
-  writes `_sprite.visible` for Amiya's shadow (`entities/player.gd:1867,1963`),
-  so `Player` stays its only writer. The wave state machine (in `Player`)
-  hides the sprite on entering `STARTUP` and shows it again on `READY`; the
-  method `LapplandAnimator3D.show_rig()` named above is dropped, and the
-  animator never writes its own `visible`. (b) Existing expectations that
-  change 1 changes, predicted here and updated only in the re-pin step, each
-  in its own commit with this reason: `tests/test_lappland.gd:100` (wave out
-  and charge 0 on the release call; `action_name == "wave"`),
-  `tests/test_lappland.gd:147` (air-swing release: wave out and charge 0 on
-  the call) and `tests/test_lappland_input.gd:78` (held mouse sees the
-  `"wave"` pose). After the change the wave exists 12 physics ticks after the
-  release and the sprite plays no `"wave"` action (the rig does). Every other
-  existing expectation stays unchanged.
-- **2026-11-22 r2 (agent, from the Step 4 review; user: "Commit Step 4").**
-  (a) The combat sheet's grid is **14 columns × 5 rows** (896×320 px,
-  measured), not "16 columns × 5 rows" as "The sheets" table says; the brief's
-  error, found by the Step 4 session. Row 2 = `west`, column 10 exists, and it
-  is the cell the parts were cut from. (b) Original as delivered for the rig
-  parts: `godot_assets/lappland_combat_source.png` (the image-generation
-  source), turned into `lappland_combat_64.png` by
-  `godot_assets/prepare_combat_atlas.py`; both are now committed. This closes
-  the "pending" path in "The sheets"; model name, version and terms are still
-  pending from the user. (c) With keys only at the phase boundaries, the
-  body's lean back peaks on the f6 key and the lunge runs f6→f10 with an
-  ease-out; the brief's "leans back in startup, lunges forward on frame 6"
-  reads that way from here on. (d) Two tracks beyond the brief's list:
-  `ArmBack:position` and `ArmFront:position` carry the body's lean/lunge
-  offsets, because the arm pivots are siblings of `Body`, not children, and
-  the blades would otherwise leave the hands. Keys at the same four frames.
-- **2026-11-22 r3 (agent, from the Step 5 plan; user: "Accept all five").**
-  (1) Existing expectations change 1 also alters, beyond r1's list: pin
-  `tests/test_a7_pins.gd` S1 (the sprite plays no `"wave"` action; it should
-  have been marked BRIEF-CHANGES at Step 2 and was not, the agent's miss);
-  `tests/test_lappland.gd:60-154`, `tests/test_builds.gd:116,269,586,608` and
-  `tests/test_growth.gd:68,377,422`, which switch the player's physics off and
-  expect the wave on the release call. In the re-pin step these suites change
-  only **how they reach the wave** (advance the player until `wave_state`
-  leaves `STARTUP`), never their expected values; each in its own commit with
-  this reason. `tests/test_hit_spark_state.gd` P0b is at risk (the wave leaves
-  later in its hold) and is re-run, not edited unless it fails for that reason.
-  (2) New transition: a swing during `RECOVERY` → `READY` (recovery cancelled,
-  the swing proceeds); swings stay refused in `STARTUP` and `ACTIVE`.
-  (3) "12 physics ticks after the click" means 12 ticks **not frozen by
-  hitstop**: `wave_frame` stops while `hitstop_remaining > 0`, as the clock
-  rule says, so a landed release spawns 12 + (frozen ticks) after the click;
-  the re-pin records the measured number. (4) Bonuses: damage, crit and
-  `attack_multiplier()` (incl. the "Reward the Good" one-shot bonus) are still taken on the click (that
-  swing's melee hit lands then); the gear signature bonus
-  (`gear_fx.spend_signature_bonus()`) is spent at frame 6 with the wave, so a
-  dodge in `STARTUP` keeps it, like the charge. (5) Leaving the floor or the
-  simulation stopping mid-release → `READY`, no wave. The rig `Billboard`
-  joins `upright_sprites`, so `GmCamera._keep_sprites_upright` becomes the
-  writer of `Billboard.offset.y` (never keyed, not written by `Player`).
-- **2026-11-22 r4 (user decision: "Scale like today (Recommended)").**
-  Attack speed. Supersedes "Attack speed does not scale this clip" in the
-  phase-table section. The phase table stays the design, in frames at 30 fps
-  at playback rate 1. During a release, the rig clip and the state machine's
-  clock both run at `r = animation_rate()` (`entities/player.gd:1083`,
-  `max(1, 0.7 / current_cooldown())`), taken once on the release click and
-  held for the whole release: each physics tick that is not frozen by
-  hitstop, `_wave_time += delta * r`, `wave_frame = floor(_wave_time * 30)`,
-  and the AnimationPlayer is advanced by the same `delta * r`. So the phase
-  boundaries fall at 6/(30r), 10/(30r) and 20/(30r) s, the clocks still agree
-  by construction (largest disagreement 0 s), and the move lock is
-  20/(30r) s. **Buffs** (r > 1) play all three phases faster, as every other
-  swing does today. **Debuffs** never slow it: `r` is floored at 1, so a
-  slowed attack speed only lengthens the cooldown (`current_cooldown()`),
-  exactly as for normal swings now. `AnimationPlayer.speed_scale` is not used
-  (one place scales time: the state machine's `delta * r`). Tests and pins run
-  at r = 1, so their expected frame numbers are unchanged; the structure test
-  adds one case at r > 1 asserting the boundaries at 6/10/20 scaled frames.
-- **2026-11-22 r5 (agent, from the Step 5 plan-step-3 run; user: "Commit, then let me play").**
-  (a) Five more `tests/test_builds.gd` expectations fail from r3's cause:
-  `:287, :297, :299, :314, :324`. With the player's physics off (`:269`) an
-  incidental release in `_attack()` leaves `wave_state` in `STARTUP`, and the
-  STARTUP/ACTIVE gate then refuses the ordinary swings these checks make. In
-  the re-pin step they change only how the suite reaches the next swing
-  (advance the player until `wave_state` is `READY`), not their expected
-  values. (b) Measured on a landed release: the wave leaves 16 physics ticks
-  after the click = 12 unfrozen ticks + 4 hitstop ticks (0.05 s), as r3 (3)
-  says. (c) `tests/test_combat.gd` `wave-spawned` (an enemy spawn wave, not
-  the sword wave) fails intermittently with `enemy_count 0`; it failed the
-  same way in all four A6 baselines, before A7, and is not caused by this
-  change. Recorded, not fixed (out of scope).
-- **2026-11-22 r6 (agent, writing the Step 7 preview).** The strip cannot
-  trigger the release at capture frame 10 with `--quit-after 45`: Movie Maker
-  records from the first frame and loading the floor takes about 17 frames.
-  `res://previews/wave_release_preview.tscn` therefore clicks the enemy 10
-  capture frames after the floor is ready, runs `--quit-after 240`, and writes
-  `logs/wave_release_preview.log`: one line per capture frame (state,
-  `wave_frame`, waves, charge, hitstop, visibility) and a header with the first
-  capture frame of each state. At 30 fps capture one capture frame is one
-  design frame. The frames to read are taken from that header, not fixed
-  numbers: the click frame; the first STARTUP frame (the release's frame 0,
-  after the click's hitstop frames); the last STARTUP and first ACTIVE frames
-  (f5/f6, the wave leaves); the last ACTIVE and first RECOVERY frames (f9/f10);
-  the last RECOVERY and first READY frames (f19/f20). A smoke run (agent,
-  not a fixture capture) read STARTUP 29, ACTIVE 37, RECOVERY 41, READY 50.
-  The enemy stands to her west (screen left, the rig's own facing).
-- **2026-11-22 r7 (user, provenance).** The image model for the Sol art is
-  **gpt sol 6.1**. The user asked to record only that ("mark just this,
-  nothing else needed"), so the brief's other "pending" items — terms of use,
-  the date checked and the prompt log — are recorded as **not supplied by the
-  user**, not filled in by the agent.
-- **2026-11-22 r8 (agent, at the user's request: "write the documents, all in
-  English or translated into English").** Translation, plus one correction: the Chinese user
-  quotes in "The sheets" and the Chinese character and item names elsewhere
-  in this file were replaced by English (Closure, Cannot, Rhodes Island squad,
-  the "Reward the Good" bonus), and "OpenAI's GPT 'sol' image model" became
-  "the image model the user calls 'gpt sol'", because the maker was the
-  agent's inference, not the user's statement (r7 names the model). The originals are in the
-  history at `1d6ec52f`.
+_(none yet)_
