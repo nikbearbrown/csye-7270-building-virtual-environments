@@ -167,3 +167,36 @@ What the inspection found, and my decisions. The original sections above stay as
   the sound off comes first; frame time is measured.
 
 Revision 5, addendum (2026-12-12): the run cycle alternates the lunge's gathered and stretched poses, reaching about half as far and at a slower rhythm than the lunge.
+
+## Revision 6 (2026-12-12, after my look check)
+The game reads well but plays thin. Two small additions for control
+feel, chosen because they add a new key or are visual only, so no
+earlier test presses or reads them:
+- **Dash** on Shift, in both rooms: a very short burst (about
+  0.10 s, about 60 px) in the direction she faces or moves,
+  invulnerable only while it lasts, so passing through the great
+  wolf's lunge needs exact timing; a long cooldown (about 2.0 s), so it cannot be spammed
+  and the game does not get easy again; the Assignment 7 afterimage
+  reused as its trail. No dash while paused, in a story scene or in a
+  menu.
+- **Read-the-move feedback**, visual only: a fireball that hits
+  during the red wind-up and staggers the wolf shows "INTERRUPT!";
+  one that hits the gold armour shows "ARMOURED". Short floating
+  text, readable with the sound off.
+- **Two cooldown bars**, side by side above the witch's head in both
+  rooms: one for the fireball, one for the dash, each with a small
+  icon (a flame, a dash arrow), filling as the cooldown recovers and
+  glowing briefly when full. The fireball bar keeps the run 4 cue's
+  meaning (ready exactly when a click would cast), so
+  test_boss_cooldown still reads what it read.
+- **A tips card before the great wolf's dialogue**: when she enters
+  the boss room, before the before-scene, one short skippable card
+  teaches both: "Shift: dash. You cannot be hurt while dashing; dash
+  through its lunge." and "Hit it during the red warning to
+  interrupt it. Gold means armoured: dodge instead." Same keys as
+  the story scenes; the tree does not tick while it is open.
+The tips card adds a step before the before-scene, so the story and
+session tests' key sequences may need one more key press: that is
+the only earlier change allowed, in its own commit with old and new
+values.
+Not in my A8 pitch: the ledger lists them as added.
