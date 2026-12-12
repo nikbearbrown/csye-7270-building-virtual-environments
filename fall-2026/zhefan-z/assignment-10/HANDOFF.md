@@ -820,3 +820,203 @@ Each check is rewritten to the new behaviour; none is deleted. The counts stay `
   - Every line matches `logs/a10-run3/start/SUMMARY.txt`; `test_boss_rules` is back to 36 / 0 at each rate.
   - Plus `test_boss_rock_sight` 12 / 0 at 30, 60 and 144.
   - The real `user://` was byte-identical (86 files).
+
+### Part B: the front door (prompt-3 steps 6 to 13)
+
+**Files.**
+- New, game:
+  - `game/title.gd`, `game/title.tscn`: the title screen, now the main scene.
+  - `game/session.gd`: `Session`, one game started from Start. It uses static variables and no autoload.
+  - `ui/story.gd`: `StoryScene`.
+  - `ui/pause_menu.gd`: `PauseMenu`.
+  - `ui/menu_style.gd`: `MenuStyle`, the menus' look in the HUD's style: the default font, pale text with a dark
+    outline, the gold of the palette for focus.
+  - `game/end_screen.gd`, `game/end_screen.tscn`.
+  - `game/gallery.gd`, `game/gallery.tscn`.
+  - The `.uid` file for each of these scripts.
+- New, portraits: `assets/portraits/*.png` (6, with their `.import` files), `assets/portraits/SOURCES.md`,
+  `tools/key_portraits.gd`.
+- Changed:
+  - `game/main.gd`, `game/boss_room.gd`: the pause menu, and Restart / Title / Quit. The boss room also opens the
+    before and after scenes and goes on to the end screen.
+  - `features/save/best_time.gd`: `peek()`, so the title can show the best without setting the path.
+  - `project.godot`: the main scene and the input map (below).
+- New tests: `tests/front_door.gd` (a shared helper) and seven `test_*.gd`, below.
+- `scripts/run-all.sh`: unchanged in Part B. Commit 1 already listed these tests, each guarded by "if the file
+  exists".
+
+**`project.godot`.**
+- `run/main_scene`: `res://game/main.tscn` → `res://game/title.tscn`.
+- **The input map before:** `project.godot` had no `[input]` section, so the engine's defaults applied. Probed in this
+  run (Godot 4.7.2):
+  - `ui_accept` = Enter, Kp Enter, **Space**.
+  - `ui_select` = Joypad Y, Space.
+  - `ui_up` and `ui_down` = the arrows and joypad only.
+  - `ui_cancel` = Escape.
+- **What I changed:** a new `[input]` section, written by Godot's own `ProjectSettings.save_custom` and pasted in. It
+  overrides three actions:
+  - `ui_accept` = Enter and Kp Enter only (Space removed);
+  - `ui_up` = the defaults plus physical W;
+  - `ui_down` = the defaults plus physical S.
+- Not changed:
+  - `ui_select` still has Space. Buttons do not react to `ui_select`, and no menu uses it.
+  - The game's own actions are still defined in code (`game/controls.gd`).
+  - Esc is both `pause` and `ui_cancel`.
+- Checked: `test_title_menu`, `test_pause_menu` and `test_end_screen` each assert that Space activates nothing. With
+  `ui_accept` back to the default, all three fail (mutation 1 below).
+
+**How it fits together.**
+- **Title.**
+  - Start calls `Session.start()` and sets `BestTime.path = save_path`, which is `user://best_time.json` unless a test
+    set it before the scene entered the tree. Then the opening scene, then level 1.
+  - No other code sets the real save path.
+  - The title shows the best time with `BestTime.peek()`, which reads only. Entering the title calls `Session.end()`.
+- **Level 1 → boss room:** Enter on CLEARED, as in A9.
+- **Story scenes (`StoryScene`).**
+  - In the boss room, the before scene opens in `_ready` when `Session.first_time("before")`, so once per game. A
+    Restart does not replay it.
+  - The after scene opens `AFTER_STORY_DELAY` = 60 ticks after the wolf falls (my choice: 1 s to see the fall). It
+    opens only in a game started from Start; a room a test loads directly behaves exactly as before.
+  - A scene pauses the whole tree and swallows every key and click.
+  - **One addition I made after a probe:** the key or click that closes a scene must not also act in the game.
+    `Input.is_action_just_pressed()` stays true for the tick the event arrived in, so a closing Space made the witch
+    jump (mutation 2: y 312 to 324). So `_close()` hides the box at once, keeps swallowing input, and unpauses two
+    physics ticks later.
+- **Pause menu.**
+  - Added under `UI` in `_ready`, not in the scene files, so no node path changes.
+  - Opened and closed by the existing `toggle_pause()`. Focus on Resume when it opens; focus is released when it
+    closes.
+  - Restart: `reload_current_scene()`. Title: the title screen. Quit: `get_tree().quit()`; in `test_mode` it only sets
+    `quit_requested`.
+- **End screen:** reads `Session.last_result`, which is the boss room's `BestTime.record()` result.
+- **Gallery:**
+  - `RockCollider`: a `StaticBody3D` with a 1 × 0.7 × 0.8 box at (−1.2, 0.35, 0), the rock's measured AABB.
+  - `MageBody`: a `CharacterBody3D` with no gravity and a 0.5 × 1.4 × 0.4 box. The A3 room's `Sprite3D` mage is
+    reparented under it at runtime; the A3 scene file is not edited.
+  - Walks with move_left / move_right (A/D, arrows), left limit x −3.4. Esc returns to the title.
+
+**Portraits: which went where.** Sources, blob ids, crops and the bake command are in `assets/portraits/SOURCES.md`.
+All come from `zhefan-z/assignment-8:fall-2026/zhefan-z/assignment-8/pitch/art/` (Gemini).
+- Title: `witch_title` (from `witch_fullbody_smile.png`).
+- Opening: `witch_curious` (`witch_expressions.png`, top row, 1st).
+- Before: `wolf_snarl` (`wolf_snarl.png`), then `witch_determined` (expressions, top row, 2nd).
+- After: `wolf_calm` (`wolf_calm.png`), then `witch_victorious` (expressions, bottom row, 1st).
+- End screen: `witch_victorious`.
+- Unused: `witch_fullbody_talk.png`.
+- The title's credits line says "Witch and wolf portraits: AI-generated (Gemini), Zhefan Zhang".
+- Rerunning the bake reproduced all six SHA-256s.
+
+**The story lines: drafted by Claude Code, for you to change** (`ui/story.gd`, `SCENES`):
+
+| Scene | Speaker (portrait) | Line |
+|---|---|---|
+| opening | Witch (witch_curious) | Paw prints in the frost... and a warm light, far below. |
+| opening | Witch (witch_curious) | Whoever lit it, I want to meet them. |
+| before | Great Wolf (wolf_snarl) | Grrr... Turn back, little flame. This cave is mine. |
+| before | Witch (witch_determined) | Not until I see what you are guarding. |
+| after | Great Wolf (wolf_calm) | ...Your fire burns brighter than my teeth. Go on. |
+| after | Witch (witch_victorious) | Thank you. I will keep it burning. |
+
+**The level 1 route, input only.** The prompt said to stop if level 1 could not be played by input alone; a scratch
+probe found it can:
+- hold D;
+- at x ≥ 500, hold Space until x ≥ 540. A one-tick Space is a cut jump and falls into the pit; a jump from x 470 or
+  490 also fell in;
+- past x 640 on the floor, release D;
+- aim at the small wolf and click every 20 ticks until its HP is 0;
+- hold D to the exit. CLEARED on level tick 730 or 731, player HP 5.
+
+The probes were deleted. The route is `route_level_1()` in `tests/front_door.gd`.
+
+**The tests** (all at 60; input only through `Input.parse_input_event`). Each reads only the focus owner, the current
+scene, label, HUD and story text, positions, the great wolf's getters and the save file at the test's path. Each runs
+from this folder as `APPDATA=E:/7270/scratch-appdata ./scripts/run-test.sh <test>.gd 60`.
+
+| Test | Checks | What |
+|---|---|---|
+| `test_title_menu` | 13 / 0 | focus on Start; Down/Up and S/W move and stop at the ends; Left/Right nothing; Space nothing (on Start and on Quit); best shown from a scratch file, none without one; Enter on Quit says "Goodbye." (test_mode); Enter on Start: the opening scene, then level 1; Enter on 3D Gallery: the gallery |
+| `test_pause_menu` | 11 / 0 | boss room: Esc opens with focus on Resume and PAUSED; focus moves and stops; Space nothing; frozen (state, HP, positions, room tick); Enter on Resume and Esc again resume; Restart reloads (new instance, HP 10, x 60 and about 500); Title goes to the title, focus on Start. Level 1: Esc while walking freezes her; Restart reloads level 1 |
+| `test_story_scenes` | 10 / 0 | the opening on Start (witch_curious); Esc skips to level 1; before when the boss room starts (wolf_snarl, then witch_determined); D held for 90 frames and a mouse move: nothing moves, room tick 0; the closing Space does not jump; the fight still 282 ticks, "Time 4.70 s"; after on room tick 342 (wolf_calm, then witch_victorious), nothing moves; Esc skips to the end screen |
+| `test_end_screen` | 7 / 0 | no file: Time 4.70 s, Best 4.70 s, NEW BEST, file 282; focus on the button; Space nothing; Enter to the title, focus on Start; a best of 100 on disk: Best 1.67 s, no NEW BEST, file unchanged; a version 2 file: Best -, no NEW BEST, file unchanged |
+| `test_gallery` | 5 / 0 | Down and Enter on the title: the gallery, mage at x −2.5; D: she stops at x −1.95 (the rock's left face −1.7 minus her half-width 0.25) from frame 20; A: to −3.4; the right arrow: the rock again; Esc: the title, focus on Start |
+| `test_save_pause_time` | 5 / 0 | the slow fight unpaused: 282 ticks, file 282, "Time 4.70 s"; paused 45 ticks at room tick 110: 282 and 4.70 s, with 45 more wall-clock ticks; paused 90 ticks at room tick 210: 282 and 4.70 s |
+| `test_session` | 9 / 0 | the main scene is the title; focus on Start; no best; Enter, opening (two keys), level 1 by input, CLEARED, Enter, before (two keys), the fight (282), after (two keys), the end screen (4.70, 4.70, NEW BEST), Enter, the title shows "Best time 4.70 s"; `user://best_time.json` is `{"version":1,"best_ticks":282}` at `E:/7270/scratch-appdata/Godot/app_userdata/walker-magic/best_time.json`, no tmp; the real `user://` is byte-identical (86 files) |
+
+**What the tests set up (fixtures, not play):**
+- `test_title_menu`, `test_story_scenes`, `test_end_screen` and `test_gallery` make a title instance themselves and set
+  its `save_path` (a scratch file, or "" so nothing saves) and `test_mode` (so Quit does not end the run) before it
+  enters the tree.
+- `test_story_scenes` and `test_end_screen` load the boss room with `change_scene_to_file` once level 1 starts, instead
+  of walking level 1; `test_session` walks it.
+- `test_title_menu` loads the title again with `change_scene_to_file` before its Gallery part.
+- `test_save_pause_time` sets `BestTime.path` to a scratch file, as the run-2 save tests do.
+- `test_pause_menu` does not press Quit: in play it ends the game. That is a play check.
+
+**A deviation from CLAUDE.md, at your request (prompt-3 step 12):**
+- `test_session` lets Start set the real save path `user://best_time.json`. CLAUDE.md says a saving test never uses it.
+- With the backstop on, that file is `E:/7270/scratch-appdata/...`. The test fails at once, playing nothing, if
+  `user://` is the real folder.
+- It removes the scratch `best_time.json` (and `.tmp`, `.corrupt.json`) before and after.
+
+**Two test mistakes of mine, fixed (not game changes):**
+- `test_story_scenes` first sent a click while the before scene's last line was open; that click closed it.
+- `test_save_pause_time` first paused on room tick 200, the click release of the cast at 196; the button stayed held
+  and a cast was lost, so the wolf fell on 306.
+- Also, in `test_end_screen` my first expectation for the newer-version file ("NEW BEST (not saved)") was wrong. The
+  committed run-2 rule records nothing and shows no best, as `test_save_newer` asserts on the HUD; the test now
+  asserts that.
+
+**Mutations** (each run, then restored; SHA-256 of the three files checked after). Logs are in
+`logs/a10-run3/front-door-mutations/`.
+1. Space back in `ui_accept` (the `[input]` override removed):
+   - `test_title_menu` fails `space-activates-nothing-on-start` (the opening scene opened);
+   - `test_pause_menu` is 11 / 2 (Space resumed);
+   - `test_end_screen` is 7 / 1 (Space went to the title).
+2. The story scene unpauses on the closing tick: `test_story_scenes` is 10 / 1,
+   `any-key-closes-the-last-line-and-space-does-not-jump` (y 312.4 to 323.7).
+3. The gallery's rock collider disabled: `test_gallery` is 5 / 2. She walks on to x 1.5.
+
+**Everything, rerun** (`bash scripts/run-all.sh logs/a10-run3/after-front-door`, `SUMMARY.txt`):
+- Every earlier line equals `logs/a10-run3/after-rock/SUMMARY.txt`, the same count with 0 failures, and 0 wrapper
+  error lines everywhere. The 13 baseline suites, the A9 and A10 boss suites at 30, 60 and 144, the five save tests,
+  `test_save_isolation` 7 / 0 and the teach checks: solution 4/0, 4/0, 3/0; starter 4/3, 4/3, 3/1 on assertions, no
+  SCRIPT ERROR.
+- Added: `test_save_pause_time` 5/0, `test_title_menu` 13/0, `test_pause_menu` 11/0, `test_story_scenes` 10/0,
+  `test_end_screen` 7/0, `test_gallery` 5/0, `test_session` 9/0.
+- The real `user://`: 86 files, byte-identical before and after.
+- The committed top-level logs were restored from git afterwards, and the new tests' top-level logs removed; the run's
+  logs are in `logs/a10-run3/after-front-door/`.
+- `git diff --stat walker-magic-zhefan/shaders/`: empty.
+
+**What the next task may rely on:**
+- The title is the main scene.
+- Only Start sets the real save path.
+- `Session.active` is false in every scene a test loads directly, so those scenes behave as in run 2.
+- Menus: Enter activates, Space never does, the arrows and W/S move focus, Esc goes back or resumes.
+- `tests/front_door.gd` drives a whole game by input, and is deterministic at 60.
+
+**Unverified:**
+- Nothing in Part B has been seen or played by a person: layout, font sizes, the portraits' keyed edges, the dialogue
+  box, and whether the text fits at 640 × 360.
+- Only 60 fps was run for the front-door tests. The prompt asked for 60 unless timing needed more; the pause-time
+  rule is a count of room ticks, and the boss pause test already covers 30 and 144.
+- Quit really quitting, the window, mouse hover on the menus (Buttons also react to the mouse; not tested), and the
+  joypad.
+- Esc on the CLEARED or FAILED screens with the new menu: read from the code only (`toggle_pause` returns early
+  there), not tested.
+- The end screen does not show the save warning; the boss room's HUD shows it before the after scene.
+
+**Your play checks:**
+1. The title: the portrait over the cave, the credits line, focus on Start. Arrows and W/S move; Space does nothing;
+   Enter selects.
+2. The opening scene: the lines and portrait; any key advances; Esc skips.
+3. Level 1 and the pause menu by keyboard: Esc opens it with focus on Resume; Resume, Restart, Title, Quit; Esc again
+   resumes.
+4. A full fight: the before scene, then the fight, then the after scene 1 s after the fall, then the end screen (time,
+   best, NEW BEST). Enter returns to the title.
+5. Quit and relaunch: the title shows the best time from `%APPDATA%\Godot\app_userdata\walker-magic\best_time.json`.
+   That is your real folder, written by your play, not by an agent.
+6. The 3D Gallery: walk into the rock and stop; Esc returns to the title.
+7. The portraits' edges (green leaves on the staff), and whether the story lines read well. They are mine to draft
+   and yours to change.
+8. The rock: the far side is no refuge any more (above). Does the fight still feel right?
