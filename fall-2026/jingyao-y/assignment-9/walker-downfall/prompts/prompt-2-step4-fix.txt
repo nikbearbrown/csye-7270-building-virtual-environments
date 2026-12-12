@@ -1,0 +1,25 @@
+The user decided R6 C (translated: "change it as recommended"). Step 4 is
+committed as delivered with C failing (77f6e427); this change is its own
+commit.
+
+The error was the plan's model of the hit tick, not the game: her landed
+swing sets the enemy's hitstop_remaining (entities/player.gd:1051), and
+while it is above 0 the enemy's tick returns before _tick_aggro
+(entities/enemy.gd:556-558), so no drain happens on that tick. Change
+tests/test_a9_r6_drain.gd only:
+- In C, subtract this tick's drain only on a tick the enemy actually
+  ticked its aggro. Decide that from what the run shows (the enemy's
+  hitstop_remaining before and after the tick, read-only), not by
+  dropping the subtraction unconditionally, and say why in a comment
+  citing the two lines above.
+- Keep C's expected value 35 * (1 - out / 10) and its +- 0.5 tolerance.
+- Keep the diagnostic note, and print whether the hit tick was a hitstop
+  tick.
+Change nothing else: no other assertion's expected value, no fixture, no
+other file.
+
+Run it through the wrapper twice and show the real output; the two runs
+must print the same values:
+./scripts/run-test.sh test_a9_r6_drain.gd 60 600
+If C still fails, report it with the output; do not weaken it. Do not
+commit.

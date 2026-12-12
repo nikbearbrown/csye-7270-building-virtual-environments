@@ -270,6 +270,7 @@ func part_c(home_spot: Vector3, b: Vector3, ring: float) -> void:
 	var pre_her: Vector3 = player.global_position
 	var pre_e: Vector3 = e.global_position
 	var pre_h: float = e.health
+	var pre_hs: float = e.hitstop_remaining
 	var clicked: bool = await r.click_enemy(e)
 	if not clicked:
 		skip_c("no point up its figure picks it under the pointer")
@@ -283,6 +284,10 @@ func part_c(home_spot: Vector3, b: Vector3, ring: float) -> void:
 	var a_before := pre_a
 	var a_after := pre_a
 	var capped := false
+	var hs_before := 0.0
+	var hs_after := 0.0
+	var froze := false
+	var applied_drop := 0.0
 	t0 = r.tick()
 	for i in range(180):
 		if e.health < pre_h:
@@ -290,16 +295,32 @@ func part_c(home_spot: Vector3, b: Vector3, ring: float) -> void:
 			out = out_of(pre_her, pre_e, home, ring)
 			want_hit = Enemy.AGGRO_HIT * clampf(1.0 - out / Enemy.AGGRO_HIT_FADE, 0.0, 1.0)
 			want_drop = expected_drop(pre_her, pre_e, home, ring)
+			hs_before = pre_hs
+			hs_after = e.hitstop_remaining
+			# Revised 2026-12-12 (user: "change it as recommended"). Her landed
+			# swing sets the enemy's hitstop_remaining to 0.03 or 0.05 s
+			# (entities/player.gd:1041, 1051), and while it is above 0 the
+			# enemy's tick returns before _tick_aggro (entities/enemy.gd:556-558),
+			# so on such a tick nothing drains. Whether this tick was one is read
+			# from the run, read-only: the enemy entered the tick in hitstop
+			# (hitstop_remaining > 0 before it), or the hit's hitstop was already
+			# consumed by the enemy's tick this frame (after it, above 0 but no
+			# longer the 0.03 or 0.05 the swing set: the enemy ticked after the
+			# hit, frozen). A hit landing after the enemy's own tick leaves the
+			# full 0.03 or 0.05: the enemy drained first, and the drain counts.
+			froze = hs_before > 0.0 or (hs_after > 0.0 and not is_equal_approx(hs_after, 0.03) and not is_equal_approx(hs_after, 0.05))
+			applied_drop = 0.0 if froze else want_drop
 			a_before = pre_a
 			a_after = e.aggro
-			jump = a_after - a_before + want_drop
-			capped = a_before - want_drop + want_hit >= Enemy.AGGRO_MAX
+			jump = a_after - a_before + applied_drop
+			capped = a_before - applied_drop + want_hit >= Enemy.AGGRO_MAX
 			break
 		if e.state != Enemy.State.CHASING: break
 		pre_a = e.aggro
 		pre_her = player.global_position
 		pre_e = e.global_position
 		pre_h = e.health
+		pre_hs = e.hitstop_remaining
 		await r.step()
 	if hit_at < 0:
 		skip_c("no hit landed within 180 ticks of the attack click (state %s, aggro %.3f, health %.1f / %.1f)" % [
@@ -312,8 +333,10 @@ func part_c(home_spot: Vector3, b: Vector3, ring: float) -> void:
 	# 0 the enemy's tick returns before _tick_aggro (entities/enemy.gd:556-558).
 	r.note("part C diagnostic: enemy hitstop_remaining after the hit tick %.4f s; jump without this tick's drain %.3f" % [
 		e.hitstop_remaining, a_after - a_before])
+	r.note("part C hitstop: before the hit tick %.4f s, after it %.4f s; hit tick a hitstop tick (no aggro update): %s; drain applied %.4f" % [
+		hs_before, hs_after, str(froze), applied_drop])
 	if capped or out <= 0.0:
 		skip_c("the hit landed where the check cannot read it (out %.3f m, capped at 100: %s)" % [out, str(capped)])
 		return
-	r.check("R6", "C", "her hit %.3f m outside the ring adds 35 * (1 - out / 10) = %.3f (+- 0.5) after this tick's drain; measured %.3f" % [out, want_hit, jump],
-		absf(jump - want_hit) <= 0.5)
+	r.check("R6", "C", "her hit %.3f m outside the ring adds 35 * (1 - out / 10) = %.3f (+- 0.5) after this tick's drain (%.4f; hitstop tick %s); measured %.3f" % [
+		out, want_hit, applied_drop, str(froze), jump], absf(jump - want_hit) <= 0.5)
