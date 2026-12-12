@@ -120,18 +120,29 @@ class Pause extends BTNode:
 		pause_left = -1
 
 
-## One tick of the chase (R6 revised, R8): face the player and run at CHASE_SPEED toward them, holding still closer than
-## CHASE_STOP. SUCCESS, so its branch's condition is asked again next tick. Without a player (failing, cleared) the
-## distance is INF and it holds still.
+## One tick of the chase (R6 revised, R8): face the player and run at CHASE_SPEED toward them. SUCCESS, so its branch's
+## condition is asked again next tick. Without a player (failing, cleared) the distance is INF and it holds still.
+## A10 (CHANGE-BRIEF revision 2026-12-12), hysteresis: it stops once within CHASE_STOP (60 px) and starts again only
+## beyond CHASE_RESTART (72 px), so a player between the two cannot switch it on and off tick by tick. `holding` is
+## this node's memory of that; reset() (the Selector leaving the branch) forgets it.
 class Chase extends BTNode:
+	var holding := false
+
 	func _tick(bb: Blackboard) -> Status:
 		var wolf := bb.agent as GreatWolf
 		var dir: int = bb.facts[&"player_dir"]
 		var dist: float = bb.facts[&"player_distance"]
 		wolf.face(dir)
-		var run: bool = is_finite(dist) and dist > GreatWolf.CHASE_STOP
+		if dist <= GreatWolf.CHASE_STOP:
+			holding = true
+		elif dist > GreatWolf.CHASE_RESTART:
+			holding = false
+		var run: bool = is_finite(dist) and not holding
 		wolf.command(GreatWolf.State.CHASE, GreatWolf.CHASE_SPEED * dir if run else 0.0)
 		return Status.SUCCESS
+
+	func reset() -> void:
+		holding = false
 
 
 ## Back and forth between the wolf's patrol bounds. Never finishes.

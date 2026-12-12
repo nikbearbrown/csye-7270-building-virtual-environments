@@ -45,6 +45,7 @@ const LUNGE_SPEED := 450.0          # 24 ticks -> 180 px, a little past the lung
 ## at most 7 casts at the 0.35 s cooldown, fewer than the 10 hits it takes.
 const CHASE_SPEED := 165.0
 const CHASE_STOP := 60.0            # closer than this, the chase holds still (no jitter on top of the player)
+const CHASE_RESTART := 72.0         # A10: once holding, the chase runs again only beyond this (hysteresis)
 const PROVOKED_TICKS := 180         # R8: a hit makes it chase for this long, unless R1 takes over first
 const PATROL_SPEED := 45.0
 const PAUSE_MIN_TICKS := 8          # R6: the seeded pause before a chase on sight, drawn from `rng`
@@ -75,6 +76,24 @@ var tree: BTNode
 ## R3 revised: set on entering STAGGER; cleared when the RECOVER after the next LUNGE ends. While set, a hit during
 ## TELEGRAPH does not stagger. Written only by _enter().
 var armoured := false
+
+## A10 (CHANGE-BRIEF revision 2026-12-12): read-only views for tests and other systems (the HUD, the save code).
+## Writing one does nothing but report an error; the wolf's own state is written only by _enter() and take_damage().
+var ai_state: State:
+	get:
+		return state
+	set(_value):
+		push_error("GreatWolf.ai_state is read-only")
+var ai_hp: int:
+	get:
+		return hp
+	set(_value):
+		push_error("GreatWolf.ai_hp is read-only")
+var ai_armoured: bool:
+	get:
+		return armoured
+	set(_value):
+		push_error("GreatWolf.ai_armoured is read-only")
 
 ## The last line-of-sight ray (global), for the debug view: from, to, and where it was blocked (or `to`).
 var sight_from := Vector2.ZERO

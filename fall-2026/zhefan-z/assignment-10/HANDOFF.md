@@ -323,3 +323,109 @@ files under <scratch>/scratch-appdata afterwards: ./Godot/app_userdata/walker-ma
 - `test_boss_entry` Part 2 runs a non-test-mode boss room. Under "a test-mode session saves nothing", that room is not
   in test mode.
 - Running the boss room with the HD-2D backdrop, menus and save: nothing built yet.
+
+## 2026-12-12, run 2, Part B: read-only state, chase-stop hysteresis, pause and hysteresis tests, audit (Claude Code, agent)
+
+Prompt: `C:\Users\lenovo\Downloads\prompt-2.txt`. Started from `57f6a0e8c`. `git diff --stat walker-magic-zhefan/shaders/`
+printed nothing.
+
+### Start of run: run 1's tests, rerun
+
+Command: `APPDATA=E:/7270/scratch-appdata bash logs/a10-baseline/run_baseline.sh`. I created
+`E:/7270/scratch-appdata` first.
+- Every line of `SUMMARY.txt` matched run 1's (only the two `#` lines differ): 43 game runs exited 0 with 0
+  failures; solution 4/0, 4/0, 3/0; starter 4/3, 4/3, 3/1 on assertions; 0 wrapper error lines.
+- The summary is kept as `logs/a10-run2/start-SUMMARY.txt`. The committed logs it overwrote were restored with git.
+- With the backstop on, the real `user://` folder (86 files, SHA-256 of each) was identical before and after.
+
+### Part A commits
+
+- `2023fc6a7`: `E:/7270/a10/brief-revision-1.md` appended to CHANGE-BRIEF.md unchanged, after one blank line (mine).
+- `e3a5edc40`: the CLAUDE.md review (mine, committed by Claude Code at my request):
+  - the title says Assignment 10;
+  - the `project.godot` exclusion is lifted for the main scene, the input actions and the export, with every suite
+    rerun after each change;
+  - the backstop is `APPDATA=E:/7270/scratch-appdata` for every run.
+
+### Files changed (Part B)
+
+- `features/boss/great_wolf.gd`: read-only properties `ai_state`, `ai_hp` and `ai_armoured`. Each getter returns
+  `state`, `hp` or `armoured`; each setter only calls `push_error`. A new constant, `CHASE_RESTART := 72.0`.
+- `features/boss/great_wolf_tree.gd` `Chase`:
+  - a `holding` flag, set within `CHASE_STOP` (60 px) and cleared beyond `CHASE_RESTART` (72 px);
+  - `reset()` clears it, so leaving the branch forgets it;
+  - entry behaviour is unchanged (it runs if the player is more than 60 px away).
+- New tests: `tests/test_boss_pause.gd` and `tests/test_boss_hysteresis.gd`, each with its `.uid` from one
+  `--import`.
+- New audit: `audit/audit_hide_after_hit.gd`, with its `.uid`.
+- New runner: `scripts/run-all.sh <out-dir>`. It runs every suite at its rates, the audit and the teach checks with
+  `APPDATA=E:/7270/scratch-appdata`. It also records the real `user://` folder's SHA-256 list before and after.
+- Logs: `logs/a10-run2/` (the start summary, `after-element/` with its SUMMARY, two mutation logs, and the audit before
+  the hysteresis change).
+
+### Tests (exact commands, real results)
+
+`bash scripts/run-all.sh logs/a10-run2/after-element` ran at `e3a5edc40` plus the Part B changes;
+`logs/a10-run2/after-element/SUMMARY.txt` holds the lines.
+- **Earlier runs:** all 43 exited 0 with 0 failures, at the A9 counts. boss_rules is 36/0 at 30, 60 and 144 (the
+  A9 rules test is unchanged), boss_structure 12/0, boss_debug 20/0 at each rate, boss_entry 12/0. The other 35
+  are as in run 1.
+- **New:** `test_boss_pause` is 8/0 at 30, 60 and 144; `test_boss_hysteresis` is 7/0 at 30, 60 and 144.
+- **The audit** at 60 ended with `AUDIT DONE (no assertions)`, exit 0.
+- **Teach checks:** solution 4/0, 4/0, 3/0; starter 4/3, 4/3, 3/1 (exit 1, assertions only).
+- **Wrapper errors:** 0 lines in every run.
+- **Real `user://`:** 86 files, byte-identical before and after (`real-userdir-{before,after}.txt`).
+- **Single commands:**
+  - `APPDATA=E:/7270/scratch-appdata ./scripts/run-test.sh test_boss_pause.gd 60`; also 30 and 144, and the same
+    for `test_boss_hysteresis.gd`.
+  - `APPDATA=E:/7270/scratch-appdata ./scripts/run-test.sh ../audit/audit_hide_after_hit.gd 60`.
+
+**Mutations, planted one at a time, run, then reverted** (`logs/a10-run2/mutation-*.log`):
+- `CHASE_RESTART := 60.0`, which is the A9 chase: `test_boss_hysteresis` fails 5 of 7. The wolf follows every step,
+  so the player never stands in the 60–72 px band with the wolf still.
+- `process_mode = PROCESS_MODE_ALWAYS` on the great wolf: `test_boss_pause` fails 4 of 8. The runs are
+  `TELEGRAPH (paused)@20 x25, LUNGE (paused)@45 x5`.
+
+### The audit (`audit/audit_hide_after_hit.gd`, 300 ticks each, at 60)
+
+| Scenario | Runs | Hit | Attack after the hit | Your prediction |
+|---|---|---|---|---|
+| hide_after_hit: player 340 → behind the rock at x ≤ 250; wolf 560 | `IDLE@0 x24, CHASE@24 x1, PATROL@25 x11, CHASE@36 x60, TELEGRAPH@96 x45, LUNGE@141 x24, RECOVER@165 x40, IDLE@205 x6, TELEGRAPH@211 x45, LUNGE@256 x24, RECOVER@280 x20` | tick 36 | TELEGRAPH at 96, from 143 px | did not hold |
+| hit_from_hiding: player 265 behind the rock; wolf 500 | `PATROL@0 x38, CHASE@38 x32, TELEGRAPH@70 x45, LUNGE@115 x24, RECOVER@139 x40, IDLE@179 x3, TELEGRAPH@182 x45, LUNGE@227 x24, RECOVER@251 x40, IDLE@291 x1, PATROL@292 x8` | tick 38 | TELEGRAPH at 70, from 118.5 px | did not hold |
+| at_160: player 340, wolf 500 | `TELEGRAPH@0 x45, LUNGE@45 x24, RECOVER@69 x40, IDLE@109 x1, PATROL@110 x190` | — | — | — |
+
+The player ended both hide scenarios at 1 HP of 5, after two lunges.
+- **Why it attacks:** the wolf chases the hit without sight. Its eye is 58 px ahead of its feet. The rock collides
+  with nothing, so the wolf walks into it.
+  - The oracle shows `vis` turning true at wolf x 383.5–384, where the eye (x ≈ 325.5–326) is inside the rock box
+    (x 272–328).
+  - A ray that starts inside a shape does not report that shape: `PhysicsRayQueryParameters2D.hit_from_inside` is false
+    by default.
+  - So the wolf "sees through" the rock from inside it, and attacks within 160 px.
+  - This is my reading of the rows and the Godot default, not a separate experiment.
+- **The 60–72 px band behind the rock:** it never stood by the player there. The chase-speed toggles were 0 in every
+  scenario, before and after the hysteresis change; the audit rows are byte-identical in both
+  (`logs/a10-run2/audit_hide_after_hit_before-hysteresis_60fps.log`).
+- **at_160:** the distance at tick 0 is 160.0 exactly, in sight, so it telegraphs on tick 0 (`<=`). After the lunge's
+  knockback the player is at x 314, inside the rock, and the wolf patrols.
+
+### What the next task may rely on
+
+- `ai_state`, `ai_hp` and `ai_armoured` on `GreatWolf`. New tests read these, not `state`, `hp` or `armoured`.
+- The chase holds within 60 px and runs again only beyond 72 px (`test_boss_hysteresis`, 3 rates).
+- Pausing freezes the great wolf (`test_boss_pause`, 3 rates).
+- `scripts/run-all.sh <out-dir>` reruns everything with the backstop and checks the real `user://`. Afterwards,
+  restore the committed logs with
+  `git checkout -- 'logs/walker-magic-zhefan_test_*.log' 'logs/solution_*' 'logs/starter_*'` and delete the wrapper's
+  new root-level logs.
+
+### Unverified, or for you
+
+- **The hysteresis test needs a fixture.** It sets `player.invulnerable = 30.0` before the first tick.
+  - In sight within 160 px the wolf attacks, unless "Lunge ready?" fails.
+  - Behind the rock it sees the player before 72 px (the audit).
+  - So a 60–72 px chase happens in play only while the player blinks after a hit.
+  - The revision's "behind-the-rock case" premise came from my run-1 reading and was wrong.
+  - Whether the fixture is acceptable under your test contract is your call.
+- **Seeing from inside the rock:** a gameplay question for you, not changed.
+- **No human has watched the hysteresis in play.**
