@@ -1,0 +1,27 @@
+# PERFORMANCE.md lines 12-37, copied verbatim (agent)
+## 1. Frame time, with and without the 3D cave backdrop (GPU and CPU)
+
+**Method.** `walker-magic-zhefan/tests/capture_backdrop.gd --mode=time` in a window (not headless), 640 × 360, vsync
+off, no frame cap. The player runs left and right for 6 s after a 1 s warm-up; every frame's wall time and the root
+viewport's measured render CPU and GPU time are recorded. One run per row.
+Command (from `assignment-10/`):
+`APPDATA=E:/7270/scratch-appdata <godot> --path walker-magic-zhefan --quit-after 200000 --script res://tests/capture_backdrop.gd -- --mode=time --scene=<boss|level1|title> [--no-backdrop]`.
+
+| Scene | Run (game state) | Frame mean ms | Frame p95 | Render CPU mean ms | Render GPU mean ms | Source |
+|---|---|---|---|---|---|---|
+| Boss room | run 4, backdrop on (`99576a30e`), two runs | 0.687 / 0.679 | — (median 0.552 / 0.545) | 0.161 / 0.159 | 0.235 / 0.235 | `logs/a10-run4/window/frame_time.log`; HANDOFF run 4 |
+| Boss room | run 4, backdrop off, two runs | 0.383 / 0.386 | — (median 0.312 / 0.316) | 0.037 / 0.039 | 0.012 / 0.012 | same |
+| Boss room | run 5, before the run-5 look (`a97dc9b69`) | 0.701 | 1.36 | 0.16 | 0.236 | HANDOFF run 5 only (no log file kept) |
+| Boss room | run 5, after the look | 0.69 | 0.904 | 0.20 | 0.355 | HANDOFF run 5 only |
+| Boss room | run 5, no backdrop | 0.351 | 0.499 | 0.046 | 0.013 | HANDOFF run 5 only |
+| Level 1 | run 5, before (the A7 2D look) | 0.40 | 0.892 | 0.059 | 0.025 | HANDOFF run 5 only |
+| Level 1 | run 5, after | 0.669 | 0.853 | 0.228 | 0.362 | HANDOFF run 5 only |
+| Level 1 | run 5, no backdrop | 0.299 | 0.452 | 0.061 | 0.029 | HANDOFF run 5 only |
+| Title | run 5, before | 0.345 | 0.72 | 0.037 | 0.009 | HANDOFF run 5 only |
+| Title | run 5, after | 0.643 | 0.778 | 0.206 | 0.347 | HANDOFF run 5 only |
+| Title | run 5, no backdrop | 0.279 | 0.419 | 0.044 | 0.012 | HANDOFF run 5 only |
+| **Boss room** | **run 6, final, backdrop on** | **0.692** | **0.918** | **0.201** | **0.349** | `logs/a10-run6/cost/frame_time.log` |
+| Boss room | run 6, final, no backdrop | 0.345 | 0.501 | 0.045 | 0.014 | same |
+| **Level 1** | **run 6, final, backdrop on** | **0.674** | **0.865** | **0.229** | **0.361** | same |
+| Level 1 | run 6, final, no backdrop | 0.306 | 0.469 | 0.063 | 0.029 | same |
+| **Title** | **run 6, final, backdrop on** | **0.648** | **0.794** | **0.207** | **0.350** | same |

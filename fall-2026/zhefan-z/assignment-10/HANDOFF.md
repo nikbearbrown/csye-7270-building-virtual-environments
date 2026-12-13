@@ -1747,3 +1747,127 @@ Old → new (`49e38a7f9`, none deleted, every count unchanged):
 2. The great wolf: stand at the edge of its sight; hide, then reappear while it searches.
 3. Are the two bars readable at normal speed with the sound off?
 4. `SOURCES.md`: fill in the labour-separation stage you reached.
+
+
+## 2026-12-12 to 2026-12-13, run 7: Zhefan's exe playtest, then the two films (Claude Code, agent)
+
+Prompt: `C:\Users\lenovo\Downloads\prompt-7.txt`, plus one message during the run (Zhefan's words on the rock, the
+cooldowns and the best time; quoted in both films' `PROMPTS.md`). Started from `85b5972e2`. No game code changed.
+
+### Start of run
+
+- `bash scripts/run-all.sh logs/a10-run7/start` (APPDATA=E:/7270/scratch-appdata), at `85b5972e2`: 90 runs, every line equal to
+  `logs/a10-run6/after-rewrites/SUMMARY.txt` (checked with `diff`): 80 test runs over 46 suites, 1,136 assertions, 0 failures; 4 audits; the 6
+  exercise checks (solution 0 failures; starter fails on assertions by design, exit 1, no `SCRIPT ERROR`). The real
+  `user://` (`C:/Users/lenovo/AppData/Roaming/Godot/app_userdata/walker-magic`): 96 files, byte-identical before and
+  after (`logs/a10-run7/start/SUMMARY.txt`, last two lines).
+
+### Commits (none pushed)
+
+| Commit | What | Writer |
+|---|---|---|
+| `57df00642` | Part A: `PLAYTEST-2026-12-12.md` third session (Zhefan's text, unchanged) and the mid-run words; `TEST-REPORT.md`, `README.md`, `SOURCES.md` (Stage reached: Export), `GDD.md` A10.8b and the A10.9 note; `logs/a10-run7/start/` | mine, recorded by claude.ai from my words; documents updated (agent) |
+| (this one) | both films' records (no media, no audio) and this section | agent |
+
+### Files changed
+
+- Part A (`57df00642`): `PLAYTEST-2026-12-12.md`, `TEST-REPORT.md`, `README.md`, `SOURCES.md`, `GDD.md`,
+  `logs/a10-run7/start/`.
+- Films (this commit): `youtube/claude-liam-walker-magic-zhefan-a10-walkthrough/` and
+  `youtube/claude-liam-walker-magic-zhefan-a10-gdd/`, records only (88 files: beat sheets, scripts, shot lists,
+  prompts, fact checks, coverage, `capture-src/` scripts and capture logs, `evidence/` text, `_qc/REPORT.md`); this
+  section of `HANDOFF.md`. No MP4, WAV, MP3 or PNG (each reel's `.gitignore`).
+
+### The revision both films show
+
+**`57df00642`** (full `57df00642499b071994f2053b0b8a63c57b31ce5`). Its game folder is tree
+`2cedd9e162d1a23ef0f74f16fd7e491f57d611af`, the same as at `8a47dbc89`; the game's code last changed in `6a37a5646`.
+build_id `f7f69e504543aad6f51caad64c80d045bed8267965a65347f1d4ab2149167492` (sha256 of the sorted
+`<sha256>  <path>` manifest of the 662 files of `git archive 57df00642 walker-magic-zhefan`). Named on screen in every
+gameplay label ("rev 57df00642"), in film 1's B02 narration and setup card, and in film 2's B26 card.
+
+### Film 1: `youtube/claude-liam-walker-magic-zhefan-a10-walkthrough/` (godot-walkthrough, walker)
+
+- Captures: three scripted takes on an isolated copy (`E:/7270/scratch-film-a10/copy`, from `git archive`), Godot
+  4.7.2 windowed with Movie Maker, `APPDATA=E:/7270/scratch-appdata`:
+  `bash capture-src/capture.sh <copy> <work> session relaunch chase` →
+  `TAKE session: OK | frames 4242`, `TAKE relaunch: OK | frames 843`, `TAKE chase: OK | frames 2179`
+  (`capture-src/*-result.txt`). Each was rehearsed headless first with the same frame counts. The session and
+  relaunch takes were recorded twice (the chase take was added after the first recording); the second recording's
+  marks equal the first frame for frame and its WAVs are byte-identical (`CAPTURE.md`).
+- The real save folder, hashed after all three takes: 96 files, identical to
+  `logs/a10-run7/start/real-userdir-after.txt`. The scratch save ends as `{"version":1,"best_ticks":608}`.
+- `./art godot-waikthrough --check <reel>`: PASS before and after the export (33 implemented, 4 planned, 34 evidence
+  intervals, 3 captures at 3840×2160).
+- `./art final <reel> --height 2160 --fps 30 --out <reel>/exports/landscape`: exit 0; 30/30 beats; GATE V 60 frames,
+  0 BLOCKER, 0 MAJOR.
+- **`exports/landscape/claude-liam-walker-magic-zhefan-a10-walkthrough.mp4`**: 524.733 s, 3840×2160 H.264 30 fps,
+  AAC 48 kHz stereo, 165,670,609 bytes, SHA-256
+  `49a7770bd8d163708493c3d5e918ba0e2932e22de65b7904a46a16573d117fd5`. `ffmpeg -xerror` decode clean; B08 plays the
+  game's own sound; the outro is spoken.
+
+### Film 2: `youtube/claude-liam-walker-magic-zhefan-a10-gdd/` (godot-gdd, walker)
+
+- 30 beats: 21 `GodotDesignBoard` beats with exact `GDD.md` excerpts (line numbers in `capture-src/excerpts.json`),
+  3 gameplay beats (B08, B10, B15) reusing film 1's captures byte for byte (`evidence/`, 32 files), the Walker
+  opening, the Verdict (the five capacities and commits as `FRICTIONAL.md` has them), Your Turn and the spoken outro.
+  Board cards light at their phrase's first aligned word (faster-whisper 1.2.1, `capture-src/words.json`).
+- `./art godot-gdd --check <reel> --gdd GDD.md`: PASS `{"sections": 18, "excerpts": 21, "evidence_files": 32}`,
+  before rendering and again after the final export.
+- `./art final <reel> --height 2160 --fps 30 --out <reel>/exports/landscape`, first run: **REFUSED** (exit 2) at
+  GATE V, 60 frames, 42 BLOCKER, 2 MAJOR. The BLOCKERs are all bottom edge-bleed on the 21 boards. Measured on B02 at
+  1080p, the lowest ink is the component's fixed `@NikBearBrown` handle (`GodotDesignBoard.tsx:61`) at row 1035,
+  against the gate's limit of 1026 + 7.68. The 2 MAJORs are low contrast on B12 (0.25, 0.30), whose `zones` layout also
+  ran a card off the frame. **What I did (deviation):** B12 now uses the `cards` layout (narration and cues unchanged,
+  re-rendered alone); every board's rendered media was inset to 97.5% about its centre on its own background
+  (`capture-src/inset_boards.py`; frame counts unchanged; the component's renders kept in
+  `E:/7270/scratch-film-a10/boards-orig/`), so the handle sits at row 1022. Not used: `qc.full_bleed`. The toolkit
+  was not edited; the handle's position is the toolkit owner's to fix.
+- Second run: exit 0; 30/30 beats; GATE V 60 frames, 0 BLOCKER, 0 MAJOR.
+- **`exports/landscape/claude-liam-walker-magic-zhefan-a10-gdd.mp4`**: 664.200 s (19,926 frames), 3840×2160 H.264
+  30 fps, AAC 48 kHz stereo, 84,817,754 bytes, SHA-256
+  `d3c48e7cee7e1c85c16cc461f9bf588af7c679ad12423154a5b95c45c9180c00`. `ffmpeg -xerror` decode clean; whole film mean
+  −27.1 dB, max −3.4 dB; the outro is spoken (max −10.2 dB), then a 1.0 s tail at −91 dB.
+
+### The outro: spoken (a decision Zhefan has not seen)
+
+The installed skills say the regular outro uses a stock jingle from `svg/claude/mp3/`, which is not in this toolkit
+checkout (A9's blocker). The toolkit's upstream `OUTRO-LOCK.md` (commit `ecb63431`, in the local object store, not
+checked out) says the claude-liam card is spoken, never scored: Liam reads "<exact title>. At Nik Bear Brown.", then
+a 1.0 s silent hold; no jingle, music or effect. Both films follow it. The card is the regular `ClaudeTitleOutro`.
+
+### Other facts from this run
+
+- Each Windows capture moves the OS cursor (`Input.warp_mouse`) during casts; the OS cursor is not in the frames,
+  the game's own reticle is.
+- The toolkit `E:/7270/brutalist.art` (`29ba0e8`) was not changed: after every Remotion run
+  `runtime/remotion/_bench/consumers.json` was restored from a backup (sha256 `e0106c34…`); `git status` there shows
+  only `M runtime/remotion/package-lock.json`, modified before this run.
+- `git diff --stat walker-magic-zhefan/shaders/`: empty.
+- Narration fixes found by checking against the tick logs, before rendering: film 1 B12 (no chase before the failed
+  try: she walked into sight and range at once), B04 (both opening lines); film 2 B22 (22 casts at all three rates, 21 at 30 fps on
+  the far side), B07 (the reason for the doubled interval, from the first playtest's words), B02 (six labels, with
+  "dropped"), B03 (Zhefan's words in English on the card; the original in `FACTCHECK.md`).
+
+### What the next task may rely on
+
+- Both films' MP4s at the paths above, with those hashes (not in git; media and audio are ignored by each reel's
+  `.gitignore`). Rebuild steps: each reel's `BUILD-PROMPT.md`.
+- Every suite at the run-7 start counts; no game file changed in this run.
+
+### Unverified
+
+- **Neither film has been watched by Zhefan.** The agent's visual review (contact sheets, sampled full frames) is
+  not a human check; pacing, readability at normal speed and fun are not judged.
+- The captures run the project in Godot 4.7.2, not the exported `.exe`.
+- The outro choice (spoken, per the upstream lock) has not been put to Zhefan.
+- Film 2's board inset is a workaround for the toolkit component, not raised with the toolkit's owner.
+- Not shown in film 1 (implemented): M / N mute, R after a clear, the pause menu's Restart and Quit, the small
+  wolf's growl cancel.
+- Not done: upload, links, the clean clone, push, ZIP, SUBMISSION (Zhefan's next steps, per the prompt).
+
+### Your checks
+
+1. Watch both films; say what to change.
+2. Decide whether the spoken outro is right, or whether you want the silent A9 card or another sound.
+3. Upload them and send the links.
