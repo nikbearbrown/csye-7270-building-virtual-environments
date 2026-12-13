@@ -60,6 +60,8 @@ brief from `1020be79`). Everything new in Assignment 10 was built in this reposi
   outside this folder, which this agent may not read (`CLAUDE.md`); the stage name is **for Zhefan to fill**. What the
   records show: the human sets goals, rules and order, judges by playing, and approves every change to an existing
   check; the agents draft and build; no change to an existing assertion went in without a recorded approval.
+- **Stage reached (Zhefan, 2026-12-12 evening): Export.** The course's options, as Zhefan gave them: Game brief /
+  Build / Playtest / Inspect / Revise / Export. (This replaces "for Zhefan to fill" above.)
 - **The five capacities**, each with a concrete moment, are in `FRICTIONAL.md` (A10 section): problem awareness (the A9
   playtest), problem formulation (R1–R8 before any code), task orchestration (the order of the runs), interpretive
   judgement (the rock as a hiding place) and executive integrity (the HD-2D cave held from the GDD to A10).

@@ -22,6 +22,45 @@ The Assignment 9 report is kept unchanged below the divider at the end.
 - **Shaders:** `git log 00e171313..HEAD -- walker-magic-zhefan/shaders` is empty; `git diff --stat` of that folder
   printed nothing after every session.
 
+## Update, 2026-12-12 evening: the exported game played, the AI checked by a person
+
+*Added after run 6 by Claude Code (agent) from `PLAYTEST-2026-12-12.md`, third session (Zhefan's record, written up
+by claude.ai from Zhefan's words). The rows below that say "pending" for these items were true when written; this
+update supersedes them.*
+
+- **Export: played by Zhefan.** Zhefan played `build/windows/walker-magic.exe` (the run-6 release export, SHA-256
+  `82ad37c2…afeb3`) by double-clicking it, sound on: a full session by keyboard from the title to the end screen,
+  pausing, resuming and quitting; quitting, relaunching and seeing the best time on the title. **State: export-ready,
+  verified by a person** (the run-6 evidence in section 5, plus this play).
+- **The human check of the AI: done.** Zhefan's words: "standing at the edge of its sight, it reacted as I expected;
+  hiding behind the rock after a hit and coming out while it was still chasing, it reacted as I expected."
+- **Revision 6 played:** the tips card, both cooldown bars readable, a dash through a lunge, INTERRUPT! and ARMOURED;
+  with the sound off, the warnings and the lunge still readable.
+- **The whole game, layer by layer, and where Zhefan saw each in the exported game** (third session):
+
+  | Layer | Where it shows | Seen by Zhefan |
+  |---|---|---|
+  | Generated art and sound (A2: Gemini sprites, Lyria music, Stable Audio effects) | every scene | "the music, sound effects … animations" |
+  | The A3 Blender props (rock, crystal, chest) | the 3D cave behind both rooms and the title; the 3D Gallery | "the 3D cave behind the play"; "the 3D Gallery's rock stopping me" |
+  | 3D collision | the 3D Gallery's box collider on the rock | "the 3D Gallery's rock stopping me" |
+  | Shader and material (A5) | the hurt tint on the witch | "the hurt flash" |
+  | Particles (A6) | the fireball's trail and impact | "fireball particles" |
+  | Animation wired to actions (A7) | the witch's clips, the wolves' lunge and run cycle, the torch flicker, the embers | "animations, torches and embers" |
+  | The behaviour tree (A9) | the great wolf | the full fight, dying on purpose, the AI checks above |
+  | The front door, persistence, revision 6 (A10) | title, pause menu, story scenes, tips card, end screen, best time, dash, bars, feedback | all named in the session |
+
+- **Pitch ledger:** the Windows export is **delivered and played by Zhefan**; the counts stay 4 delivered, 4 changed,
+  3 dropped.
+- **Still pending:** the clean clone; the films (being made in run 7).
+- **A design observation from Zhefan's play, Zhefan's words:** "If you hide behind the rock and wait for the cooldowns,
+  the best time gets longer. To get a good time you have to combine the skills (dash, interrupt, reading the armour),
+  not just hide." Supporting evidence, measured by scripts, not by a person: the run-5 audit `audit_hide_and_shoot` (900 ticks, `logs/a10-run5/after-hiding-rewrites/`): standing at the far
+  side or behind the rock never wins (22 casts, wolf HP 10, at 30, 60 and 144 fps), and standing on the open floor
+  clicking does not win either (wolf HP 2, player HP 1 at 60). The input-only fights that do win peek out and step back
+  behind the rock: `tests/save_fight.gd`'s "fast" fight falls on tick 631 (10.52 s) and its "slow" one on 775 (12.92 s);
+  the same "fast" fight fell on 451 (7.52 s) before revision 5, when fireballs still crossed the rock (HANDOFF runs 4
+  and 5).
+
 ## 1. The Use It checks
 
 | Check | State | Evidence |

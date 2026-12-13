@@ -109,6 +109,13 @@ Final counts: 46 suites, 80 test runs, 0 failures (`TEST-REPORT.md` section 2).
 the pack listing shows nothing from `tests/`, `teach/`, `youtube/`, logs or documents (`TEST-REPORT.md` section 5).
 **Pending:** Zhefan playing the exported game; the clean-clone check.
 
+**Update, 2026-12-12 evening** (added after run 6, from `PLAYTEST-2026-12-12.md`, third session): **Zhefan has
+played the exported game**: a full session by keyboard from the title to the end screen, the pause menu, quitting and
+relaunching with the best time on the title, dying and starting again, the 3D Gallery, the tips card, the dash and
+both feedback texts, with the sound on and off. Zhefan also checked the great wolf by hand (the edge of its sight;
+coming out while it still chased): "it reacted as I expected". **State claimed: export-ready, verified by Zhefan's
+play.** The films and the clean clone are still pending. The ledger's Windows export: delivered and played.
+
 ## The pitch ledger
 
 | Will exist (A8 pitch) | Outcome |

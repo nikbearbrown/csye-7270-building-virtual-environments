@@ -258,8 +258,32 @@ credits), the A2 sprites (Gemini), the music (Lyria), the sound effects (Stable 
   count through runs 4 and 5 (HANDOFF).
 - **Risk "cost of the look":** measured, `PERFORMANCE.md`.
 
+### A10.8b Design reason: the rock, the cooldowns and the best time (human decision, Zhefan's)
+
+*Added 2026-12-12 evening from Zhefan's words after playing the exported game (`PLAYTEST-2026-12-12.md`, third
+session). Label: **human decision** (Zhefan's), with automated evidence beside it, not in place of it.*
+
+> "If you hide behind the rock and wait for the cooldowns, the best time gets longer. To get a good time you have to
+> combine the skills (dash, interrupt, reading the armour), not just hide."
+
+The rock (M5) is safe: the great wolf cannot follow and its lunge stops at the rock. But it stops her fireballs too, and
+the boss-room interval is doubled (M3), so hiding only buys time. The best time (S4) is what rewards risk: a fast
+time needs the interrupt (G1, S5), reading the gold armour (S5) and the dash through a lunge (M4). The game was not
+changed for this; it describes why the existing rules fit together.
+
+Supporting evidence, scripted, not a person's play: the run-5 audit `audit_hide_and_shoot` (900 ticks, `logs/a10-run5/after-hiding-rewrites/`): standing at the far
+  side or behind the rock never wins (22 casts, wolf HP 10, at 30, 60 and 144 fps), and standing on the open floor
+  clicking does not win either (wolf HP 2, player HP 1 at 60). The input-only fights that do win peek out and step back
+  behind the rock: `tests/save_fight.gd`'s "fast" fight falls on tick 631 (10.52 s) and its "slow" one on 775 (12.92 s);
+  the same "fast" fight fell on 451 (7.52 s) before revision 5, when fireballs still crossed the rock (HANDOFF runs 4
+  and 5).
+
 ### A10.9 Open questions and pending human decisions
 
+- *Update 2026-12-12 evening (PLAYTEST-2026-12-12.md, third session): D2, D3 and D4 are done by Zhefan's play of the
+  exported game (bars readable, both texts seen, the warnings readable with the sound off; the full session; the edge
+  of sight and coming out during a chase, "it reacted as I expected"). D1 is not answered in those words; A10.8b
+  records how Zhefan sees the skills and the best time.*
 - **D1.** Does the dash make the game easy again? Built to the numbers in revision 6; not yet played (pending).
 - **D2.** Are "INTERRUPT!" and "ARMOURED", the two bars and the tips card readable at normal speed with the sound off?
   Screenshots exist (`screenshots/feel_*`); a human look is pending.
