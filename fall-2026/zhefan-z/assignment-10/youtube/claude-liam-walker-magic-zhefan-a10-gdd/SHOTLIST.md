@@ -31,8 +31,8 @@ What is on screen in each beat. Document views are reconstructed reading views (
 | B24 | 9:03.17 | 19.07 s | GRAPHIC · GodotDesignBoard | excerpt GDD.md:124-124; status: COMPARISON · RESOLVED BY THE FALLBACK; MEASURED; card 1 lit (word-timed); card 2 lit (word-timed); card 3 lit (word-timed) |
 | B25 | 9:22.23 | 20.10 s | GRAPHIC · GodotDesignBoard | excerpt GDD.md:287-287; status: HUMAN DECISION PENDING · D1; card 1 lit (word-timed); card 2 lit (word-timed); card 3 lit (word-timed) |
 | B26 | 9:42.33 | 23.63 s | GRAPHIC · WalkerGodotSetup | left: AI; right: Zhefan |
-| B27 | 10:05.97 | 32.30 s | GRAPHIC · ClaudeVerdictArtifact | Verdict; the five capacities, one per line |
-| B28 | 10:38.27 | 20.70 s | GRAPHIC · ClaudeComposerAsk | greeting 'Your turn.'; prompt types; three lines |
-| B29 | 10:58.97 | 5.23 s | GRAPHIC · ClaudeTitleOutro | exact title; @NikBearBrown, mascot below |
+| B27 | 10:05.97 | 35.80 s | GRAPHIC · ClaudeVerdictArtifact | Verdict; the five capacities, one per line |
+| B28 | 10:41.77 | 20.70 s | GRAPHIC · ClaudeComposerAsk | greeting 'Your turn.'; prompt types; three lines |
+| B29 | 11:02.47 | 5.23 s | GRAPHIC · ClaudeTitleOutro | exact title; @NikBearBrown, mascot below |
 
-Total: 664.200 s (11 min 4.20 s), 30 beats.
+Total: 667.700 s (11 min 7.70 s), 30 beats.

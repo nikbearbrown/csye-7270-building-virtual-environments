@@ -120,20 +120,20 @@ request; Zhefan decided, played and approved.
 
 ## The five capacities, each one moment
 
-- **Problem awareness (PA): their A9 playtest.** Every test passed, but playing they found the great wolf's warning range
+- **Plausibility Auditing (PA): their A9 playtest.** Every test passed, but playing they found the great wolf's warning range
   too small (they could hit it from far away) and both wolves sliding on one frame (`PLAYTEST-2026-12-09.md`). Their
   response: the chase in A9 (`f305e33d1`, `91e99346e`) and the run cycle in A10 (`72d0cfe97`, `9e53dad52`).
-- **Problem formulation (PF): the great wolf's rules R1–R8 and the tree's priorities,** written in their A9 brief before
+- **Problem Formulation (PF): the great wolf's rules R1–R8 and the tree's priorities,** written in their A9 brief before
   Claude Code wrote any code (`2d2c74246`, 2026-12-08). In A10 the same habit: the save rules were written before any
   save code (`3e434ba75` section 3, before `e868a4379`).
-- **Task orchestration (TO): the order of A10's runs** (inspect and baseline; AI audit and persistence; front door;
+- **Tool Orchestration (TO): the order of A10's runs** (inspect and baseline; AI audit and persistence; front door;
   difficulty and backdrop; the look; export and documents; films; clean clone), each run starting from `HANDOFF.md` and
   rerunning every suite; planned with claude.ai, approved and sequenced by them, with stops where they decided (the table
-  above; each run's "Start of run" in `HANDOFF.md`).
-- **Interpretive judgement (IJ): the rock as a hiding place.** Tests could say the wolf stops at the rock; only they could
+  above; each run's "Start of run" in `HANDOFF.md`; the first HANDOFF run `3e549b025`, run 1, to `85b5972e2`, run 6).
+- **Interpretive Judgment (IJ): the rock as a hiding place.** Tests could say the wolf stops at the rock; only they could
   decide a safe spot should be defence only: the witch hides behind it, the wolf cannot follow, fireballs cannot leave
   it (revision 5 `4938d3b79`; `bfa1a413e` with `test_rock_hiding`).
-- **Executive integrity (EI): the HD-2D cave as their game's identity,** from their GDD ("an HD-2D cave action game",
+- **Executive Integration (EI): the HD-2D cave as their game's identity,** from their GDD ("an HD-2D cave action game",
   `GDD.md` line 9; the A8 pitch `pitch-a8/PROJECT-BRIEF.md`) to A10: they insisted the 3D cave be added ("this is my
   game's feature", their words in their run-6 prompt), their A3 assets reach the levels through it, in both rooms and the
   title (`99576a30e`, `8ee902143`, `b0ebc6eb9`, `7fb24ffc5`), with "look lavish by simple means" as the bar
@@ -167,3 +167,17 @@ request; Zhefan decided, played and approved.
   `TEST-REPORT.md` and these documents from the records; every commit they asked for.
 - **Not theirs:** the lunge-passes-the-rock variant was measured by Claude Code and not taken by them (it failed the
   seeded-pause check at 144 fps, unexplained).
+
+## 2026-12-14 — the capacity names, caught outside the gates
+
+*Zhefan's entry, recorded by Claude Code at their request:*
+
+2026-12-14: I checked film 2 with Gemini, which found wrong capacity names in the Verdict; Claude Code confirmed four
+(the agent had expanded the abbreviations itself in run 6, commit 85b5972e2; my prompt gave only the abbreviations);
+fixed in the documents and film 2.
+
+**A Plausibility Auditing (PA) moment, caught outside the automated gates.** Every gate on film 2 had passed (the
+evidence check, GATE V, the decode and loudness checks); none of them reads what a word means. Four of the five names
+had been wrong since run 6 in this file, in `SOURCES.md` and in film 2's narration and card; the agent's own
+expansions stood where Plausibility Auditing, Tool Orchestration, Interpretive Judgment (American spelling) and
+Executive Integration belong. Problem Formulation was right.

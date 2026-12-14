@@ -1871,3 +1871,46 @@ a 1.0 s silent hold; no jingle, music or effect. Both films follow it. The card 
 1. Watch both films; say what to change.
 2. Decide whether the spoken outro is right, or whether you want the silent A9 card or another sound.
 3. Upload them and send the links.
+
+## 2026-12-14, run 7 continued: the Verdict's capacity names (Claude Code, agent)
+
+Zhefan's prompt (quoted in film 2's `PROMPTS.md`): their reviewer (Gemini, reading film 2) found wrong capacity names
+in the Verdict. A read-only check confirmed four: the agent had expanded the tags itself in run 6 (`85b5972e2`); the
+prompt gave only the tags. Same session as run 7, from `161d0a596`. No game file changed, so the suites were not rerun
+(the run-7 start counts stand).
+
+### Files changed
+
+- `FRICTIONAL.md`: the five names corrected in place (Zhefan: not under the dated-revision rule); TO's line gains
+  `3e549b025` (run 1) to `85b5972e2` (run 6); a dated entry, Zhefan's words as recorded, marked as a Plausibility
+  Auditing moment caught outside the automated gates.
+- `SOURCES.md`: the five names corrected in place, with their tags.
+- Film 2 (`youtube/claude-liam-walker-magic-zhefan-a10-gdd/`): `beat_sheet.json` (B27's narration and card),
+  `SCRIPT.md`, `SHOTLIST.md`, `PROMPTS.md` (the correction prompt, verbatim), `CHECKS-REPORT.md` and `_qc/REPORT.md`
+  (dated sections), `evidence/frictional_five_capacities.txt`, `evidence/commits.txt` (+ the two TO commits),
+  `gdd-evidence.json`, `capture-src/make_sheet2.py`, `capture-src/build_evidence2.py`, `capture-src/make_prompts.py`
+  (an optional correction-prompt argument), `capture-src/words.json`.
+- This section.
+
+### Commands and results
+
+- `git log -1 3e549b025` → "A10 paths and baseline … (agent)"; `git blame` puts HANDOFF's run-1 heading in
+  `3e549b025` and its run-6 heading in `85b5972e2`.
+- `generate_audio_kokoro.py <reel> --only B27` → `beat-B27.mp3 35.77s voice=am_onyx`.
+- `align.py <reel> --only B27` → `B27: 112 words @ 24fps`, aligned 1, fallback 0; the other 29 beats unchanged.
+- `remotion_run.py <reel> --only B27 --force` → `B27: ok`; `consumers.json` restored (sha256 `e0106c34…`); the
+  toolkit's `git status`: only `M runtime/remotion/package-lock.json`.
+- `./art final <reel> --height 2160 --fps 30 --out <reel>/exports/landscape` → exit 0; GATE V 60 frames, 0 BLOCKER,
+  0 MAJOR.
+- `./art godot-gdd --check <reel> --gdd GDD.md` → PASS `{"sections": 18, "excerpts": 21, "evidence_files": 32}`.
+- **`exports/landscape/claude-liam-walker-magic-zhefan-a10-gdd.mp4`**: 667.700 s (20,031 frames), 85,266,482 bytes,
+  SHA-256 `ba74f8d53c6e01be88f46205b030df9e8971fa9f35eb45b3a70806520aff0f76`; `ffmpeg -xerror` clean; the outro
+  spoken. The Verdict starts at **10:05.97**. Film 1 is unchanged.
+- faster-whisper (base) on the master's B27 audio heard all five tags and terms (film 2's `CHECKS-REPORT.md`).
+- A grep of every text file in this folder for the four wrong names: none.
+
+### Unverified
+
+- B27 was not inset: it is a `ClaudeVerdictArtifact`, not one of the boards, and was never inset. The prompt asked for
+  "the same 97.5% inset as the other boards"; that rests on B27 being a board. Zhefan has not been asked.
+- Zhefan has not watched the corrected film.

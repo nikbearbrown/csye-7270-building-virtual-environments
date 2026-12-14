@@ -46,5 +46,18 @@ reconstruction**, labelled so on screen and in the narration, not a transcript o
 Zhefan's change brief, its revisions and `GDD.md`. The Your Turn card is a prompt offered to the viewer.
 
 """ + "\n".join(shown)
+if len(sys.argv) > 3:  # a later correction prompt for this film, quoted verbatim
+    extra = Path(sys.argv[3]).read_text(encoding="utf-8").rstrip()
+    out += f"""
+## The Verdict correction (Zhefan's prompt, 2026-12-14, verbatim)
+
+Before it, Zhefan asked for a read-only check of a reviewer's finding (Gemini, reading film 2): that the Verdict
+expanded the capacity tags wrongly. Claude Code confirmed four wrong names, changing nothing (summarised here, not
+quoted). Then:
+
+```
+{extra}
+```
+"""
 (reel / "PROMPTS.md").write_text(out, encoding="utf-8")
 print("ok", len(shown))

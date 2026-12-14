@@ -94,3 +94,34 @@ the argument persuades; those are Zhefan's.
 - The outro is spoken per the upstream OUTRO-LOCK, as in film 1; Zhefan has not been asked about it.
 - The gameplay evidence is film 1's capture of the project in Godot 4.7.2, not the exported `.exe`.
 - Zhefan has not watched the film.
+
+## 2026-12-14: the Verdict's capacity names (supersedes "The film" above)
+
+Zhefan's reviewer (Gemini, reading the film) found wrong capacity names in the Verdict; Claude Code confirmed four.
+The agent had expanded the tags itself in run 6 (`85b5972e2`); every gate had passed, because no gate reads meaning.
+Fixed at Zhefan's request: PA Plausibility Auditing, PF Problem Formulation, TO Tool Orchestration, IJ Interpretive
+Judgment, EI Executive Integration, each tag shown beside its name and spoken ("P A, Plausibility Auditing: …"). TO
+gained its commits: `3e549b025` (HANDOFF run 1) to `85b5972e2` (run 6), both checked with `git log` and `git blame`.
+
+| | |
+|---|---|
+| File | `exports/landscape/claude-liam-walker-magic-zhefan-a10-gdd.mp4` (media, not in git) |
+| Length | 667.700 s (11 min 7.7 s), 20 031 frames at 30 fps |
+| Size | 85 266 482 bytes |
+| SHA-256 | `ba74f8d53c6e01be88f46205b030df9e8971fa9f35eb45b3a70806520aff0f76` |
+| Verdict (B27) | starts at 10:05.97 (605.966 s, the sum of the compiled clips before it), 35.80 s; B28 at 10:41.77, B29 at 11:02.47 |
+| Superseded master | 664.200 s, sha256 `d3c48e7c…0c00` |
+
+What was run, only on B27: Kokoro (`am_onyx`, the same voice) → 35.77 s; `align.py --only B27` (the other 29 beats'
+word timings byte-for-byte unchanged); Remotion `--only B27 --force`, with `consumers.json` restored afterwards. B27 is a
+`ClaudeVerdictArtifact`, not a `GodotDesignBoard`. It was never inset and has no fixed handle, so it was left as it
+was. Its ink stays inside title-safe (rows 194–1009, columns 220–1784 at 1080p).
+
+| Check | Result |
+|---|---|
+| `./art final` | exit 0; only B27 recompiled; GATE V 60 frames, **0 BLOCKER, 0 MAJOR** |
+| `./art godot-gdd --check` | PASS `{"sections": 18, "excerpts": 21, "evidence_files": 32}` |
+| `ffmpeg -xerror` | decodes with no error; whole film mean −27.1 dB, max −3.5 dB |
+| outro | spoken part max −10.2 dB; 1.0 s tail at −91 dB |
+| `words.json` B27 | the five exact terms, each after its spoken tag. `align.py` writes the script's own spelling and takes only timing from whisper, so this alone proves nothing about the audio |
+| what the audio says | faster-whisper (base) on the master's B27 segment heard: "PA plausibility auditing", "PF problem formulation", "T.O. tool orchestration", "I.J. interpretive judgment", "E.I. executive integration". The spaced "P A" and "P F" were heard as one token each, so those two tags are timed by interpolation |

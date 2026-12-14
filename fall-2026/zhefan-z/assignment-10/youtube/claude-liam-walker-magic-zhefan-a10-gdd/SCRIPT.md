@@ -110,14 +110,14 @@ The open questions. Backdrop or 3D bodies: backdrop. Two levels or three: two. D
 
 Who owns what. The AI organized the requirements, traced every claim to a file or a log, ran the checks, and made these films. Claude dot A I drafted the brief's text from Zhefan's decisions; Claude Code built and tested. Zhefan owns the purpose and the scope: every revision, the ledger's changes and drops, the rock as a hiding place, the cave as the game's identity. And Zhefan owns the judgements no check can make: whether it is fair, readable, and worth playing.
 
-## B27 · VERDICT · 10:05.97 · 32.30 s
+## B27 · VERDICT · 10:05.97 · 35.80 s
 
-Verdict, in the five capacities, each with its moment as Zhefan's record has it. Problem awareness: the Assignment Nine playtest, where every test passed and play found the gaps; the chase and the run cycle answered it. Problem formulation: the great wolf's rules, R one to R eight, written before any code; and the save rules, before the save code. Task orchestration: the order of the runs, each starting from the handoff and rerunning every suite. Interpretive judgement: the rock as a hiding place, defence only. Executive integrity: the HD-2D cave, kept as the game's identity.
+Verdict, in the five capacities, each with its moment as Zhefan's record has it. P A, Plausibility Auditing: the Assignment Nine playtest, where every test passed and play found the gaps; the chase and the run cycle answered it. P F, Problem Formulation: the great wolf's rules, R one to R eight, written before any code; and the save rules, before the save code. T O, Tool Orchestration: the order of the runs, each starting from the handoff and rerunning every suite, from run one to run six. I J, Interpretive Judgment: the rock as a hiding place, defence only. E I, Executive Integration: the HD-2D cave, kept as the game's identity.
 
-## B28 · HANDOFF · 10:38.27 · 20.70 s
+## B28 · HANDOFF · 10:41.77 · 20.70 s
 
 Your turn. Here is a bounded prompt. Please use Walker to revise one design hypothesis in my GDD: G three, tension at the great wolf's entrance, is implemented but no person has judged it. Rewrite it as one claim a playtest could reject, name what a tester must see or say, and write that play check. Do not change the game. The experiment is the check, run with one player who has never seen it. Liam, in for Bear.
 
-## B29 · OUTRO · 10:58.97 · 5.23 s
+## B29 · OUTRO · 11:02.47 · 5.23 s
 
 The Little Flame Witch: Why It Is Built This Way. At Nik Bear Brown.

@@ -130,3 +130,36 @@ Please use Walker to revise one design hypothesis in my GDD: G3, "tension at the
 Output lines on the card: "One hypothesis: G3."; "A claim a playtest could reject."; "The check, before any change."
 
 Role: Your Turn - a bounded prompt to revise one design hypothesis and specify its test; Liam signs off before the outro.
+
+## The Verdict correction (Zhefan's prompt, 2026-12-14, verbatim)
+
+Before it, Zhefan asked for a read-only check of a reviewer's finding (Gemini, reading film 2): that the Verdict
+expanded the capacity tags wrongly. Claude Code confirmed four wrong names, changing nothing (summarised here, not
+quoted). Then:
+
+```
+Fix it. The five terms, exactly: PA Plausibility Auditing, PF Problem
+Formulation, TO Tool Orchestration, IJ Interpretive Judgment (American
+spelling), EI Executive Integration.
+1. FRICTIONAL.md and SOURCES.md: correct the names in place (these are
+   not under CHANGE-BRIEF's dated-revision rule), and add a dated entry
+   to FRICTIONAL.md: "2026-12-14: I checked film 2 with Gemini, which
+   found wrong capacity names in the Verdict; Claude Code confirmed four
+   (the agent had expanded the abbreviations itself in run 6, commit
+   85b5972e2; my prompt gave only the abbreviations); fixed in the
+   documents and film 2." Mark it as a Plausibility Auditing moment
+   caught outside the automated gates.
+2. Film 2: fix the names in make_sheet2.py, the beat sheet, SCRIPT.md,
+   the B27 card lines and the evidence copy. In the Verdict, show each
+   tag beside its name (PA, PF, TO, IJ, EI) and say it ("P A,
+   Plausibility Auditing: ..."). Give TO commits too: the first and
+   last A10 HANDOFF runs, for example 3e549b025 (run 1) and 85b5972e2
+   (run 6), verified with git log.
+3. Revoice only B27 with the same voice, realign its words, re-render
+   only B27 with the same 97.5% inset as the other boards, run the
+   final with every gate, and check words.json for all five exact
+   terms. Report the new duration, size, SHA-256 and the Verdict's
+   start time.
+4. grep every file again for the wrong names; none may remain.
+5. Commit (agent, the dated entry mine as recorded); do not push.
+```

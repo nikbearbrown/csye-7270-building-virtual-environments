@@ -76,7 +76,8 @@ lines(A / "FRICTIONAL.md", 121, 140, "frictional_five_capacities.txt", "FRICTION
       "B27: the five capacities, each moment and commit")
 git = subprocess.run(["git", "-C", str(A), "show", "-s", "--format=%H %ad %s", "--date=short", "f305e33d1", "91e99346e",
                       "72d0cfe97", "9e53dad52", "2d2c74246", "3e434ba75", "e868a4379", "4938d3b79", "bfa1a413e", "99576a30e",
-                      "8ee902143", "b0ebc6eb9", "7fb24ffc5", "fc0919d74", "e89ff9546", "8a47dbc89", "57df00642"],
+                      "8ee902143", "b0ebc6eb9", "7fb24ffc5", "fc0919d74", "e89ff9546", "8a47dbc89", "57df00642",
+                      "3e549b025", "85b5972e2"],
                      capture_output=True, text=True, encoding="utf-8", check=True).stdout
 (EV / "commits.txt").write_text("# git show -s for the commits this film names (agent)\n" + git, encoding="utf-8")
 ITEMS.append({"path": "evidence/commits.txt", "sha256": sha(EV / "commits.txt"), "source": "git show -s",

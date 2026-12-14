@@ -505,21 +505,24 @@ beats = [
       [("0.05", "left: AI"), ("0.45", "right: Zhefan")], 30),
 
     g("B27", "VERDICT", "Verdict - the five capacities, each with its moment and commit exactly as FRICTIONAL.md has them.",
-      "Verdict, in the five capacities, each with its moment as Zhefan's record has it. Problem awareness: the "
-      "Assignment Nine playtest, where every test passed and play found the gaps; the chase and the run cycle "
-      "answered it. Problem formulation: the great wolf's rules, R one to R eight, written before any code; and the "
-      "save rules, before the save code. Task orchestration: the order of the runs, each starting from the handoff "
-      "and rerunning every suite. Interpretive judgement: the rock as a hiding place, defence only. Executive "
-      "integrity: the HD-2D cave, kept as the game's identity.",
+      "Verdict, in the five capacities, each with its moment as Zhefan's record has it. P A, Plausibility Auditing: "
+      "the Assignment Nine playtest, where every test passed and play found the gaps; the chase and the run cycle "
+      "answered it. P F, Problem Formulation: the great wolf's rules, R one to R eight, written before any code; and "
+      "the save rules, before the save code. T O, Tool Orchestration: the order of the runs, each starting from the "
+      "handoff and rerunning every suite, from run one to run six. I J, Interpretive Judgment: the rock as a hiding "
+      "place, defence only. E I, Executive Integration: the HD-2D cave, kept as the game's identity.",
       "ClaudeVerdictArtifact",
       {"artifactTitle": "Verdict", "artifactHeading": "Five capacities, five moments.",
        "brandLabel": "walker-magic-zhefan",
        "artifactLines": [
-           "Problem awareness: the A9 playtest; the chase (f305e33d1, 91e99346e), the run cycle (72d0cfe97, 9e53dad52).",
-           "Problem formulation: R1–R8 before code (2d2c74246); save rules (3e434ba75) before save code (e868a4379).",
-           "Task orchestration: the order of A10's runs, each from HANDOFF.md, every suite rerun.",
-           "Interpretive judgement: the rock as a hiding place (4938d3b79; bfa1a413e, test_rock_hiding).",
-           "Executive integrity: the HD-2D cave (99576a30e, 8ee902143, b0ebc6eb9, 7fb24ffc5)."]},
+           "PA · Plausibility Auditing: the A9 playtest; the chase (f305e33d1, 91e99346e), the run cycle "
+           "(72d0cfe97, 9e53dad52).",
+           "PF · Problem Formulation: R1–R8 before code (2d2c74246); save rules (3e434ba75) before save code "
+           "(e868a4379).",
+           "TO · Tool Orchestration: A10's runs in order, each from HANDOFF.md, every suite rerun (3e549b025, run 1, "
+           "to 85b5972e2, run 6).",
+           "IJ · Interpretive Judgment: the rock as a hiding place (4938d3b79; bfa1a413e, test_rock_hiding).",
+           "EI · Executive Integration: the HD-2D cave (99576a30e, 8ee902143, b0ebc6eb9, 7fb24ffc5)."]},
       [("0.05", "Verdict"), ("0.2", "the five capacities, one per line")], 36),
 
     g("B28", "HANDOFF", "Your Turn - a bounded prompt to revise one design hypothesis and specify its test; Liam signs "
