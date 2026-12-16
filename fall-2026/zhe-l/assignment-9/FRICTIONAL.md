@@ -39,6 +39,79 @@ My Assignment 8 log is in `../assignment-8/FRICTIONAL.md`.
 
 ---
 
+### 2026-12-14 — The drone: lights, model, patrol, sight, hearing
+
+- **Date and what I was working on:** 2026-12-14 (this entry and the next three are retrospective, written on 2026-12-16 from the session records of those days). After the brief was committed I started on the drone. Claude wrote the code; what I asked for was "you write it and explain it to me": after each step it explained the change, and I answered its questions about design details. The order was the test map's lights → the model → patrol → sight → the state machine → hearing.
+- **I tried / expected:** I already had the drone model (the Blender file `drone_patrol_rotors_v04.blend`) and handed it to Claude to put into the game, then add the behaviour step by step.
+- **What happened:**
+  - Lights: the test map got 36 ceiling lights and a wall switch (the Assignment 6 `CeilingLights` and `LightSwitch`); the greybox preview directional light is under the switch too. One press turns all 37 off.
+  - Model: Claude first used a grey box as a placeholder and had not exported my model. After I asked, it wrote a script that runs Blender in the background, exports only the drone's collection and never changes the .blend, giving `patrol_drone.glb`. The nose points a different way in Blender than Godot's "forward", so the model is turned 180 degrees in the scene; the collision box was reset to the model's size, 0.981 × 0.21 × 0.87 m. The rotor spin and the red-dot blink are drivers in Blender, which the export does not carry; they are not done yet.
+  - Patrol: I decided the drone turns first and then flies, and stops 3 seconds at each point, swaying left and right as if watching. Claude placed the patrol points first, for me to drag later.
+  - Sight: 9 ray points on the player's body, the arm points at the elbows and the leg points at the knees (my choice). Claude asked how points outside the camera frame should count. I did not understand the question, so I gave my idea as an example: seeing the whole body, the drone recognises you at 50 m; with only the upper body showing it has to be closer; with only the head, 10 m; someone right in front of it is certainly seen. The rule became "a point counts as exposed only when it is inside the frame and not blocked", with one exposure ratio for the suspicion zone and one for the discovery zone.
+  - State machine and hearing: while writing them Claude found several things the brief had not settled (whether being blocked counts as arriving, whether the drone chases after discovery, which state it uses to go and look after losing the player, when the first footstep counts), and asked me about each.
+- **What I did:** Answered the design questions above (how patrol turns, how long it stops, where the ray points go, how exposure counts), and confirmed the rules Claude added while writing the state machine and hearing.
+- **What Claude or another person contributed:** Claude Code (Claude Opus 5.5) wrote the light layout, the export script, the drone scene and brain, the ray points on the player and the footstep noise event. After each step it ran a headless check, for example how many frames each leg of one patrol loop takes, and whether a jump 7 m behind the drone puts it into Suspicious in the same frame. It recorded the added rules in the brief's revisions and in my game map.
+- **What I understand now / still do not understand:**
+- **Evidence and next step:** the brief revision "2026-12-14 — details settled while writing the code" (the R1, R4, R5 / R8, R6, R7 / R10 additions); `DRONE-PATROL-GLB-01` in `SOURCES.md`; `tools/blender/export_drone_patrol.py` (in my working folder, not in this repo). Next: firing.
+
+---
+
+### 2026-12-14 — The drone: firing, the icons above it, range outlines, the F3 debug view
+
+- **Date and what I was working on:** 2026-12-14 (retrospective, written on 2026-12-16). The drone's firing once it has discovered the player, and what a person sees: the ? / ! above it, the range outlines, and the F3 debug view the assignment asks for.
+- **I tried / expected:** I did not want every round to hit, or the player would die far too fast. My idea: draw a line from the muzzle to the body part it aims at, make a cone with that line as its height and a base radius that is a fixed share of the distance, so the circle grows with distance, and let the round land at random on that circle.
+- **What happened:**
+  - Claude pointed out that section 1 of the brief says "no random numbers", while choosing the body part and the point on the circle both need randomness. I decided on a seeded random number generator, and the brief now says "the state machine uses no random numbers; only where a round lands does, with a fixed seed".
+  - Claude first read "movement adds error" as the player moving. I meant the shooter moving: the drone does not move while it fires, but human enemies will later shoot while walking, so the multipliers go in now (walking ×1.5, running ×2), written as one central calculation other enemies can use later.
+  - The other numbers were mine too: radius = distance × 5%, spread evenly over the whole circle, the head 10% and the other parts sharing the rest; the gun turns 180 degrees per second and fires only once it is on target; three-round bursts, 0.1 s between rounds and a 1 s pause after each burst.
+  - Claude had split firing into 7 small steps, one feature each. I said "do the firing in one go", and the first steps were done together.
+  - Icons: I had ChatGPT make the ? and !, from prompts Claude wrote. I asked where these images belong and whether they count as concept art. I first chose a new folder; at the same time a UI folder under the art direction was created and the two icons were moved into it, and I settled on that one.
+  - Range outlines: the noise circle fades within 0.5 s; the suspicion and discovery zones are wireframe cones from the camera, as long as the full-body distance of the current table cell; three cool colours.
+  - F3: a green ray = seen, red = blocked, no ray for points outside the frame; English text only, top left. The two lines "distance to the player" and "the table cell" were Claude's own addition, to make the formula easy to check.
+- **What I did:** Gave the cone idea for the error, decided all the numbers and drawing choices above, made the two icons with ChatGPT, and decided where they live.
+- **What Claude or another person contributed:** Claude wrote the gun's turning, the bursts, the central spread calculation, the muzzle flash and tracer, the icon display, the range outlines and the F3 debug view, and wrote the icon prompts for ChatGPT. ChatGPT made the icons. Claude checked F3 on screenshots: at 20 m in front, all 9 rays green; half the body behind a column, 3 green and 6 red, suspicion distance 28.9 m.
+- **What I understand now / still do not understand:**
+- **Evidence and next step:** the R9, R11 and R12 additions in the brief's revisions; the two ? / ! icon rows in `SOURCES.md`; the game's copies are in `godot/assets/ui/` (the source images stay in my working folder). The gunshot was not made yet. Next: headless tests and CPU cost.
+
+---
+
+### 2026-12-14 to 2026-12-15 — Drone tests and CPU cost
+
+- **Date and what I was working on:** the evening of 2026-12-14 to 2026-12-15 (retrospective, written on 2026-12-16). Headless tests from the evidence table in brief section 4.3, and the CPU cost of 10 drones from section 4.4.
+- **I tried / expected:** brief 4.3 already says which headless test checks each rule, and 4.4 sets the budget (≤ 0.2 ms per drone per frame, ≤ 2 ms for 10). This step wrote the tests and measured the cost to match.
+- **What happened:**
+  - `test_drone_brain.gd` has 51 assertions, all passing: the edges of the view angles, the 6 cells of the distance table, the state changing in the same frame the player is seen, cover behind a column, hearing, the 3-second and 10-second timers, the firing rhythm, and identical landing points in two runs with the same seed. It was also run once with the master audio bus muted, with exactly the same result, which shows that sound does not decide game state.
+  - Claude added an assertion "the brain runs once per frame", and it failed the first time: when the test starts, the drone's `_ready()` only runs on the first frame, and Godot switches the brain's physics processing back on at that moment, so it ran twice a frame. It now waits one frame before switching it off.
+  - A few single calls took more than 0.2 ms (up to 467 µs). Claude said the operating system occasionally interrupting the program causes this, and proposed asserting only on the mean and on the 99th percentile of the per-frame total, logging the maximum without asserting on it. I agreed.
+  - The two test files first had comments only on the key lines. I asked for a comment on every line; no code changed, and the rerun gave the same results.
+- **What I did:** Confirmed the assertion method ("keep the assertions this way"), and asked for line-by-line comments.
+- **What Claude or another person contributed:** Claude wrote `test_drone_brain.gd` and `cost_drone_brains.gd`, found why the brain ran twice a frame, and added the comments.
+- **What I understand now / still do not understand:**
+- **Evidence and next step:** `godot/tests/test_drone_brain.gd`, `godot/tests/cost_drone_brains.gd` and their logs in `walker-survival-shooting/logs/`; the brief revision "4.4 addition". On 2026-12-16 the measuring method changed again to follow the assignment's "Price it" (an empty-scene baseline first, three fresh processes), see the brief revision "2026-12-16 — measuring the cost the way the assignment asks". Next: the starter and the solution.
+
+---
+
+### 2026-12-15 — The exercise projects and a playable test map
+
+- **Date and what I was working on:** 2026-12-15 (retrospective, written on 2026-12-16). The two exercise projects the assignment asks for, `teach/starter` and `teach/solution`, the three checks, and then making the test map playable for me.
+- **I tried / expected:** I wanted a map where the player spawns in the tunnel, the drone patrols, and once it discovers the player it opens fire, so I could try it myself. I also thought the exercise projects already used this new map.
+- **What happened:**
+  - Exercise projects: I decided they go in `teach/`, as complete copies of the game project with nothing removed; E1 blanks out everything after arriving at the suspicious position, and E2 blanks out the condition for "discovered". All three checks pass on the solution (7, 10, 6 PASS) and fail on the starter on assertions, not script errors. Claude added cases the brief did not list (in E1, a second noise during the look-around restarts the 3 seconds; in E2, three cases that must stay Suspicious) and chose 40 m as the E3 answer; I confirmed them.
+  - I asked when "rushing in and firing" would be playable. Claude pointed out the brief says the drone holds its position when it discovers the player. I kept it that way.
+  - The "player" in the test map was a scale statue with its scripts, collision and animation switched off, which is why the camera looked right before but nothing moved. With a plain `player.tscn` instance in its place the map is playable. I moved the player's and the drone's spawn positions where I wanted them.
+  - Patrol points: on 12-14 Claude had put them in the z < 5 half. I had widened one column long before to wall off that half of the station, which is not used. Claude had not read the test map's own description and took "no columns" to mean "empty and usable". After I pointed it out I dragged 4 patrol points myself.
+  - The brain's two links (the patrol route and the ceiling lights) disappeared every time I saved: `Brain` is a node inside the drone's scene, and the editor saves changes to an instance's inner nodes only with "Editable Children" on. I switched it on and linked them again.
+  - Pathfinding: I asked how the drone knows whether something is in the way when it goes to a suspicious position, and whether it should go around. It does not find a path: it flies straight, and when something is within 1 m ahead it stops and treats that as arriving (as the brief says). Claude explained waypoint graphs, navigation meshes, grids and A*, and I asked whether the route graph in Barotrauma's ship editor is the same idea. I decided not to add detours for now.
+  - Height: the drone flies at a fixed world height of y = 2, so it does not fall into the track bed. In a test a 1.8 m block was flown over, but a 1.95 m one got it stuck: the bottom of its collision box is at 1.87 m, and the blocking ray is cast only from the body's centre. Claude suggested fixing it with `test_move()`; I said not now. The narrowest gap, between a column and the wall, is 1.5 m; in a test the drone passed, so the collision box stays as it is.
+  - The exercise projects still had the old test map, copied that morning; I had the new map copied in.
+  - I read the README's "E3 cannot pass until E2 is done" as saying our own work was unfinished. It meant learners must work E1 → E2 → E3 in order, and the sentence was rewritten.
+- **What I did:** Decided where the exercise projects go, what they contain and what is blanked out; kept the drone in place on discovery; moved the player and the drone, dragged 4 patrol points; switched on "Editable Children" and relinked the brain; decided not to add detours and not to fix the 1.95 m case yet; asked for the new map in the exercise projects.
+- **What Claude or another person contributed:** Claude copied and edited the two exercise projects, wrote the three checks and the README, replaced the scale statue with a playable player, found why the links were lost and confirmed it by re-saving the scene headless, and tested obstacle heights and the narrowest gap. The misplaced patrol points were Claude's mistake, which I pointed out.
+- **What I understand now / still do not understand:**
+- **Evidence and next step:** `walker-survival-shooting/teach/starter/`, `walker-survival-shooting/teach/solution/`, `walker-survival-shooting/teach/README.md`; the two "Section 5 addition" entries and "R10 (3) confirmed again" in the brief's revisions; the known issue (stuck under 1.87–2.0 m obstacles) is in my game map (Chinese notes, not uploaded). Next: the gunshot.
+
+---
+
 ### 2026-12-16 — The drone's gunshot
 
 - **Date and what I was working on:** 2026-12-15 to 2026-12-16. Making the gunshot for the drone's firing with Stable Audio 3 Small SFX in my local ComfyUI.
@@ -67,7 +140,7 @@ My Assignment 8 log is in `../assignment-8/FRICTIONAL.md`.
 - **What I did:** Decided to translate only the related parts and upload the rest with its Chinese; pasted prompt-1 into the agent session and answered its question; confirmed the 4.4 cost-method revision, the gunshot file `00168`, the ? / ! icons as they are, and the drone model's details as they are; kept "No navigation"; agreed to commit the draft, the brief revisions and the review separately.
 - **What Claude or another person contributed:** Claude Code (Claude Opus 5.5) in my main session drafted prompt-1 (the two Ownership sentences "the blanks stay blanks" and "solution code is never copied into the starter" were its additions, which I kept), built the English start point (translated by it and the subagents it started, checked by a script that only comments and Chinese strings changed and the line counts did not), reran every test on the English copy, wrote the English excerpt of the agent session, reviewed the agent's draft and translated the brief revisions. A separate agent session (Claude Opus 5.5) wrote the CLAUDE.md draft.
 - **What I understand now / still do not understand:**
-- **Evidence and next step:** the commits start point 4c23c9e8 → agent draft eb8b41a7 (`walker-survival-shooting/CLAUDE.md`, `prompt-1.txt`, `session-1-excerpt.md`) → brief revisions d5c4cb37 → review 8e4fd3bd (local hashes; rebasing before the push may change them). The raw agent session record stays on my machine (it holds my Chinese instructions and personal details). Next: the tutorial (written by me), the tryout, DEBUGGING, REPORT, TEST-REPORT, the film.
+- **Evidence and next step:** the commits start point 4c23c9e8 → agent draft eb8b41a7 (`walker-survival-shooting/CLAUDE.md`, `prompt-1.txt`, `session-1-excerpt.md`) → brief revisions d5c4cb37 → review 8e4fd3bd (no rebase was needed at the push, so these hashes are final). The raw agent session record stays on my machine (it holds my Chinese instructions and personal details). Next: the tutorial (written by me), the tryout, DEBUGGING, REPORT, TEST-REPORT, the film.
 
 ## GitHub pushes
 
@@ -76,3 +149,4 @@ My Assignment 8 log is in `../assignment-8/FRICTIONAL.md`.
 | 2026-12-14 | First A9 upload: CHANGE-BRIEF (before the first prompt that asks an AI to write code) and this FRICTIONAL. |
 | 2026-12-16 | A9 start point (English game project, starter / solution, run-test.sh, logs) and Step 1: the agent's CLAUDE.md unedited, the brief revisions, my review, and this FRICTIONAL. |
 | 2026-12-16 | FRICTIONAL correction: the brief does say "No navigation"; my Step 1 review was wrong about it. |
+| 2026-12-16 | Four retrospective entries for 12-14 to 12-15 (the drone; firing and what is drawn; tests and CPU; the exercise projects and the playable test map), and SOURCES.md for Assignment 9. |
