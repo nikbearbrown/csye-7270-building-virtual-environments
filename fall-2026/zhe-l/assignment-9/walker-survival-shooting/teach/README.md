@@ -9,7 +9,7 @@ There are two separate Godot projects here:
 
 Both projects are copies of the whole game project: the real player character (with the tablet OS), the real drone and a copy of the subway map. You only need the files named below; you do not have to open the rest of the game. The parts the exercises do not use keep their original Chinese comments and text: the tablet OS and its apps (file system, This PC, memo, Locke signal analyzer) with their tests and debug scenes, the subway-base scenes, the V-key vsync toggle, the hand-written tablet screen shader and the zh_CN columns of the translation tables. The drone, the drone test map, the player character's body and brain, the lights, the drone tests and the three checks are in English.
 
-Tutorial: [to be added]
+Tutorial: [`TUTORIAL.md`](TUTORIAL.md)
 
 ## What you need
 

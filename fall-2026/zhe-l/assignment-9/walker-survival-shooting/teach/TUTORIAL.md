@@ -175,7 +175,24 @@ When everything passes, the exit code is 0. When there is a `FAIL`, first read t
 
 Three things to hand to a classmate to check: a state diagram labelled with the trigger conditions, a one-sentence explanation of the sight rule, and one lighting or action prediction explained with F3 readings. The checks can judge the code and the values; the drawing, the explanation and "predict first" need the reader to actually do them.
 
-## 6. Where the numbers come from and the limits of the implementation
+## 6. Challenge beyond the exercises: both distances are 25 m, so why is there still a question mark?
+
+With the lights off, the player running has a base suspicion distance and a base discovery distance of 25 m each. Now start the drone in Patrol and run with the player about 12–16 m away, keeping clear of columns and walls. Predict the two cases below first, then check them with F3.
+
+1. **Straight ahead.** All nine of the player's points are inside both view zones, with nothing in the way. Will the drone show a question mark or an exclamation mark?
+2. **About 30° off the drone's nose.** The player is still inside the suspicion zone, but the body points are already outside the narrower discovery zone. What will the drone show? Before the second observation, let the drone return to Patrol first, and watch its state before it turns toward the player.
+3. **Follow-up.** Suppose you are first discovered straight ahead, then stop where you are. With the lights off, the base discovery distance drops from 25 m to 7.5 m. The player is still within the suspicion distance. Does the drone's exclamation mark turn into a question mark at once?
+
+<details>
+<summary>Open the answers after you have made your predictions</summary>
+
+1. **Exclamation mark.** The discovery zone shows 9/9, so the effective discovery distance is still 25 m, and Discovered takes priority.
+2. **Question mark.** The discovery zone shows 0/9, the suspicion zone still has exposed points, and the distance is within the effective suspicion range, so it enters Suspicious.
+3. **Still an exclamation mark.** After you stop, this frame's sight level drops to Suspicious. The drone has already discovered the player, and as long as it can still see them, it stays Discovered.
+
+</details>
+
+## 7. Where the numbers come from and the limits of the implementation
 
 - **Angles and hearing design.** The two sets of angles are based on parameters the community extracted from the MGSV PC 1.15 game files. That material is also used to compare the close-contact zone and the hearing tiers. This project keeps the blind spot below the camera and uses 10 m for both footsteps and landings. [Community-extracted `enemy_soldier.csv`](https://raw.githubusercontent.com/PetarBadzhakov/mgsv-datamine/main/datamine/out/enemy_soldier.csv)
 - **Distances for running and for the dark.** The lights-on running 50 / 32 m is based on players' measured 70 / 45, scaled to 50 m and rounded. Standing and walking with the lights off are based on multiplying the suspicion distance by 0.5 and the discovery distance by 0.75. Running with the lights off uses 25 m for both, based on cases in community tests and guides where the two levels' distances converge. They are the tuning basis the project adopted; the records are player experience. [Player discussion](https://www.reddit.com/r/metalgearsolid/comments/7cffdp/do_we_know_exactly_how_camouflage_works_mgsv/) · [2017 test record](https://pastebin.com/4vcG4D08)

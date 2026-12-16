@@ -151,3 +151,4 @@ My Assignment 8 log is in `../assignment-8/FRICTIONAL.md`.
 | 2026-12-16 | FRICTIONAL correction: the brief does say "No navigation"; my Step 1 review was wrong about it. |
 | 2026-12-16 | Four retrospective entries for 12-14 to 12-15 (the drone; firing and what is drawn; tests and CPU; the exercise projects and the playable test map), and SOURCES.md for Assignment 9. |
 | 2026-12-16 | teach/: TUTORIAL.md (final), TUTORIAL-DRAFT.md (first draft), TUTORIAL-TRIAL.md (the verification record that drove the revision), DEBUGGING.md (12 failures that really happened), and an MIT LICENSE (the player model and third-party assets as exceptions), all translated from my Chinese originals. |
+| 2026-12-16 | TEST-REPORT, teach/REPORT and the top-level README, translated from my Chinese originals; TUTORIAL.md gets section 6, "Challenge beyond the exercises" (the old section 6 becomes section 7); the exercise README links the tutorial. |
