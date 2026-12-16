@@ -1,0 +1,124 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://computer_system/apps/locke/locke_analyzer.gd" id="1_analyzer"]
+[ext_resource type="Script" path="res://computer_system/apps/locke/waveform_plot.gd" id="2_wave"]
+[ext_resource type="Script" path="res://computer_system/apps/locke/spectrum_plot.gd" id="3_spectrum"]
+[ext_resource type="Theme" path="res://computer_system/apps/locke/locke_theme.tres" id="4_theme"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
+bg_color = Color(0.07, 0.1, 0.11, 1)
+
+[node name="LockeAnalyzer" type="PanelContainer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("4_theme")
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+script = ExtResource("1_analyzer")
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 12
+
+[node name="Layout" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="Margin/Layout"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.5, 0.88, 0.72, 1)
+theme_override_font_sizes/font_size = 22
+text = "UI_LOCKE_TITLE"
+
+[node name="Subtitle" type="Label" parent="Margin/Layout"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.6, 0.72, 0.7, 1)
+theme_override_font_sizes/font_size = 14
+text = "UI_LOCKE_SUBTITLE"
+
+[node name="PeriodHeading" type="Label" parent="Margin/Layout"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.5, 0.88, 0.72, 1)
+text = "UI_LOCKE_SECTION_PERIOD"
+
+[node name="Overview" type="Control" parent="Margin/Layout"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 220)
+layout_mode = 2
+script = ExtResource("2_wave")
+
+[node name="PeriodRow" type="HBoxContainer" parent="Margin/Layout"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="PeriodLabel" type="Label" parent="Margin/Layout/PeriodRow"]
+layout_mode = 2
+text = "UI_LOCKE_PERIOD_GUESS"
+
+[node name="PeriodButtons" type="HBoxContainer" parent="Margin/Layout/PeriodRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+
+[node name="Lower" type="HBoxContainer" parent="Margin/Layout"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 16
+
+[node name="SegmentColumn" type="VBoxContainer" parent="Margin/Layout/Lower"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="SegmentHeading" type="Label" parent="Margin/Layout/Lower/SegmentColumn"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.5, 0.88, 0.72, 1)
+text = "UI_LOCKE_SECTION_SEGMENT"
+
+[node name="FormulaLabel" type="Label" parent="Margin/Layout/Lower/SegmentColumn"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 2
+
+[node name="Segment" type="Control" parent="Margin/Layout/Lower/SegmentColumn"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 160)
+layout_mode = 2
+size_flags_vertical = 3
+script = ExtResource("2_wave")
+
+[node name="DigitButtons" type="HBoxContainer" parent="Margin/Layout/Lower/SegmentColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="IntervalRow" type="HBoxContainer" parent="Margin/Layout/Lower/SegmentColumn"]
+layout_mode = 2
+
+[node name="IntervalLabel" type="Label" parent="Margin/Layout/Lower/SegmentColumn/IntervalRow"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.78, 0.65, 0.35, 1)
+
+
+[node name="SpectrumColumn" type="VBoxContainer" parent="Margin/Layout/Lower"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="SpectrumHeading" type="Label" parent="Margin/Layout/Lower/SpectrumColumn"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.5, 0.88, 0.72, 1)
+text = "UI_LOCKE_SECTION_SPECTRUM"
+
+[node name="Spectrum" type="Control" parent="Margin/Layout/Lower/SpectrumColumn"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 200)
+layout_mode = 2
+size_flags_vertical = 3
+script = ExtResource("3_spectrum")

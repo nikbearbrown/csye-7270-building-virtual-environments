@@ -1,0 +1,62 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+== R2 field-of-view angle edges (pure calculation) ==
+  PASS  R2 39 degrees left/right is inside the suspicion zone
+  PASS  R2 41 degrees left/right is outside the suspicion zone
+  PASS  R2 39 degrees to the other side is inside the suspicion zone
+  PASS  R2 41 degrees to the other side is outside the suspicion zone
+  PASS  R2 23 degrees left/right is inside the discovery zone
+  PASS  R2 25 degrees left/right is outside the discovery zone
+  PASS  R2 29 degrees up is inside the suspicion zone
+  PASS  R2 31 degrees up is outside the suspicion zone
+  PASS  R2 29 degrees down is inside the suspicion zone
+  PASS  R2 31 degrees down is outside the suspicion zone
+  PASS  R2 17 degrees down is inside the discovery zone
+  PASS  R2 19 degrees down is outside the discovery zone
+== R3 the 6 cells of the distance table ==
+  PASS  R3 lights on, standing = 50.0 / 10.0 m (read 50.0 / 10.0)
+  PASS  R3 lights on, walking = 50.0 / 10.0 m (read 50.0 / 10.0)
+  PASS  R3 lights on, running = 50.0 / 32.0 m (read 50.0 / 32.0)
+  PASS  R3 lights off, standing = 25.0 / 7.5 m (read 25.0 / 7.5)
+  PASS  R3 lights off, walking = 25.0 / 7.5 m (read 25.0 / 7.5)
+  PASS  R3 lights off, running = 25.0 / 25.0 m (read 25.0 / 25.0)
+== R5 / R8 / R4: state changes on the same frame it is seen ==
+  PASS  R5 20 m ahead: the level seen is suspicion
+  PASS  R5 20 m ahead: on the same frame the suspicion level is seen, the state is suspicious
+  PASS  R4 20 m ahead, fully exposed: 9 rays, 9/9 exposed, suspicion distance 50 m
+  FAIL  R8 7 m ahead: the level seen is discovery
+  FAIL  R8 7 m ahead: on the same frame the discovery level is seen, the state is discovered
+  PASS  R4 half the body behind a column: 2/9 exposed, between 0 and 9
+  PASS  R4 suspicion zone exposed fraction = unblocked points / 9
+  PASS  R4 suspicion distance = 50.0 x sqrt(2/9) = 23.57 m
+  PASS  R4 discovery distance = 10.0 x sqrt(discovery zone exposed fraction) = 4.71 m
+  PASS  R4 behind the column: rays cast (9), all blocked, 0 exposed
+  PASS  R4 behind the column: never seen in 60 frames, stays in patrol
+  PASS  R2 straight below: none of the 9 points is in the suspicion zone frame, no rays cast, stays in patrol
+== R6 hearing ==
+  PASS  R6 a jump 7 m behind (7.3 m from the drone body): there is a landing sound event
+  PASS  R6 a jump 7 m behind: on the landing frame (211) it becomes suspicious (211)
+  PASS  R6 a jump 13 m behind (13.2 m from the drone body): there is a landing sound event, but it stays in patrol
+  PASS  R6 a jump 7 m behind after muting (7.3 m from the drone body): there is a landing sound event
+  PASS  R6 a jump 7 m behind after muting: on the landing frame (517) it becomes suspicious (517)
+  PASS  R6 before and after muting: the time from the landing frame to the suspicious frame is the same (95 / 95)
+== R7 suspicious: back to patrol exactly 3 seconds after reaching the point ==
+  FAIL  R7 the drone flew to the suspicious position and started looking around (frame -1)
+  FAIL  R7 back to patrol exactly 180 frames after starting to look around (frame -1, difference 0)
+== R9 / R10 discover, fire, lose track ==
+  FAIL  R10 after the last sighting (frame 1901), suspicious exactly 600 frames later (frame -1)
+  FAIL  R9 fired 0 shots, every shot in the discovered state
+  FAIL  R9 three-round burst rhythm: the gaps are 6, 6, 60, 6, 6, 60 ... (first few: [])
+  FAIL  R10 after losing track it keeps firing at where it last saw the target (0 shots)
+  FAIL  R9 the same seed run twice: the impact points of all 0 rounds are exactly the same
+== R9 central calculation of the firing spread ==
+  PASS  R9 head hit fraction 0.104, within 10% ± 1.5%
+  PASS  R9 every impact point is on the disc (perpendicular to the line from the muzzle), farthest 1.0000 radii (no more than 1)
+  PASS  R9 uniform over the disc: mean distance from the centre 0.667 radii (a uniform disc gives 2/3)
+  PASS  R9 shooter standing: farthest offset at 10 m is 0.500 m (radius 0.50 m)
+  PASS  R9 shooter walking: farthest offset at 10 m is 0.750 m (radius 0.75 m)
+  PASS  R9 shooter running: farthest offset at 10 m is 1.000 m (radius 1.00 m)
+== E3 starting point: running with the lights on ==
+  FAIL  E3 lights on, running, 30 m ahead: level is suspicion (discovery distance 32.0 m, actual 29.7 m)
+  PASS  E3 lights on, running, 36 m ahead: level is suspicion (discovery distance 32.0 m, actual 35.7 m)
+test_drone_brain: 41 PASS, 10 FAIL
