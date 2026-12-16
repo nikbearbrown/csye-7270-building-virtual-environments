@@ -94,5 +94,7 @@ Always do them in this order. E3 checks whether the drone can "discover" the pla
 
 ## Licence
 
+`teach/` as a whole is under the MIT License (see [`LICENSE`](LICENSE)): you may freely use, modify and reuse the code, scenes, tests and documents in your own projects, as long as you keep the copyright notice and the licence text. The two items below are exceptions:
+
 - **The player character model** (`assets/characters/main_character/`): copyright belongs to me; it may be used only in these exercises and not taken elsewhere.
 - For the sources and licences of the other assets, see the `ATTRIBUTION.md` / `LICENSE` file in each folder.

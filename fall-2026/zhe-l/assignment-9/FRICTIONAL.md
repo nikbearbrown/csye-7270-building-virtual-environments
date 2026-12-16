@@ -150,3 +150,4 @@ My Assignment 8 log is in `../assignment-8/FRICTIONAL.md`.
 | 2026-12-16 | A9 start point (English game project, starter / solution, run-test.sh, logs) and Step 1: the agent's CLAUDE.md unedited, the brief revisions, my review, and this FRICTIONAL. |
 | 2026-12-16 | FRICTIONAL correction: the brief does say "No navigation"; my Step 1 review was wrong about it. |
 | 2026-12-16 | Four retrospective entries for 12-14 to 12-15 (the drone; firing and what is drawn; tests and CPU; the exercise projects and the playable test map), and SOURCES.md for Assignment 9. |
+| 2026-12-16 | teach/: TUTORIAL.md (final), TUTORIAL-DRAFT.md (first draft), TUTORIAL-TRIAL.md (the verification record that drove the revision), DEBUGGING.md (12 failures that really happened), and an MIT LICENSE (the player model and third-party assets as exceptions), all translated from my Chinese originals. |
