@@ -1,0 +1,32 @@
+# HANDOFF.md lines 1326-1356, copied verbatim (agent)
+- **`test_rock_hiding.gd`**, 11/0 at 30, 60, 144: shooting through, from behind and from the edge (bursts on the
+  face, no hit), the open-floor control (hits), walking in and out (alpha 0.5 and z above her, then back).
+- **Expectations that changed** (`a97dc9b69`, old → new, nothing deleted). Every fight that won by shooting from
+  behind the rock or across it no longer ends:
+  - `tests/save_fight.gd`: "fast" player 345 (was behind the rock), "slow" player 60; both now peek: stand at
+    x 345, cast every 48 ticks, step behind the rock (x 290) while the wolf is in an armoured telegraph or lunge.
+    DEAD tick: "fast" 451 → 631 (7.52 s → 10.52 s), "slow" 498 → 775 (8.30 s → 12.92 s).
+  - `tests/front_door.gd` `fight_slow`: peeks the same way; DEAD on room tick 498 → 727 (8.30 → 12.12 s). Why it is
+    727 and not 775 from the same recipe was not investigated (it starts from the spawn, through the front door).
+  - `test_boss_rules`: the R8 hit scenarios now hit by a jump-shot over the rock (`jump_shot`), `hit_in_pause` by a
+    walking jump-shot (hit on tick 84 in IDLE, pause 65–83); `far_shooter`'s check is renamed
+    `standing-still-at-the-far-side-the-rock-stops-her-fireballs-and-the-wolf` (no hit, never DEAD, HP 10);
+    `ten_hits` peeks from 345 over 700 ticks.
+  - `test_boss_rock_sight` `hit_from_hiding`: player 255, wolf 560, jump at tick 10, aimed 50 px up, cast tick 28.
+  - Save and front-door tests: 498 → 775 / 727, 451 → 631, 8.30 → 12.92 / 12.12 s, 7.52 → 10.52 s; check ids
+    `unpaused-fight-727-ticks-12-12-s` and `enter-the-before-scene-the-fight-727-ticks`.
+- **Before the rewrites** (`logs/a10-run5/after-hiding`): boss_rules 10 failures at each rate, rock_sight 3, the save
+  and front-door suites 1–13 each; every one a fight that never ended or an R8 hit that no longer landed.
+- **After** (`logs/a10-run5/after-hiding-final`): every count as at the start, plus `test_rock_hiding` 11/0 ×3.
+- **The audit** (`audit_hide_and_shoot`, `logs/a10-run5/after-hiding-rewrites/`; run 4's in brackets):
+
+| Scenario | 30 fps | 60 fps | 144 fps |
+|---|---|---|---|
+| far side (player 60) | 21 casts, wolf HP 10, never hurt, PATROL, player HP 5 [DEAD 456] | 22 casts, same [438] | 22 casts, same [438] |
+| behind the rock (265) | same as far side [409] | same [391] | same [391] |
+| open floor (360, standing, clicking) | not won: wolf HP 3, player 1 [423] | wolf HP 2, player 1 [405] | wolf HP 2, player 1 [405] |
+
+  Hiding and shooting no longer wins; standing in the open and clicking is knocked behind the rock and then stopped.
+  Only coming out wins (the peek recipe: 631 and 775 ticks with HP 5 at every rate).
+
+### Part C: the run cycle, redone from the lunge's poses (NOT committed)

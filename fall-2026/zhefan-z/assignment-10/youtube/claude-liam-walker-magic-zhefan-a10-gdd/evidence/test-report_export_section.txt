@@ -1,0 +1,28 @@
+# TEST-REPORT.md lines 236-262, copied verbatim (agent)
+  screenshots/*, audit/*, *.md, previews/*, showcase3d/hint_experiment.tscn, showcase3d/material_compare.tscn,
+  *edit-log.json`. `build/` is in `.gitignore`. Templates: installed by Zhefan (Windows x86_64); copied read-only into
+  the scratch `APPDATA` so every export ran with the backstop on.
+- **Pack listing** (`tools/pck_list.py`, pack format 4; `logs/a10-run6/export/pack_{1,2,3}_listing.txt`):
+
+  | Pack | Files | Verdict |
+  |---|---|---|
+  | 1 | 266 | **Wrong**: shipped `previews/` (17), two `showcase3d` experiment scenes, edit-log JSONs |
+  | 2 | 238 | `assets/sprites/edit-log.json` still shipped |
+  | 3 | 237 (6,169,352 bytes of content) | **Right**: nothing from `tests/`, `teach/`, `youtube/`, `logs/`, `screenshots/`, `audit/`, no `.md` |
+
+  Must ship, present in pack 3: every game scene (`game/` main, level 1, boss room, title, gallery; `features/`,
+  `effects/`, `ui/`, `showcase3d/prop_room`); `chest.glb`, `crystal.glb`, `rock.glb` (imported); the six portraits;
+  the music loop and five sound effects; the five shaders in `shaders/`. `design/`, `docs/`, `tools/` and `youtube/`
+  carry `.gdignore` and are never imported.
+- **Release** (`--export-release "Windows Desktop"`, exit 0, `logs/a10-run6/export/export_release.log`; its `.pck`
+  lists the same 237 files):
+
+  | File | Bytes | SHA-256 |
+  |---|---|---|
+  | `build/windows/walker-magic.exe` | 109,127,680 | `82ad37c2864f2bbfbfbf366b3d8296f71c24963a6a0dc3267c5feb05f29afeb3` |
+  | `build/windows/walker-magic.pck` | 6,191,668 | `8a1704035109e6ab6057a23263b20d27862e6a9e8b331611838a55a5ce721dbc` |
+
+- **Launch** by Claude Code: `APPDATA=E:/7270/scratch-appdata timeout 120 ./build/windows/walker-magic.exe --quit-after
+  300`, a window, exit 0 after 4 s, Forward+ on the RTX 5060, no errors (`launch_stdout.log`, `launch_godot.log`).
+- **State claimed: export-ready, not yet verified by a person.** Played by Zhefan: **pending**.
+

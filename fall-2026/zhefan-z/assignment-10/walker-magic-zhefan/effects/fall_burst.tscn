@@ -1,0 +1,75 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://effects/one_shot_fx.gd" id="1_fx"]
+
+[sub_resource type="CanvasItemMaterial" id="Mat_add"]
+blend_mode = 1
+
+[sub_resource type="Gradient" id="Grad_ember"]
+offsets = PackedFloat32Array(0, 0.15, 0.6, 1)
+colors = PackedColorArray(1, 0.95, 0.75, 0, 1, 0.78, 0.38, 1, 1, 0.45, 0.15, 0.85, 0.6, 0.12, 0.05, 0)
+
+[sub_resource type="GradientTexture1D" id="Tex_ember_ramp"]
+gradient = SubResource("Grad_ember")
+
+[sub_resource type="ParticleProcessMaterial" id="Proc_embers"]
+particle_flag_disable_z = true
+emission_shape = 3
+emission_box_extents = Vector3(48, 18, 1)
+direction = Vector3(0, -1, 0)
+spread = 40.0
+initial_velocity_min = 35.0
+initial_velocity_max = 110.0
+gravity = Vector3(0, -25, 0)
+damping_min = 8.0
+damping_max = 20.0
+scale_min = 0.7
+scale_max = 1.6
+color_ramp = SubResource("Tex_ember_ramp")
+
+[sub_resource type="Gradient" id="Grad_dot"]
+offsets = PackedFloat32Array(0, 0.5, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.7, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="Tex_dot"]
+gradient = SubResource("Grad_dot")
+width = 4
+height = 4
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="Gradient" id="Grad_flash"]
+offsets = PackedFloat32Array(0, 0.35, 1)
+colors = PackedColorArray(1, 0.93, 0.75, 0.8, 1, 0.62, 0.3, 0.35, 1, 0.4, 0.1, 0)
+
+[sub_resource type="GradientTexture2D" id="Tex_flash"]
+gradient = SubResource("Grad_flash")
+width = 160
+height = 160
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[node name="FallBurst" type="Node2D"]
+z_index = 5
+script = ExtResource("1_fx")
+life = 2.2
+flash_time = 0.7
+flash_growth = 1.2
+
+[node name="Flash" type="Sprite2D" parent="."]
+material = SubResource("Mat_add")
+texture = SubResource("Tex_flash")
+
+[node name="Embers" type="GPUParticles2D" parent="."]
+material = SubResource("Mat_add")
+amount = 70
+lifetime = 1.8
+one_shot = true
+use_fixed_seed = true
+seed = 12
+explosiveness = 0.85
+process_material = SubResource("Proc_embers")
+texture = SubResource("Tex_dot")
+visibility_rect = Rect2(-200, -260, 400, 320)

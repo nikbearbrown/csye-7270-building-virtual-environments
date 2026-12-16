@@ -1,0 +1,169 @@
+[gd_scene load_steps=23 format=3]
+
+[ext_resource type="Script" path="res://game/main.gd" id="1_main"]
+[ext_resource type="Texture2D" path="res://assets/sprites/env/cave_bg.png" id="2_bg"]
+[ext_resource type="Script" path="res://features/level/ground_segment.gd" id="3_ground"]
+[ext_resource type="Script" path="res://features/level/pit_kill_zone.gd" id="4_pit"]
+[ext_resource type="PackedScene" path="res://features/player/player.tscn" id="5_player"]
+[ext_resource type="Script" path="res://ui/crosshair.gd" id="6_crosshair"]
+[ext_resource type="PackedScene" path="res://features/wolf/wolf.tscn" id="7_wolf"]
+[ext_resource type="Script" path="res://features/exit/exit.gd" id="8_exit"]
+[ext_resource type="Script" path="res://ui/hud.gd" id="9_hud"]
+[ext_resource type="Script" path="res://game/session_input.gd" id="10_input"]
+[ext_resource type="Script" path="res://audio/audio_director.gd" id="11_audio"]
+[ext_resource type="PackedScene" path="res://effects/cave_lights.tscn" id="12_lights"]
+[ext_resource type="PackedScene" path="res://effects/embers.tscn" id="13_embers"]
+[ext_resource type="PackedScene" path="res://effects/cave_backdrop.tscn" id="14_cave"]
+[ext_resource type="Script" path="res://effects/look_fx.gd" id="15_lookfx"]
+
+[sub_resource type="RectangleShape2D" id="Shape_pit"]
+size = Vector2(60, 100)
+
+[sub_resource type="RectangleShape2D" id="Shape_wall"]
+size = Vector2(16, 720)
+
+[sub_resource type="RectangleShape2D" id="Shape_wall2"]
+size = Vector2(16, 720)
+
+[sub_resource type="RectangleShape2D" id="Shape_exit"]
+size = Vector2(20, 60)
+
+[sub_resource type="CanvasItemMaterial" id="Mat_glow"]
+blend_mode = 1
+
+[sub_resource type="Gradient" id="Grad_glow"]
+offsets = PackedFloat32Array(0, 0.45, 1)
+colors = PackedColorArray(1, 0.6, 0.3, 0.2, 1, 0.5, 0.22, 0.09, 1, 0.4, 0.15, 0)
+
+[sub_resource type="GradientTexture2D" id="Tex_glow"]
+gradient = SubResource("Grad_glow")
+width = 360
+height = 360
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[node name="Main" type="Node2D"]
+script = ExtResource("1_main")
+
+[node name="Background" type="CanvasLayer" parent="."]
+layer = -10
+
+[node name="CaveBG" type="Sprite2D" parent="Background"]
+texture = ExtResource("2_bg")
+centered = false
+
+[node name="Darken" type="CanvasModulate" parent="Background"]
+color = Color(0.55, 0.53, 0.64, 1)
+
+[node name="CaveLights" parent="Background" instance=ExtResource("12_lights")]
+
+[node name="TorchGlowLeft" type="Sprite2D" parent="Background"]
+material = SubResource("Mat_glow")
+position = Vector2(78, 150)
+texture = SubResource("Tex_glow")
+
+[node name="TorchGlowRight" type="Sprite2D" parent="Background"]
+material = SubResource("Mat_glow")
+position = Vector2(566, 140)
+texture = SubResource("Tex_glow")
+
+[node name="CaveBackdrop" parent="." instance=ExtResource("14_cave")]
+player_path = NodePath("../Player")
+center_x = 640.0
+brightness = 0.62
+flat_paths = Array[NodePath]([NodePath("../Background/CaveBG")])
+
+[node name="Darken" type="CanvasModulate" parent="."]
+color = Color(0.8, 0.78, 0.86, 1)
+
+[node name="Level" type="Node2D" parent="."]
+
+[node name="GroundLeft" type="StaticBody2D" parent="Level"]
+position = Vector2(0, 327)
+script = ExtResource("3_ground")
+width = 520
+cap_at_right = true
+
+[node name="GroundRight" type="StaticBody2D" parent="Level"]
+position = Vector2(580, 327)
+script = ExtResource("3_ground")
+width = 700
+cap_at_left = true
+
+[node name="PitDark" type="ColorRect" parent="Level"]
+offset_left = 520.0
+offset_top = 327.0
+offset_right = 580.0
+offset_bottom = 360.0
+mouse_filter = 2
+color = Color(0.0313726, 0.0352941, 0.0470588, 1)
+
+[node name="PitKillZone" type="Area2D" parent="Level"]
+position = Vector2(520, 345)
+script = ExtResource("4_pit")
+
+[node name="Shape" type="CollisionShape2D" parent="Level/PitKillZone"]
+position = Vector2(30, 50)
+shape = SubResource("Shape_pit")
+
+[node name="Wolf" parent="Level" groups=["wolves"] instance=ExtResource("7_wolf")]
+position = Vector2(860, 327)
+
+[node name="Exit" type="Area2D" parent="Level"]
+position = Vector2(1236, 327)
+script = ExtResource("8_exit")
+
+[node name="Shape" type="CollisionShape2D" parent="Level/Exit"]
+position = Vector2(0, -30)
+shape = SubResource("Shape_exit")
+
+[node name="WallLeft" type="StaticBody2D" parent="Level"]
+position = Vector2(-8, 0)
+
+[node name="Shape" type="CollisionShape2D" parent="Level/WallLeft"]
+shape = SubResource("Shape_wall")
+
+[node name="WallRight" type="StaticBody2D" parent="Level"]
+position = Vector2(1288, 0)
+
+[node name="Shape" type="CollisionShape2D" parent="Level/WallRight"]
+shape = SubResource("Shape_wall2")
+
+[node name="Embers" parent="." instance=ExtResource("13_embers")]
+
+[node name="Player" parent="." instance=ExtResource("5_player")]
+position = Vector2(60, 327)
+
+[node name="Camera2D" type="Camera2D" parent="."]
+position = Vector2(320, 180)
+
+[node name="LookFx" type="Node" parent="."]
+script = ExtResource("15_lookfx")
+player_path = NodePath("../Player")
+camera_path = NodePath("../Camera2D")
+backdrop_path = NodePath("../CaveBackdrop")
+
+[node name="UI" type="CanvasLayer" parent="."]
+process_mode = 3
+layer = 10
+
+[node name="HUD" type="Control" parent="UI"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("9_hud")
+
+[node name="Crosshair" type="Node2D" parent="UI"]
+script = ExtResource("6_crosshair")
+
+[node name="AudioDirector" type="Node" parent="."]
+script = ExtResource("11_audio")
+
+[node name="SessionInput" type="Node" parent="."]
+process_mode = 3
+script = ExtResource("10_input")
