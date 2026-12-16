@@ -61,4 +61,8 @@ E2 (`check_e2_discovered.gd`) and E3 (`check_e3_run_distance.gd`) are run the sa
 
 ## Explainer film
 
-[to be filled in: film link, file name, SHA-256, and the game-source revision shown in the film]
+- **Link:** https://youtu.be/RZ9CFrza6XE
+- **File:** `claude-liam-walker-survival-shooting-a9-drone-fsm.mp4`, 3840 × 2160, 30 fps, 10 min 24 s
+- **SHA-256:** `f95a5b86fe60125b4c484581052d8c3680a66abd7283b557a7cfdefdaa046906`
+- **Game-source revision shown:** course-repo commit `4c23c9e8` (docs as of `9b932c78`; nothing under `godot/`, `teach/starter`, `teach/solution` or `scripts/` changed between the two).
+- **How the footage was made:** the gameplay is Movie Maker footage recorded from an isolated copy of `4c23c9e8` with scripted input (keyboard and mouse events), labelled as scripted input in the film; the game was not changed. Terminal output comes from real runs.
