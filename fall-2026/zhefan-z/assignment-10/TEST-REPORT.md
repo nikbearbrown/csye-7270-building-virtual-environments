@@ -51,11 +51,12 @@ update supersedes them.*
 
 - **Pitch ledger:** the Windows export is **delivered and played by Zhefan**; the counts stay 4 delivered, 4 changed,
   3 dropped.
-- **Still pending:** the clean clone; the films (being made in run 7).
+- **The clean clone:** run after this commit from a fresh GitHub clone; the results are in the PR description and the Canvas note. The films: made in run 7 and
+  published (section 1, Films).
 - **A design observation from Zhefan's play, Zhefan's words:** "If you hide behind the rock and wait for the cooldowns,
   the best time gets longer. To get a good time you have to combine the skills (dash, interrupt, reading the armour),
   not just hide." Supporting evidence, measured by scripts, not by a person: the run-5 audit `audit_hide_and_shoot` (900 ticks, `logs/a10-run5/after-hiding-rewrites/`): standing at the far
-  side or behind the rock never wins (22 casts, wolf HP 10, at 30, 60 and 144 fps), and standing on the open floor
+  side or behind the rock never wins (wolf HP 10 after 21 casts at 30 fps and 22 at 60 and 144, the logs' `casts` field), and standing on the open floor
   clicking does not win either (wolf HP 2, player HP 1 at 60). The input-only fights that do win peek out and step back
   behind the rock: `tests/save_fight.gd`'s "fast" fight falls on tick 631 (10.52 s) and its "slow" one on 775 (12.92 s);
   the same "fast" fight fell on 451 (7.52 s) before revision 5, when fireballs still crossed the rock (HANDOFF runs 4
@@ -65,21 +66,21 @@ update supersedes them.*
 
 | Check | State | Evidence |
 |---|---|---|
-| **Clean clone** | **Pending** (the last run, by plan) | — |
+| **Clean clone** | Run after this commit from a fresh GitHub clone; the results are in the PR description and the Canvas note | — |
 | **Teaching package** (`teach/`) | Unchanged since A9; behaves as in A9 | `git log 00e171313..HEAD -- teach` is empty. Solution `ex1` 4/0, `ex2` 4/0, `ex3` 3/0; starter `ex1` 4/3, `ex2` 4/3, `ex3` 3/1, each on assertions with no `SCRIPT ERROR` (`logs/a10-run6/after-rewrites/SUMMARY.txt`) |
 | **Renderer unchanged** | Forward+ throughout | header above; export preset `export_presets.cfg` (no renderer override); launch log |
 | **The AI element's tests at their time modes** | 0 failures at 30, 60 and 144 | section 2 |
 | **The audits, before and after each fix** | Kept side by side | section 4 |
-| **Zhefan's play against the great wolf** | Done for A9 and runs 3 and 5; **revision 6 not yet played** | `PLAYTEST-2026-12-09.md` (two sessions), `PLAYTEST-2026-12-12.md` (two sessions) |
+| **Zhefan's play against the great wolf** | Done for A9 and runs 3 and 5, and with revision 6 in the exported game | `PLAYTEST-2026-12-09.md` (two sessions), `PLAYTEST-2026-12-12.md` (three sessions) |
 | **Persistence tests** | 7 suites, 0 failures | section 2 |
 | **Quit and relaunch** | Done by Zhefan | `PLAYTEST-2026-12-12.md`, first session: "quit and relaunch showing my best time" among the checks where they found no problems |
 | **The whole game** | Title to end screen by input only: `test_session` 9/0 | section 2; played by Zhefan in the editor's window (both 2026-12-12 sessions) |
 | **The menu by keyboard** | `test_title_menu` 13/0, `test_pause_menu` 11/0, `test_end_screen` 7/0, `test_story_scenes` 10/0, `test_tips_card` 7/0 ×3 | section 2 |
-| **Export** | **Release exported and launched by Claude Code; played by Zhefan: pending** | section 5 |
+| **Export** | **Release exported and launched by Claude Code; played by Zhefan** (`PLAYTEST-2026-12-12.md`, third session) | section 5 |
 | **Frame budget** | Measured; inside budget | `PERFORMANCE.md` |
 | **Pitch ledger** | 11 items: 4 delivered, 4 changed, 3 dropped; 4 additions | section 7 |
 | **Human playtests by others** | None in A10; A9's tryout by Zhefan's roommate (exercise 1, `teach/TRYOUT-2026-12-09.md`) | — |
-| **Films** | **Pending** | — |
+| **Films** | **Made (run 7); watched in full by Zhefan** (`HANDOFF.md`, run 8); game source `57df00642` | Walkthrough: https://drive.google.com/file/d/1AvSvpwNFQT6uH3NsqBl5T6zf4u44OL7i/view?usp=sharing — `claude-liam-walker-magic-zhefan-a10-walkthrough.mp4`, 524.733 s, 165,670,609 bytes, SHA-256 `49a7770bd8d163708493c3d5e918ba0e2932e22de65b7904a46a16573d117fd5`. GDD: https://drive.google.com/file/d/1fMRTd4MkZHs4bJi0tluq_VrRnNg5cT71/view?usp=sharing — `claude-liam-walker-magic-zhefan-a10-gdd.mp4`, 667.700 s, 85,266,482 bytes, SHA-256 `ba74f8d53c6e01be88f46205b030df9e8971fa9f35eb45b3a70806520aff0f76` |
 
 ## 2. Every suite, final counts
 
@@ -177,7 +178,7 @@ Claude Code stopped on them: revision 6 named only the story and session tests (
 | **P1** Hiding behind the rock after a hit: the wolf stands at or on her for the rest of the 180 ticks without attacking | **Did not hold** on the A9 code: it walked into the rock, saw through it from inside and attacked (wind-up at tick 96 from 143 px; from hiding, tick 70 from 118.5 px). After the fix (revision 3, the rock stops its body and blocks sight from inside) the prediction's behaviour holds: CHASE for 180 ticks, then PATROL, no attack | section 4 |
 | **P1b** Standing exactly at 160 px | It winds up at tick 0 and the branch is committed for 109 ticks, so the boundary cannot flicker; the 60 px chase-stop distance could, and got the 60/72 px hysteresis | audit `at_160` (HANDOFF run 2); `test_boss_hysteresis` |
 | **P2** Without the test-mode rule, the boss tests would save through game code | Saving is opt-in (only the title's Start sets the path). The mutation where the room sets the path itself wrote a stray file into the scratch `user://`, caught by `test_save_isolation`; the backstop kept the real folder unchanged | mutation `room-sets-default-path` |
-| **P3** Files a fresh-clone import creates | **Pending** (the clean clone) | — |
+| **P3** Files a fresh-clone import creates | Run after this commit from a fresh GitHub clone; the results are in the PR description and the Canvas note | — |
 | **P4** Without templates: release fails naming the 4.7.2 template path; pack succeeds | **Held.** `--export-release` exit 1: "Cannot export project with preset "Windows Desktop" due to configuration errors", naming `.../export_templates/4.7.2.stable/windows_debug_x86_64.exe` and `windows_release_x86_64.exe` (message in Chinese, the editor's locale); `--export-pack` exit 0, 6,191,668 bytes | `logs/a10-run6/export/no_templates_release.log`, `no_templates_pack.log` (run with `APPDATA` pointed at an empty folder) |
 | **F1** A boss test records a best time into the real `user://` | Did not happen: the real folder byte-identical before and after every full rerun (86 → 88 → 96 files over the runs; the new files are Godot's own logs and shader caches, appearing between runs) | `test_save_isolation`; each `SUMMARY.txt` |
 | **F2** On Windows, renaming the tmp over an existing save leaves only the tmp | Did not happen: the rename over an existing file works and leaves no tmp; over a read-only file it fails, the old content stays and the code removes the tmp. Whether the replace is atomic is not known | `test_save_roundtrip`, `test_save_unwritable`; HANDOFF run 2 |
@@ -258,7 +259,8 @@ ended with every suite rerun.
 
 - **Launch** by Claude Code: `APPDATA=E:/7270/scratch-appdata timeout 120 ./build/windows/walker-magic.exe --quit-after
   300`, a window, exit 0 after 4 s, Forward+ on the RTX 5060, no errors (`launch_stdout.log`, `launch_godot.log`).
-- **State claimed: export-ready, not yet verified by a person.** Played by Zhefan: **pending**.
+- **State claimed: export-ready, verified by Zhefan's play** of this release (`PLAYTEST-2026-12-12.md`, third session;
+  the update at the top).
 
 ## 6. Frame budget
 
@@ -282,7 +284,7 @@ Changed items point to their entry in `FRICTIONAL.md` (A10 section).
 | Spikes and a rolling boulder | **Dropped** (time) | — | As predicted |
 | The chest-and-campfire rest point | **Dropped** (time); the chest is in the 3D Gallery | `test_gallery` | As predicted |
 | A title and an end screen | **Delivered** | `test_title_menu`, `test_end_screen`, `test_session` | As predicted |
-| The Windows export | **Delivered** by the brief's own condition ("if the release export runs"): exported and launched by Claude Code, exit 0; played by Zhefan: pending | section 5 | As predicted; their play still pending |
+| The Windows export | **Delivered** by the brief's own condition ("if the release export runs"): exported and launched by Claude Code, exit 0; played by Zhefan (third session) | section 5 | As predicted; played by Zhefan |
 | A test report for the slice | **Delivered** | this file | As predicted |
 
 **Counts:** 4 delivered, 4 changed, 3 dropped (11 items).
@@ -291,11 +293,13 @@ read-the-move feedback with the two cooldown bars, and the tips card (revision 6
 
 ## 8. Still pending, or unverified
 
-- **Pending:** Zhefan playing the exported `.exe` (launch, a full session, the menus, quit); the clean clone; the films.
-- **Not yet played by a person:** revision 6 (the dash, "INTERRUPT!" and "ARMOURED", the two bars, the tips card, the
-  controls hint). Screenshots in `screenshots/feel_*.png`; the bars are 10 px and their dark outline is hard to see
-  against the cave in them.
-- **Human AI check missing:** standing at the edge of the great wolf's sight, and reappearing while it searches.
+- **The clean clone:** run after this commit from a fresh GitHub clone; the results are in the PR description and the Canvas note. Done since this section was written: Zhefan's play of the
+  exported `.exe` and the films (the update at the top; section 1).
+- **Revision 6, played by Zhefan** in the exported game: the tips card, both bars ("readable"), a dash through a lunge,
+  "INTERRUPT!" and "ARMOURED" (third session). The controls hint is not named in their record. In the screenshots
+  (`screenshots/feel_*.png`) the 10 px bars' dark outline is hard to see against the cave.
+- **Human AI check: done** in the third session: "standing at the edge of its sight, it reacted as I expected; hiding
+  behind the rock after a hit and coming out while it was still chasing, it reacted as I expected."
 - **Not measured:** the exported game's frame time; 1080p; GPU particle cost on the final game; why Effect A's CPU
   price rose from 8.2 to 29.1 µs; why the cost load sees no CHASE.
 - **Not known:** whether Godot's rename over an existing save is atomic.

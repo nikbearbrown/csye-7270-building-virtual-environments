@@ -1914,3 +1914,90 @@ prompt gave only the tags. Same session as run 7, from `161d0a596`. No game file
 - B27 was not inset: it is a `ClaudeVerdictArtifact`, not one of the boards, and was never inset. The prompt asked for
   "the same 97.5% inset as the other boards"; that rests on B27 being a board. Zhefan has not been asked.
 - Zhefan has not watched the corrected film.
+
+
+## 2026-12-16 (run 8): film links, the B27 decision, the GDD evidence re-bound, SUBMISSION (Claude Code, agent)
+
+From `484fc7c85`. No game file changed since run 7 and the suites were **not** rerun at the start of this run: the
+fresh clone after the push reruns every suite (prompt-8, step 4), and its result comes after the submitted commit.
+
+### Zhefan's decisions and checks (theirs, from their words in run 8's prompts)
+
+- **B27** (film 2's Verdict card) stays as it is: no 97.5% inset, not re-rendered.
+- Both films are on Google Drive, anyone with the link can view; Zhefan opened both in a private window:
+  walkthrough https://drive.google.com/file/d/1AvSvpwNFQT6uH3NsqBl5T6zf4u44OL7i/view?usp=sharing,
+  gdd https://drive.google.com/file/d/1fMRTd4MkZHs4bJi0tluq_VrRnNg5cT71/view?usp=sharing.
+- Zhefan watched both final exports in full and listened to film 2's Verdict (from 10:06) at normal speed: the five
+  capacity names are correct. Film 2 on Drive shows 11:07, the corrected master.
+- After the GDD check failed (below): fix GDD.md's own text (A10.7, A10.8b), make it LF by a `.gitattributes` beside
+  it, re-bind film 2's evidence once, no re-render; keep B16's card and record its source; **drop the two capture mp4s
+  from film 2's ledger** (Zhefan's decision) and make the reel's `evidence/` LF too.
+- After step 1e found `GDD.md:5`'s `pitch/A4-GDD.pdf` missing: copy the PDF from `zhefan-z/assignment-8` if it is in
+  git (it is); update GDD's revision-6 status rows and D2-D4 to match A10.9's evening update; **re-bind film 2's GDD
+  hash a second time** (Zhefan changed their "once" rule; no re-render); TEST-REPORT's clean-clone rows say "run after
+  this commit from a fresh GitHub clone; the results are in the PR description and the Canvas note", as A9 did.
+
+### What was found: the GDD hash
+
+`./art godot-gdd --check` failed with "GDD hash mismatch". The stored `3e98b31b0cc6e6b19ef65d65dd2d65efd8e1df56082a0d26de7ff8f48e975f8c`
+matched no committed GDD.md in either line ending; it is a working copy with **mixed line endings** (the 132 lines from
+the A9 copy `00e171313` in CRLF, the 165 lines from `85b5972e2` and `57df00642` in LF), hashed raw by
+`capture-src/build_evidence2.py:102` on 2026-12-13 and 2026-12-14. `core.autocrlf` hid it from `git status`; a
+normalising edit on 2026-12-16 broke the match. The 30 evidence text files had been hashed as this machine's working
+copies (25 CRLF, 5 LF), and two ledger items, `capture/session.mp4` and `capture/chase.mp4`, are **untracked media**,
+so a fresh clone could not have passed. Read-only fact check: all 21 excerpts exact; B16's "played with the sound on"
+comes from PLAYTEST, not the GDD (SND1 says "Tested"); B17 cited A10.7 while it still said "pending"; A10.8b said 22
+casts at all three rates, the logs give 21 at 30 fps and 22 at 60 and 144 (D5 already said 21-22).
+
+### Files changed
+
+- `GDD.md`: A10.7 (line 237) "played by Zhefan: pending" → played, citing A10.9's evening update and PLAYTEST's third
+  session; A10.8b (line 275) the cast count, from the logs' `casts` field. Nothing else; still 297 lines; outside every
+  excerpt. Stored as LF. Then the revision-6 status rows (M4 line 175, S5 193, S6 194, N2 206, A5 218) and D2-D4
+  (289-291) updated to match A10.9's evening update, each citing `PLAYTEST-2026-12-12.md`, third session; A5 keeps
+  "human decision pending" because Zhefan's record names the dash, not its trail. Lines 146, 248 and 287 are quoted
+  by film 2 and stay as written.
+- `pitch/A4-GDD.pdf` (new): `git cat-file blob c73e45ec02e8fc066e2d7ee691bd0a1dde8e8bb8 > pitch/A4-GDD.pdf`, the blob
+  of `fall-2026/zhefan-z/assignment-8/pitch/A4-GDD.pdf` at `zhefan-z/assignment-8` (`1020be79`, also
+  `origin/zhefan-z/assignment-8`); the branch was not checked out. 1,683,274 bytes, sha256
+  `c7b4f5fda3d8fd4da57c1276b77c924a9e4b3e6daea6b2983ac461119a769a9f`, `git hash-object` = the same blob id. `GDD.md:5`
+  stays as written.
+- `.gitattributes`: `GDD.md text eol=lf`, `youtube/claude-liam-walker-magic-zhefan-a10-gdd/evidence/** text eol=lf`.
+- Film 2: `gdd-evidence.json` re-bound once, in place (GDD `3e98b31b…5f8c` → `3969db36b7956670760a4e247561ad89833730aa3ac017f05cf57a9591df5340`;
+  30 evidence hashes as LF; the two mp4 items removed, their values in film 1's `CAPTURE.md:68, 72`); then a second
+  time, GDD hash only (`3969db36…5340` → `3d2f76494a9f9012d13fbd9bec9ecd7b1ca103f1cb5c8438acb22c8d76a1e0cb`);
+  `CHECKS-REPORT.md` (every old and new value, the links, Zhefan's viewing), `FACTCHECK.md`, `GDD-COVERAGE.md`,
+  `SOURCES.md` (dated notes; SOURCES' two facts fixed in place). The evidence files' content in git is unchanged.
+- Film 1: `CHECKS-REPORT.md` (the link, the re-probed file, Zhefan's viewing).
+- `README.md`, `SOURCES.md`, `TEST-REPORT.md` (the films, the exe playtest, the evening sentence's cast count),
+  `FRICTIONAL.md` (the run table's row for runs 7 and 8); `SUBMISSION.md` (new); this section.
+
+### Commands and results
+
+- `sha256sum` / `ffprobe` on both local masters: walkthrough `49a7770bd8d163708493c3d5e918ba0e2932e22de65b7904a46a16573d117fd5`,
+  165,670,609 bytes, 524.733 s (15,741 frames); gdd `ba74f8d53c6e01be88f46205b030df9e8971fa9f35eb45b3a70806520aff0f76`,
+  85,266,482 bytes, 667.700 s (20,031 frames). Both equal the run-7 values.
+- `sha256sum build/windows/walker-magic.exe walker-magic.pck` → `82ad37c2…afeb3`, `8a170403…1dbc` (as in run 6).
+- `git hash-object GDD.md` = `git hash-object --no-filters GDD.md` (`99ac61ff…`): the working copy is git's LF content.
+- `./art godot-gdd --check <film 2> --gdd GDD.md` (toolkit unchanged; its `git status` only
+  `M runtime/remotion/package-lock.json`) → `PASS {"sections": 18, "excerpts": 21, "evidence_files": 30}`, exit 0,
+  after the first re-bind and again after the second.
+- `git ls-tree -r -l zhefan-z/assignment-8 | grep -i a4-gdd` → `c73e45ec… 1683274 fall-2026/zhefan-z/assignment-8/pitch/A4-GDD.pdf`
+  (the same on `origin/zhefan-z/assignment-8`).
+- Step 1e's sweep of README, SOURCES, SUBMISSION, FRICTIONAL, GDD, TEST-REPORT and PERFORMANCE: 144 commit ids all
+  real; every backticked path found once `pitch/A4-GDD.pdf` was copied; TEST-REPORT's 46 suite rows equal
+  `logs/a10-run6/after-rewrites/SUMMARY.txt` (90 runs, 0 wrapper errors); PERFORMANCE's run-6 frame times equal
+  `logs/a10-run6/cost/frame_time.log`, the 38.18-39.5 µs per wolf and 29.13 / 19.69 µs effect prices their cost logs.
+
+### What the next task may rely on
+
+- Film 2's ledger passes in this working tree with LF files, so a clone with either `core.autocrlf` setting should
+  check out the same bytes (to be confirmed by the fresh clone, step 4).
+- Both films' masters are unchanged since run 7.
+
+### Unverified
+
+- The push, the fresh clone (its suites, its `verify_gdd.py`, the real save folder), and the source ZIP happen after
+  this commit; their results are not in it.
+- `GDD.md:287` (D1, quoted by film 2) still reads "not yet played (pending)"; the dash was played, and A10.9's update
+  says D1 is not answered in Zhefan's words. A5 (the dash trail) stays pending: the record does not name it.

@@ -83,3 +83,14 @@ at normal speed, pacing, and fun or fairness; those are Zhefan's.
   wolf's growl cancel (`coverage.json`).
 - The captures run the project in Godot 4.7.2, not the exported `.exe` (Zhefan played the export).
 - Zhefan has not watched the film.
+
+## 2026-12-16 (run 8): published, and watched by Zhefan
+
+Agent-written (Claude Code), from Zhefan's words in run 8's prompt (`HANDOFF.md`, run 8). Not re-rendered.
+
+- **Link** (Google Drive, anyone with the link can view; Zhefan opened it in a private window):
+  https://drive.google.com/file/d/1AvSvpwNFQT6uH3NsqBl5T6zf4u44OL7i/view?usp=sharing
+- **File:** `claude-liam-walker-magic-zhefan-a10-walkthrough.mp4`, 8:44.7 (524.733 s), 165,670,609 bytes, sha256
+  `49a7770bd8d163708493c3d5e918ba0e2932e22de65b7904a46a16573d117fd5` (re-hashed and probed in run 8: 15,741 frames,
+  3840×2160 H.264, 30 fps, AAC 48 kHz stereo).
+- "Zhefan has not watched the film" (Open, above) no longer holds: Zhefan watched the final export in full.

@@ -107,14 +107,14 @@ Final counts: 46 suites, 80 test runs, 0 failures (`TEST-REPORT.md` section 2).
 **Export-ready.** The evidence: the release export to `build/windows/` (`walker-magic.exe` 109,127,680 bytes, SHA-256
 `82ad37c2…afeb3`; `walker-magic.pck` 6,191,668 bytes, `8a170403…1dbc`), launched by Claude Code with exit 0 on Forward+;
 the pack listing shows nothing from `tests/`, `teach/`, `youtube/`, logs or documents (`TEST-REPORT.md` section 5).
-**Pending:** Zhefan playing the exported game; the clean-clone check.
+**Played by Zhefan** (the update below). **The clean clone:** run after this commit from a fresh GitHub clone; the results are in the PR description and the Canvas note.
 
 **Update, 2026-12-12 evening** (added after run 6, from `PLAYTEST-2026-12-12.md`, third session): **Zhefan has
 played the exported game**: a full session by keyboard from the title to the end screen, the pause menu, quitting and
 relaunching with the best time on the title, dying and starting again, the 3D Gallery, the tips card, the dash and
 both feedback texts, with the sound on and off. Zhefan also checked the great wolf by hand (the edge of its sight;
 coming out while it still chased): "it reacted as I expected". **State claimed: export-ready, verified by Zhefan's
-play.** The films and the clean clone are still pending. The ledger's Windows export: delivered and played.
+play.** The films: below. The ledger's Windows export: delivered and played.
 
 ## The pitch ledger
 
@@ -129,7 +129,7 @@ play.** The films and the clean clone are still pending. The ledger's Windows ex
 | Spikes and a rolling boulder | **Dropped** (time) |
 | The chest-and-campfire rest point | **Dropped** (time); the chest is in the 3D Gallery |
 | A title and an end screen | **Delivered** (`test_title_menu`, `test_end_screen`, `test_session`) |
-| The Windows export | **Delivered** (release exported and launched; Zhefan's play pending) |
+| The Windows export | **Delivered** (release exported and launched by Claude Code; played by Zhefan, `PLAYTEST-2026-12-12.md`, third session) |
 | A test report for the slice | **Delivered** (`TEST-REPORT.md`) |
 
 **4 delivered, 4 changed, 3 dropped.** Against the brief's predictions (section 6): the camera shake was predicted
@@ -138,12 +138,26 @@ read-the-move feedback, the cooldown bars and the tips card are added, not in th
 
 ## Films
 
-**Pending** (links to be added).
+Two films, narrated by Liam (AI voice, Kokoro `am_onyx`), made by Claude Code with Brutalist's `godot-walkthrough` and
+`godot-gdd` workflows and the Walker modifier; native 3840 × 2160 at 30 fps, H.264 with AAC stereo; the outro is
+spoken. Both show game source **`57df00642`**: gameplay is scripted-input capture, labelled on screen with that
+revision, and replays and held frames are labelled. Zhefan watched both final exports in full, opened both links in a
+private window, and listened to film 2's Verdict at normal speed (`HANDOFF.md`, run 8). The MP4s are not in git.
+
+| | Walkthrough: *The Little Flame Witch, Played From Launch* | GDD: *The Little Flame Witch: Why It Is Built This Way* |
+|---|---|---|
+| Link | https://drive.google.com/file/d/1AvSvpwNFQT6uH3NsqBl5T6zf4u44OL7i/view?usp=sharing | https://drive.google.com/file/d/1fMRTd4MkZHs4bJi0tluq_VrRnNg5cT71/view?usp=sharing |
+| File | `claude-liam-walker-magic-zhefan-a10-walkthrough.mp4` | `claude-liam-walker-magic-zhefan-a10-gdd.mp4` |
+| Duration | 8:44.7 (524.733 s) | 11:07.7 (667.700 s) |
+| Bytes | 165,670,609 | 85,266,482 |
+| SHA-256 | `49a7770bd8d163708493c3d5e918ba0e2932e22de65b7904a46a16573d117fd5` | `ba74f8d53c6e01be88f46205b030df9e8971fa9f35eb45b3a70806520aff0f76` |
+| Records | `youtube/claude-liam-walker-magic-zhefan-a10-walkthrough/` | `youtube/claude-liam-walker-magic-zhefan-a10-gdd/` |
 
 ## Known limitations
 
 - The rock stops the great wolf and her fireballs, not her body (she can stand behind it).
-- Revision 6 (dash, feedback text, bars, tips card) is tested but not yet played by a person.
+- Revision 6 was played by Zhefan in the exported game (the tips card, both bars, a dash through a lunge, both
+  feedback texts); whether the dash makes the game easy again (`GDD.md` D1) is not answered in their words.
 - Not measured: the exported game's frame time, 1080p (`PERFORMANCE.md`).
 
 ---

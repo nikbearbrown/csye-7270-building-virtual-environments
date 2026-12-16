@@ -32,3 +32,12 @@ Status words, as on screen: **proposed** (in the design, not built), **implement
 
 Game evidence (B08, B10, B15) is film 1's same-revision capture, reused with its hashes and labelled on screen as
 scripted input, replay or held frame. The proposed course in B12 is drawn as labelled cards, never shown as gameplay.
+
+2026-12-16 (run 8), agent-written: the sha256 on line 4 is superseded. It hashed a working copy with mixed line
+endings (the A9 copy's lines CRLF, later lines LF). `GDD.md` is now LF, with two text fixes outside every excerpt (A10.7,
+A10.8b), and the ledger is bound to `3969db36b7956670760a4e247561ad89833730aa3ac017f05cf57a9591df5340`; still 297 lines,
+the same 21 excerpts, the same sections. The game evidence above is still film 1's capture; its hashes are in film 1's
+`CAPTURE.md:68, 72`, since the mp4s left the ledger (film media are not in git). Details: `CHECKS-REPORT.md`, run 8.
+
+2026-12-16 (run 8), second re-bind at Zhefan's request: `3969db36b7956670760a4e247561ad89833730aa3ac017f05cf57a9591df5340` → `3d2f76494a9f9012d13fbd9bec9ecd7b1ca103f1cb5c8438acb22c8d76a1e0cb` (the revision-6 rows and D2-D4 updated to
+match A10.9's evening update; same 297 lines, 21 excerpts and sections).

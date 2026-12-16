@@ -87,7 +87,7 @@ request; Zhefan decided, played and approved.
 | 4 | Their playtest, the boss-room interval, the gallery line, the 3D cave and the rock | `e70b6a762`, `83c66cfaf`, `8cfb1847a`, `cb9e651ab`, `45e4b4352`, `99576a30e` |
 | 5 | The rock as a hiding place, the run cycle redone, the look in all three scenes | `4938d3b79`, `bfa1a413e`, `a97dc9b69`, `d61abd7af`, `8ee902143`, `b0ebc6eb9`, `7fb24ffc5` |
 | 6 | Their second playtest, the run cycle and its assertion, revision 6, the export, these documents | `6626d938b`, `72d0cfe97`, `9e53dad52`, `da826aab7`, `6a37a5646`, `49e38a7f9`, `8a47dbc89` |
-| 7, 8 | Films; the clean clone | **pending** |
+| 7, 8 | The exe playtest record, the two films, the capacity names corrected (7); film links, SUBMISSION, push, the clean clone (8) | `57df00642`, `161d0a596`, `484fc7c85`; run 8's commit is the submitted one, named in the Canvas note |
 
 ## The frictions
 

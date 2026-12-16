@@ -37,10 +37,21 @@ brief from `1020be79`). Everything new in Assignment 10 was built in this reposi
 - **Walker** (`github.com/nikbearbrown/walker`): its GDD prompt `prompts/zelda-gdd.md` read at commit
   `a596b23b1533c090ea9a862512c2da0e95340e0e` for the A10 section of `GDD.md` (no local checkout was found under
   `E:/7270`).
-- **Brutalist** (`github.com/nikbearbrown/brutalist.art`) and **Kokoro** text-to-speech (run locally, narrator "Liam"):
-  the A9 film; the A10 films are pending.
+- **Brutalist** (`github.com/nikbearbrown/brutalist.art`, its `godot-walkthrough` and `godot-gdd` workflows, Remotion)
+  and **Kokoro** text-to-speech (run locally, voice `am_onyx`, narrator "Liam"): the A9 film and the two A10 films
+  (below). For the A10 films also: **faster-whisper** 1.2.1 (film 2's word timings), ffmpeg, and Segoe UI
+  (`segoeui.ttf`, `segoeuib.ttf`, installed with Windows) for the gameplay labels.
 - Python 3 for `tools/pck_list.py` (the pack listing), `tools/measure_contrast.py` and `tools/make_run_cycle.py`;
   Git and Git Bash on Windows.
+
+## The A10 films
+
+Made by Claude Code at Zhefan's request; game source `57df00642`; watched in full by Zhefan (`HANDOFF.md`, run 8).
+
+- **Walkthrough**, `claude-liam-walker-magic-zhefan-a10-walkthrough.mp4`, 8:44.7 (524.733 s), 165,670,609 bytes,
+  SHA-256 `49a7770bd8d163708493c3d5e918ba0e2932e22de65b7904a46a16573d117fd5`: https://drive.google.com/file/d/1AvSvpwNFQT6uH3NsqBl5T6zf4u44OL7i/view?usp=sharing
+- **GDD**, `claude-liam-walker-magic-zhefan-a10-gdd.mp4`, 11:07.7 (667.700 s), 85,266,482 bytes, SHA-256
+  `ba74f8d53c6e01be88f46205b030df9e8971fa9f35eb45b3a70806520aff0f76`: https://drive.google.com/file/d/1fMRTd4MkZHs4bJi0tluq_VrRnNg5cT71/view?usp=sharing
 
 ## People
 
@@ -51,7 +62,7 @@ brief from `1020be79`). Everything new in Assignment 10 was built in this reposi
 ## Labour separation (disclosure)
 
 - **Zhefan:** chose what to build and in what order, wrote or approved every decision in `CHANGE-BRIEF.md` and its six
-  dated revisions, played the game twice in A10 and approved every changed assertion after a stop.
+  dated revisions, played the game in three sessions in A10 (`PLAYTEST-2026-12-12.md`; the third on the exported game) and approved every changed assertion after a stop.
 - **claude.ai:** drafted the brief, the revisions, the prompts, the save rules (from Module 15's corrected rules), the
   test contract and the predictions from Zhefan's decisions, and wrote up the playtests from Zhefan's words.
 - **Claude Code:** wrote all code, scenes and tests, ran every check, mutation, audit, cost run and export, and wrote

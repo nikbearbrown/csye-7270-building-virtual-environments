@@ -46,3 +46,25 @@ Zhefan has not reviewed this file.
 | B27 | The five capacities, each moment and commit | `evidence/frictional_five_capacities.txt` (`FRICTIONAL.md:121-140`); `evidence/commits.txt` |
 | B28 | G3 is implemented, a human decision pending | `GDD.md:165` |
 | B29 | The exact title and the handle | `beat_sheet.json` metadata |
+
+## 2026-12-16 (run 8), agent-written
+
+- **The GDD hash** on line 5 (`3e98b31b…5f8c`) is superseded: it hashed a working copy with mixed line endings from the
+  A9 copy, not the committed file. `GDD.md` is now LF by `.gitattributes`, with two text fixes outside every excerpt,
+  and the ledger is re-bound to `3969db36b7956670760a4e247561ad89833730aa3ac017f05cf57a9591df5340`. The 30 evidence
+  files are re-hashed as LF; the two capture mp4s left the ledger (film media are not in git; hashes in film 1's
+  `CAPTURE.md:68, 72`). Every old and new value: `CHECKS-REPORT.md`, run 8. All 21 excerpts are still exact.
+- **B16.** The card "Human-checked: played with the sound on (third session)" comes from `PLAYTEST-2026-12-12.md`, third
+  session (`:26` "by double-clicking it, sound on"; `:29` the music and sound effects), not from the GDD: `GDD.md:221`
+  (SND1) says "Tested". The card stays (Zhefan's decision).
+- **B17.** `GDD.md:237` (A10.7) now says the exported game was played by Zhefan, citing A10.9 and the third session, so
+  it agrees with what B17 says.
+- **B22.** `GDD.md` A10.8b and `TEST-REPORT.md`'s evening update now give 21 casts at 30 fps and 22 at 60 and 144, as
+  the logs do and as D5 and row B22 above already said.
+- The excerpts copied from `TEST-REPORT.md` (lines 25–36, 236–262) and `FRICTIONAL.md` (121–140) are as those files
+  stood at `484fc7c85`; run 8 edited `TEST-REPORT.md`, so those line numbers name the copy, not today's file.
+
+- **Second re-bind** (2026-12-16, run 8): the GDD hash `3969db36b7956670760a4e247561ad89833730aa3ac017f05cf57a9591df5340` → `3d2f76494a9f9012d13fbd9bec9ecd7b1ca103f1cb5c8438acb22c8d76a1e0cb`, after the revision-6 rows and D2-D4 were
+  brought in line with A10.9's evening update (Zhefan's decision). No excerpt changed. B25's card (D2-D4 done by play,
+  D1 open) now matches the rows below the excerpt too; D1's quoted line 287 still says "not yet played (pending)", while
+  A10.9's update above it says D1 is not answered in Zhefan's words.
