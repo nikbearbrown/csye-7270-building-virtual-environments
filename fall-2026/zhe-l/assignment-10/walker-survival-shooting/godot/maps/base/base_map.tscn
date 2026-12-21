@@ -1,0 +1,35 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://maps/base/base_map.gd" id="1_base_map"]
+[ext_resource type="PackedScene" uid="uid://c23xph4b711ma" path="res://maps/subway_base/subway_base_layout.tscn" id="2_layout"]
+[ext_resource type="PackedScene" uid="uid://blnstghhwkhvc" path="res://characters/human/player/player.tscn" id="3_player"]
+[ext_resource type="Script" path="res://world/exit_points/sortie_point.gd" id="4_sortie"]
+[ext_resource type="Script" path="res://world/build/build_controller.gd" id="5_build"]
+
+[node name="BaseMap" type="Node3D"]
+editor_description = "The base for Assignment 10 (decided by the user on 2026-12-20): the subway station subway_base_layout is placed in as it is (Layout), and when the game starts we delete the static main-character reference inside it. The main character spawns in the SouthRight tunnel (the same place as in the raid map). SortiePoint is at the end of the SouthLeft tunnel: walk into the tunnel (x -7..-3, z 61..69.8) facing the inside, the prompt says F: Sortie, and pressing F opens the sortie selection screen. Under Furniture are the built furniture pieces, which base_map.gd places when the map is entered, following the backend GearService. BuildController comes last (B builds): it has to be last so that Esc and the left mouse button reach it first when a ghost is being placed."
+script = ExtResource("1_base_map")
+
+[node name="Layout" parent="." instance=ExtResource("2_layout")]
+
+[node name="Player" parent="." instance=ExtResource("3_player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.0842423, -1.3134437, 66.3416)
+
+[node name="SortiePoint" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, -1.5, 69.8)
+script = ExtResource("4_sortie")
+zone_center = Vector3(0, 1, -4.4)
+zone_size = Vector3(4, 3, 8.8)
+
+[node name="Furniture" type="Node3D" parent="."]
+
+[node name="TitleSeat" type="Marker3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 2, -0.77, 56.81)
+editor_description = "Where the main character sits on the start screen (changed by the user on 2026-12-21: no longer sitting at the platform edge, but on the steps going down from the central platform to the right track, and standing up means standing straight up there). Origin = the soles of the feet after standing up: step 8 of the steps (z 56.6-56.9, top surface -0.8), 0.21 m further in, at the height of the step-slope collision here, -0.77; while sitting the hips land two steps higher, on step 6 (top surface -0.6). -Z direction = the way the main character faces (towards +Z, down the steps, facing the south tunnel mouth). GameFlow hands this to StartMenu, and StartMenu asks the body for sit_down()."
+
+[node name="TitleCamera" type="Marker3D" parent="."]
+transform = Transform3D(0.99948, -0.0066131, 0.0315558, 0, 0.978738, 0.205113, -0.0322413, -0.205006, 0.97823, 1.55, 0.45, 59.4)
+editor_description = "Where the start screen camera is (storyboard panel 1: medium shot, eye level, facing the character, the character on the right of the frame). Below the steps (z 59.4), a bit higher than the sitting main character's eyes and looking slightly down at him (if it is too low, when the camera turns to the road behind him it would go into the side of the steps and block the main character)."
+
+[node name="BuildController" type="Node" parent="."]
+script = ExtResource("5_build")

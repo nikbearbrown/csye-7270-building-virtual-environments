@@ -1,0 +1,171 @@
+[gd_scene format=3 uid="uid://n6u5637ws2d1"]
+
+[ext_resource type="PackedScene" uid="uid://gi3s2p6owlpq" path="res://computer_system/apps/this_pc/this_pc_window.tscn" id="1_qr0v8"]
+[ext_resource type="Script" uid="uid://dbdvsr1peoaqn" path="res://computer_system/tablet_os/tablet_os.gd" id="2_tos"]
+[ext_resource type="PackedScene" uid="uid://b7dkicn0desk1" path="res://computer_system/tablet_os/system/desktop/desktop_icon.tscn" id="3_dicon"]
+[ext_resource type="PackedScene" path="res://computer_system/tablet_os/system/pixel_head/pixel_head.tscn" id="5_phead"]
+[ext_resource type="Theme" path="res://computer_system/tablet_os/tablet_os_theme.tres" id="6_theme"]
+[ext_resource type="PackedScene" uid="uid://dsph7mgoknkvh" path="res://computer_system/apps/thought_pad/mome_window.tscn" id="7_mome"]
+[ext_resource type="PackedScene" path="res://computer_system/ui/file_menu/file_menu.tscn" id="8_fmenu"]
+[ext_resource type="Resource" path="res://computer_system/apps/thought_pad/thought_pad_app_info.tres" id="9_tpinfo"]
+[ext_resource type="Texture2D" path="res://computer_system/apps/this_pc/icons/this_pc_app.png" id="10_pcapp"]
+[ext_resource type="Texture2D" path="res://computer_system/apps/this_pc/icons/this_pc_folder.png" id="11_folder"]
+[ext_resource type="Texture2D" path="res://computer_system/apps/this_pc/icons/this_pc_file_unknown.png" id="12_file"]
+[ext_resource type="Texture2D" path="res://computer_system/tablet_os/system/desktop/icons/desktop_trash_empty.png" id="13_trash_empty"]
+[ext_resource type="Texture2D" path="res://computer_system/tablet_os/system/desktop/icons/desktop_trash_full.png" id="14_trash_full"]
+[ext_resource type="Texture2D" path="res://computer_system/tablet_os/system/icons/tablet_os_warning.png" id="15_warning"]
+[ext_resource type="Texture2D" path="res://computer_system/tablet_os/system/desktop/wallpapers/wallpaper_candidate_a_slate.tres" id="16_wallpaper"]
+[ext_resource type="PackedScene" path="res://computer_system/apps/inventory/inventory_window.tscn" id="17_inventory"]
+[ext_resource type="PackedScene" path="res://computer_system/apps/locke/locke_window.tscn" id="18_locke"]
+[ext_resource type="Resource" path="res://computer_system/apps/inventory/inventory_app_info.tres" id="19_invinfo"]
+[ext_resource type="Resource" path="res://computer_system/apps/locke/locke_app_info.tres" id="20_lockeinfo"]
+
+[node name="TabletOS" type="Control" unique_id=799951546]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("6_theme")
+script = ExtResource("2_tos")
+this_pc_window_scene = ExtResource("1_qr0v8")
+mome_window_scene = ExtResource("7_mome")
+inventory_window_scene = ExtResource("17_inventory")
+locke_window_scene = ExtResource("18_locke")
+desktop_icon_scene = ExtResource("3_dicon")
+app_infos = [ExtResource("9_tpinfo"), ExtResource("19_invinfo"), ExtResource("20_lockeinfo")]
+desktop_folder_icon = ExtResource("11_folder")
+desktop_file_icon = ExtResource("12_file")
+trash_empty_icon = ExtResource("13_trash_empty")
+trash_full_icon = ExtResource("14_trash_full")
+
+[node name="Desktop" type="Control" parent="." unique_id=1100373813]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Background" type="ColorRect" parent="Desktop" unique_id=1815913275]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.039, 0.442, 1, 1)
+
+[node name="Wallpaper" type="TextureRect" parent="Desktop"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("16_wallpaper")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="ThisPCIcon" parent="Desktop" instance=ExtResource("3_dicon")]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 112.0
+offset_bottom = 106.0
+icon_texture = ExtResource("10_pcapp")
+name_key = "UI_THIS_PC"
+
+[node name="TrashIcon" parent="Desktop" instance=ExtResource("3_dicon")]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 144.0
+offset_right = 112.0
+offset_bottom = 234.0
+icon_texture = ExtResource("13_trash_empty")
+name_key = "UI_TRASH"
+
+[node name="DesktopFiles" type="Control" parent="Desktop"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="DesktopFileMenu" parent="Desktop" instance=ExtResource("8_fmenu")]
+layout_mode = 1
+
+[node name="WindowLayer" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Taskbar" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -64.0
+grow_horizontal = 2
+grow_vertical = 0
+color = Color(0.02, 0.2, 0.5, 1)
+
+[node name="Row" type="HBoxContainer" parent="Taskbar"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="PixelHead" parent="Taskbar/Row" instance=ExtResource("5_phead")]
+layout_mode = 2
+
+[node name="TaskbarButtons" type="HBoxContainer" parent="Taskbar/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ShowDesktopButton" type="Button" parent="Taskbar/Row"]
+layout_mode = 2
+text = "UI_SHOW_DESKTOP"
+
+[node name="WindowLimitDialog" type="AcceptDialog" parent="."]
+exclusive = false
+title = ""
+dialog_text = "UI_TOO_MANY_WINDOWS"
+
+[node name="NoAppDialog" type="AcceptDialog" parent="."]
+exclusive = false
+title = ""
+ok_button_text = "UI_OK"
+
+[node name="Row" type="HBoxContainer" parent="NoAppDialog"]
+offset_left = 8.0
+offset_top = 8.0
+offset_right = 392.0
+offset_bottom = 56.0
+theme_override_constants/separation = 12
+
+[node name="WarningIcon" type="TextureRect" parent="NoAppDialog/Row"]
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+texture = ExtResource("15_warning")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Message" type="Label" parent="NoAppDialog/Row"]
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "UI_NO_APP_TO_OPEN"
+autowrap_mode = 3

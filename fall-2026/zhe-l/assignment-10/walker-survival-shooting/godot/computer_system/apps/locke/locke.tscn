@@ -1,0 +1,190 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://computer_system/apps/locke/locke_theme.tres" id="1_theme"]
+[ext_resource type="PackedScene" path="res://computer_system/apps/locke/locke_analyzer.tscn" id="2_analyzer"]
+[ext_resource type="Script" path="res://computer_system/apps/locke/locke.gd" id="3_locke"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_page"]
+bg_color = Color(0.07, 0.1, 0.11, 1)
+
+[node name="Locke" type="TabContainer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("1_theme")
+current_tab = 0
+tabs_visible = false
+script = ExtResource("3_locke")
+
+[node name="SearchPage" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_page")
+metadata/_tab_index = 0
+
+[node name="Margin" type="MarginContainer" parent="SearchPage"]
+layout_mode = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 16
+
+[node name="Layout" type="VBoxContainer" parent="SearchPage/Margin"]
+layout_mode = 2
+
+[node name="TopBar" type="HBoxContainer" parent="SearchPage/Margin/Layout"]
+layout_mode = 2
+
+[node name="Spacer" type="Control" parent="SearchPage/Margin/Layout/TopBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="HelpButton" type="Button" parent="SearchPage/Margin/Layout/TopBar"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "UI_LOCKE_HELP"
+
+[node name="Body" type="CenterContainer" parent="SearchPage/Margin/Layout"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Center" type="VBoxContainer" parent="SearchPage/Margin/Layout/Body"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="SearchLabel" type="Label" parent="SearchPage/Margin/Layout/Body/Center"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.5, 0.88, 0.72, 1)
+theme_override_font_sizes/font_size = 24
+text = "UI_LOCKE_SEARCHING"
+horizontal_alignment = 1
+
+[node name="LockList" type="VBoxContainer" parent="SearchPage/Margin/Layout/Body/Center"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="HelpPage" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_page")
+metadata/_tab_index = 1
+
+[node name="Margin" type="MarginContainer" parent="HelpPage"]
+layout_mode = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 16
+
+[node name="Layout" type="VBoxContainer" parent="HelpPage/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="TopBar" type="HBoxContainer" parent="HelpPage/Margin/Layout"]
+layout_mode = 2
+
+[node name="HelpTitle" type="Label" parent="HelpPage/Margin/Layout/TopBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.5, 0.88, 0.72, 1)
+theme_override_font_sizes/font_size = 24
+text = "UI_LOCKE_HELP_TITLE"
+
+[node name="HelpBackButton" type="Button" parent="HelpPage/Margin/Layout/TopBar"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "UI_LOCKE_BACK"
+
+[node name="Scroll" type="ScrollContainer" parent="HelpPage/Margin/Layout"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="HelpBody" type="Label" parent="HelpPage/Margin/Layout/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.75, 0.92, 0.85, 1)
+theme_override_font_sizes/font_size = 18
+text = "UI_LOCKE_HELP_BODY"
+autowrap_mode = 3
+
+[node name="LoadingPage" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_page")
+metadata/_tab_index = 2
+
+[node name="Body" type="CenterContainer" parent="LoadingPage"]
+layout_mode = 2
+
+[node name="Center" type="VBoxContainer" parent="LoadingPage/Body"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="LoadingLabel" type="Label" parent="LoadingPage/Body/Center"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.5, 0.88, 0.72, 1)
+theme_override_font_sizes/font_size = 24
+horizontal_alignment = 1
+
+[node name="LoadingBar" type="ProgressBar" parent="LoadingPage/Body/Center"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(480, 16)
+layout_mode = 2
+max_value = 1.0
+step = 0.001
+show_percentage = false
+
+[node name="LoadTimer" type="Timer" parent="LoadingPage"]
+unique_name_in_owner = true
+one_shot = true
+
+[node name="LockeAnalyzer" parent="." instance=ExtResource("2_analyzer")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+metadata/_tab_index = 3
+
+[node name="ResultPage" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_page")
+metadata/_tab_index = 4
+
+[node name="Body" type="CenterContainer" parent="ResultPage"]
+layout_mode = 2
+
+[node name="Center" type="VBoxContainer" parent="ResultPage/Body"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="ResultLabel" type="Label" parent="ResultPage/Body/Center"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 48
+horizontal_alignment = 1
+
+[node name="ReasonLabel" type="Label" parent="ResultPage/Body/Center"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.92, 0.85, 1)
+theme_override_font_sizes/font_size = 20
+horizontal_alignment = 1
+
+[node name="CountdownLabel" type="Label" parent="ResultPage/Body/Center"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.6, 0.55, 1)
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 1
+
+[node name="ResultTimer" type="Timer" parent="ResultPage"]
+unique_name_in_owner = true
+one_shot = true

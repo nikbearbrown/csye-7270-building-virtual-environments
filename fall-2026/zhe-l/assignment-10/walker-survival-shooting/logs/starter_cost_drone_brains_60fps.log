@@ -1,0 +1,23 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Frames: each case warms up for 60 frames and is timed for 300 frames; Engine.max_fps 0, physics 60 frames per second; this is one run in one process, and the assignment requires three fresh processes to run it once each
+Headless Godot uses a dummy renderer (forward_plus), so below there is only CPU time
+
+Whole frame (300 frames, in ms):
+  1 empty scene: mean 0.002, 99th percentile 0.003, max 0.008
+  2 test map, no drones: mean 0.231, 99th percentile 0.373, max 0.394
+  3 test map plus 10 drones: mean 0.891, 99th percentile 1.457, max 1.479
+  The test map adds 0.228 ms over the empty scene; the 10 drones add 0.660 ms to a whole frame (brains, bodies and range rings all included; printed only, not asserted)
+
+Brains (case 3): 10 drones, 300 physics frames timed, 3000 brain calls in total
+Calls that cast all 9 rays: 730 / 3000 (24.3%)
+Per drone per frame: mean 46.0 us, 99th percentile 119 us, max 204 us (budget 200 us)
+10 drones' total per frame: mean 460.2 us, 99th percentile 724 us, max 744 us (budget 2000 us, one frame 16667 us)
+States at the end of timing (0 patrol / 1 suspicious / 2 discovered): { 1: 10 }
+  PASS  All debug views off while timing (on: 0 drones)
+  PASS  Every brain is called only by the timer, its own physics processing is off (still on: 0 drones)
+  FAIL  Worst case holds: every call cast all 9 rays
+  PASS  Per drone per frame mean 46.0 us ≤ 200 us
+  PASS  10 drones' total per frame mean 460.2 us ≤ 2000 us
+  PASS  10 drones' total per frame 99th percentile 724 us ≤ 2000 us
+cost_drone_brains: 5 PASS, 1 FAIL

@@ -1,0 +1,131 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://computer_system/apps/inventory/inventory_window.gd" id="1_window"]
+[ext_resource type="Script" path="res://computer_system/apps/inventory/inventory_health_view.gd" id="2_health"]
+[ext_resource type="Script" path="res://computer_system/apps/inventory/inventory_drag_ghost.gd" id="3_ghost"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_opaque"]
+bg_color = Color(0.1, 0.14, 0.24, 1)
+
+[node name="InventoryWindow" type="PanelContainer"]
+custom_minimum_size = Vector2(600, 400)
+offset_right = 40.0
+offset_bottom = 40.0
+script = ExtResource("1_window")
+theme_override_styles/panel = SubResource("StyleBoxFlat_opaque")
+
+[node name="Layout" type="VBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 1
+
+[node name="TitleBar" type="HBoxContainer" parent="Layout"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Layout/TitleBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "BAGPACK_APP_NAME"
+
+[node name="MinimizeButton" type="Button" parent="Layout/TitleBar"]
+layout_mode = 2
+text = "—"
+
+[node name="CloseButton" type="Button" parent="Layout/TitleBar"]
+layout_mode = 2
+text = "×"
+
+[node name="Content" type="HBoxContainer" parent="Layout"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 1
+theme_override_constants/separation = 12
+
+[node name="LeftColumn" type="VBoxContainer" parent="Layout/Content"]
+custom_minimum_size = Vector2(280, 0)
+layout_mode = 2
+mouse_filter = 1
+
+[node name="Tabs" type="TabBar" parent="Layout/Content/LeftColumn"]
+layout_mode = 2
+mouse_filter = 1
+
+[node name="EquipmentPage" type="Label" parent="Layout/Content/LeftColumn"]
+layout_mode = 2
+size_flags_vertical = 3
+text = "INV_EQUIPMENT_PAGE_TODO"
+autowrap_mode = 3
+
+[node name="HealthScroll" type="ScrollContainer" parent="Layout/Content/LeftColumn"]
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 1
+horizontal_scroll_mode = 0
+
+[node name="HealthView" type="Control" parent="Layout/Content/LeftColumn/HealthScroll"]
+layout_mode = 2
+mouse_filter = 1
+script = ExtResource("2_health")
+
+[node name="MiddleColumn" type="VBoxContainer" parent="Layout/Content"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 1
+
+[node name="BodyHeader" type="Label" parent="Layout/Content/MiddleColumn"]
+layout_mode = 2
+text = "INV_ON_BODY"
+
+[node name="BodyScroll" type="ScrollContainer" parent="Layout/Content/MiddleColumn"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 1
+horizontal_scroll_mode = 0
+
+[node name="Rows" type="VBoxContainer" parent="Layout/Content/MiddleColumn/BodyScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 1
+theme_override_constants/separation = 10
+
+[node name="RightColumn" type="VBoxContainer" parent="Layout/Content"]
+custom_minimum_size = Vector2(380, 0)
+layout_mode = 2
+mouse_filter = 1
+
+[node name="SideHeader" type="Label" parent="Layout/Content/RightColumn"]
+layout_mode = 2
+text = "INV_GROUND"
+
+[node name="SideScroll" type="ScrollContainer" parent="Layout/Content/RightColumn"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 1
+horizontal_scroll_mode = 0
+
+[node name="SideContent" type="VBoxContainer" parent="Layout/Content/RightColumn/SideScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+mouse_filter = 1
+
+[node name="StatusBar" type="HBoxContainer" parent="Layout"]
+layout_mode = 2
+mouse_filter = 1
+
+[node name="Hint" type="Label" parent="Layout/StatusBar"]
+layout_mode = 2
+text = "INV_HINT"
+
+[node name="Message" type="Label" parent="Layout/StatusBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+horizontal_alignment = 2
+
+[node name="DragGhost" type="Control" parent="."]
+visible = false
+top_level = true
+z_index = 100
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("3_ghost")

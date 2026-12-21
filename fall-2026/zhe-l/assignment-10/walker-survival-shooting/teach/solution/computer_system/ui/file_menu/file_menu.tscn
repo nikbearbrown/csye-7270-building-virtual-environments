@@ -1,0 +1,156 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://computer_system/ui/file_menu/file_menu.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://computer_system/ui/context_menu/context_menu.tscn" id="2_menu"]
+[ext_resource type="Texture2D" path="res://computer_system/ui/file_menu/icons/file_menu_warning.png" id="3_warning"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rename"]
+bg_color = Color(0.16, 0.2, 0.32, 1)
+content_margin_left = 16.0
+content_margin_top = 12.0
+content_margin_right = 16.0
+content_margin_bottom = 12.0
+
+[node name="FileMenu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_script")
+
+[node name="Menu" parent="." instance=ExtResource("2_menu")]
+
+[node name="RenamePanel" type="ColorRect" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.5)
+
+[node name="Center" type="CenterContainer" parent="RenamePanel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Box" type="PanelContainer" parent="RenamePanel/Center"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_rename")
+
+[node name="Layout" type="VBoxContainer" parent="RenamePanel/Center/Box"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="RenamePanel/Center/Box/Layout"]
+layout_mode = 2
+text = "UI_FILE_RENAME"
+
+[node name="NameEdit" type="LineEdit" parent="RenamePanel/Center/Box/Layout"]
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 2
+auto_translate_mode = 2
+context_menu_enabled = false
+shortcut_keys_enabled = false
+middle_mouse_paste_enabled = false
+
+[node name="ErrorLabel" type="Label" parent="RenamePanel/Center/Box/Layout"]
+visible = false
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.45, 0.4, 1)
+autowrap_mode = 3
+
+[node name="Buttons" type="HBoxContainer" parent="RenamePanel/Center/Box/Layout"]
+layout_mode = 2
+alignment = 2
+
+[node name="OkButton" type="Button" parent="RenamePanel/Center/Box/Layout/Buttons"]
+layout_mode = 2
+text = "UI_FILE_OK"
+
+[node name="CancelButton" type="Button" parent="RenamePanel/Center/Box/Layout/Buttons"]
+layout_mode = 2
+text = "UI_FILE_CANCEL"
+
+[node name="PropertiesDialog" type="AcceptDialog" parent="."]
+exclusive = false
+title = "UI_FILE_PROPERTIES"
+ok_button_text = "UI_FILE_OK"
+
+[node name="Grid" type="GridContainer" parent="PropertiesDialog"]
+offset_left = 8.0
+offset_top = 8.0
+offset_right = 392.0
+offset_bottom = 120.0
+theme_override_constants/h_separation = 16
+columns = 2
+
+[node name="NameKey" type="Label" parent="PropertiesDialog/Grid"]
+layout_mode = 2
+text = "UI_PROP_NAME"
+
+[node name="NameValue" type="Label" parent="PropertiesDialog/Grid"]
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 2
+auto_translate_mode = 2
+autowrap_mode = 3
+
+[node name="TypeKey" type="Label" parent="PropertiesDialog/Grid"]
+layout_mode = 2
+text = "UI_PROP_TYPE"
+
+[node name="TypeValue" type="Label" parent="PropertiesDialog/Grid"]
+layout_mode = 2
+auto_translate_mode = 2
+
+[node name="LocationKey" type="Label" parent="PropertiesDialog/Grid"]
+layout_mode = 2
+text = "UI_PROP_LOCATION"
+
+[node name="LocationValue" type="Label" parent="PropertiesDialog/Grid"]
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 2
+auto_translate_mode = 2
+autowrap_mode = 3
+
+[node name="SizeKey" type="Label" parent="PropertiesDialog/Grid"]
+layout_mode = 2
+text = "UI_PROP_SIZE"
+
+[node name="SizeValue" type="Label" parent="PropertiesDialog/Grid"]
+layout_mode = 2
+auto_translate_mode = 2
+
+[node name="DeleteWarningDialog" type="ConfirmationDialog" parent="."]
+exclusive = false
+title = ""
+ok_button_text = "UI_FILE_OK"
+cancel_button_text = "UI_FILE_CANCEL"
+
+[node name="Row" type="HBoxContainer" parent="DeleteWarningDialog"]
+offset_left = 8.0
+offset_top = 8.0
+offset_right = 392.0
+offset_bottom = 56.0
+theme_override_constants/separation = 12
+
+[node name="WarningIcon" type="TextureRect" parent="DeleteWarningDialog/Row"]
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+texture = ExtResource("3_warning")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Message" type="Label" parent="DeleteWarningDialog/Row"]
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "UI_DELETE_FOREVER_WARNING"
+autowrap_mode = 3

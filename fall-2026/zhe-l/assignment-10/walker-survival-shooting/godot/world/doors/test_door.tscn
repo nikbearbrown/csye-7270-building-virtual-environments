@@ -1,0 +1,73 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" uid="uid://bqhe2rw1ej2tc" path="res://assets/props/service_door.glb" id="1_door"]
+[ext_resource type="PackedScene" uid="uid://bbsi2r7muhaag" path="res://assets/props/keypad_lock.glb" id="2_lock"]
+[ext_resource type="Script" path="res://world/locks/keypad_lock.gd" id="3_keypad_lock"]
+[ext_resource type="Script" path="res://world/locks/keypad_lock_display.gd" id="4_display"]
+[ext_resource type="Script" path="res://world/doors/locked_door_visual.gd" id="5_door_visual"]
+[ext_resource type="Script" path="res://world/doors/door_closer.gd" id="6_closer"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_door"]
+size = Vector3(1.118, 2.174, 0.142)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_interact"]
+size = Vector3(1.2, 1.6, 1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_close"]
+size = Vector3(1.4, 2, 1.2)
+
+[node name="TestDoor" type="Node3D"]
+editor_description = "Locke's test door. The look is under Visual: the door service_door.glb, and the lock keypad_lock.glb mounted on the door leaf's LockMount, so when the leaf swings open the lock turns with it. The front of the door (the side with the lock) faces local +Z, the hinge is on the local -X side, and the origin is at the middle of the bottom edge of the door frame, touching the floor. DoorBody is the collision box of the closed door (the outer size of the door frame) that blocks characters; as soon as the lock opens, the lock turns it off (the Lock's blocker). locked_door_visual.gd on Visual listens to the lock: when it opens we first play the lock model's HandleTurn, then the door model's DoorOpen; a wrong code plays HandleRattle; closing the door plays DoorClose (skipped when the model has none of these animations). DoorCloser is the door-closing point in front of the door (door_closer.gd): while the door is open, a character presses F inside its InteractArea (1.4 x 2 x 1.2 metres right in front of the doorway), which asks the lock to close(), so the door closes and locks again. Lock is the logic of the lock (keypad_lock.gd), placed at the lock model's position (where LockMount is when the door is closed); its InteractArea is a space 1.2 x 1.6 x 1 metres in front of the lock, and a character's body must be inside it to press F; the Display under the lock model's KeypadLock (keypad_lock_display.gd) draws the digits typed in onto the four digit slots of the display. PanelView is a marker point 0.7 metres right in front of the lock; when the lock's panel pops up, the player's camera is placed here (a Marker3D faces -Z by default, which is exactly towards the lock)."
+
+[node name="Visual" type="Node3D" parent="." node_paths=PackedStringArray("lock", "door_model", "lock_model")]
+script = ExtResource("5_door_visual")
+lock = NodePath("../Lock")
+door_model = NodePath("door_model")
+lock_model = NodePath("door_model/ServiceDoor/DoorPivot/LockMount/lock_model")
+
+[node name="door_model" parent="Visual" instance=ExtResource("1_door")]
+
+[node name="lock_model" parent="Visual/door_model/ServiceDoor/DoorPivot/LockMount" instance=ExtResource("2_lock")]
+
+[node name="Display" type="Node3D" parent="Visual/door_model/ServiceDoor/DoorPivot/LockMount/lock_model/KeypadLock" node_paths=PackedStringArray("lock")]
+script = ExtResource("4_display")
+lock = NodePath("../../../../../../../../Lock")
+
+[node name="DoorBody" type="StaticBody3D" parent="."]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="DoorBody"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.087, 0)
+shape = SubResource("BoxShape3D_door")
+
+[node name="Lock" type="Node3D" parent="." node_paths=PackedStringArray("model", "blocker")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.367, 1.119, 0.042)
+script = ExtResource("3_keypad_lock")
+model = NodePath("../Visual/door_model/ServiceDoor/DoorPivot/LockMount/lock_model")
+blocker = NodePath("../DoorBody/CollisionShape3D")
+
+[node name="InteractArea" type="Area3D" parent="Lock"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.3, 0.5)
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Lock/InteractArea"]
+shape = SubResource("BoxShape3D_interact")
+
+[node name="PanelView" type="Marker3D" parent="Lock"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.7)
+
+[node name="DoorCloser" type="Node3D" parent="." node_paths=PackedStringArray("lock")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+script = ExtResource("6_closer")
+lock = NodePath("../Lock")
+
+[node name="InteractArea" type="Area3D" parent="DoorCloser"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.6)
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="DoorCloser/InteractArea"]
+shape = SubResource("BoxShape3D_close")
+
+[editable path="Visual/door_model"]
+[editable path="Visual/door_model/ServiceDoor/DoorPivot/LockMount/lock_model"]

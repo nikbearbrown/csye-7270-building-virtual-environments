@@ -1,0 +1,129 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://characters/mechanical/patrol_drone/patrol_drone.gd" id="1_drone"]
+[ext_resource type="PackedScene" path="res://assets/characters/patrol_drone/patrol_drone.glb" id="2_model"]
+[ext_resource type="Script" path="res://characters/mechanical/patrol_drone/patrol_drone_brain.gd" id="3_brain"]
+[ext_resource type="Resource" path="res://characters/mechanical/patrol_drone/patrol_drone_sight.tres" id="4_sight"]
+[ext_resource type="Resource" path="res://characters/mechanical/patrol_drone/patrol_drone_gun.tres" id="5_gun"]
+[ext_resource type="Script" path="res://characters/mechanical/patrol_drone/drone_gun_visual.gd" id="6_gun_visual"]
+[ext_resource type="Script" path="res://characters/mechanical/patrol_drone/drone_state_mark.gd" id="7_mark"]
+[ext_resource type="Texture2D" path="res://assets/ui/drone_suspicious.png" id="8_question"]
+[ext_resource type="Texture2D" path="res://assets/ui/drone_discovered.png" id="9_exclaim"]
+[ext_resource type="Script" path="res://characters/mechanical/patrol_drone/drone_sight_zones.gd" id="10_zones"]
+[ext_resource type="AudioStream" uid="uid://bs3a4q2wq227c" path="res://assets/audio/sfx_drone_gunshot.ogg" id="12_gunshot"]
+[ext_resource type="Script" path="res://characters/mechanical/patrol_drone/drone_debug_view.gd" id="11_debug"]
+
+[ext_resource type="Script" path="res://characters/mechanical/patrol_drone/drone_idle_visual.gd" id="13_idle"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_body"]
+size = Vector3(0.981, 0.21, 0.8704)
+
+[sub_resource type="StandardMaterial3D" id="Material_flash"]
+shading_mode = 0
+albedo_color = Color(1, 0.75, 0.3, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_flash"]
+material = SubResource("Material_flash")
+radius = 0.04
+height = 0.08
+
+[sub_resource type="StandardMaterial3D" id="Material_tracer"]
+shading_mode = 0
+albedo_color = Color(1, 0.9, 0.55, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_tracer"]
+material = SubResource("Material_tracer")
+size = Vector3(0.015, 0.015, 1)
+
+[node name="PatrolDrone" type="CharacterBody3D"]
+collision_layer = 2
+collision_mask = 3
+motion_mode = 1
+script = ExtResource("1_drone")
+gun_data = ExtResource("5_gun")
+editor_description = "The patrol drone's body. Its look is patrol_drone.glb, exported from the Blender file drone_patrol_rotors_v05.blend (tools/blender/export_drone_patrol.py). In Blender the model faces -Y and after export +Z, so Visual/drone_model is turned 180 degrees to face Godot's forward, -Z. The collision box follows the model's bounding size, 0.981 x 0.21 x 0.8704 m. Gun / GunPitch / Muzzle are the logical gun (placed like the model's GunYaw / GunPitch / muzzle): the body turns them and fires from Muzzle; Visual/GunVisual makes the model's barrel follow and draws the muzzle flash and tracer, and plays the gunshot sound (Gunshot)."
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.025, 0)
+shape = SubResource("BoxShape3D_body")
+
+[node name="Visual" type="Node3D" parent="."]
+script = ExtResource("13_idle")
+
+[node name="drone_model" parent="Visual" instance=ExtResource("2_model")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+
+[node name="GunVisual" type="Node3D" parent="Visual" node_paths=PackedStringArray("body", "gun_yaw_model", "gun_pitch_model")]
+script = ExtResource("6_gun_visual")
+body = NodePath("../..")
+gun_yaw_model = NodePath("../drone_model/DronePatrol/GunYaw")
+gun_pitch_model = NodePath("../drone_model/DronePatrol/GunYaw/GunPitch")
+
+[node name="MuzzleFlash" type="Node3D" parent="Visual/GunVisual"]
+top_level = true
+
+[node name="FlashBall" type="MeshInstance3D" parent="Visual/GunVisual/MuzzleFlash"]
+mesh = SubResource("SphereMesh_flash")
+
+[node name="FlashLight" type="OmniLight3D" parent="Visual/GunVisual/MuzzleFlash"]
+light_color = Color(1, 0.75, 0.4, 1)
+light_energy = 2.0
+omni_range = 1.5
+
+[node name="Tracer" type="MeshInstance3D" parent="Visual/GunVisual"]
+top_level = true
+mesh = SubResource("BoxMesh_tracer")
+
+[node name="Gunshot" type="AudioStreamPlayer3D" parent="Visual/GunVisual"]
+top_level = true
+stream = ExtResource("12_gunshot")
+max_polyphony = 3
+
+[node name="StateMark" type="Sprite3D" parent="Visual" node_paths=PackedStringArray("brain")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
+billboard = 1
+script = ExtResource("7_mark")
+brain = NodePath("../../Brain")
+suspicious_texture = ExtResource("8_question")
+discovered_texture = ExtResource("9_exclaim")
+
+[node name="SightZones" type="MeshInstance3D" parent="Visual" node_paths=PackedStringArray("body", "brain")]
+cast_shadow = 0
+script = ExtResource("10_zones")
+body = NodePath("../..")
+brain = NodePath("../../Brain")
+
+[node name="DebugView" type="Node3D" parent="Visual" node_paths=PackedStringArray("body", "brain")]
+script = ExtResource("11_debug")
+body = NodePath("../..")
+brain = NodePath("../../Brain")
+
+[node name="Rays" type="MeshInstance3D" parent="Visual/DebugView"]
+top_level = true
+cast_shadow = 0
+
+[node name="Overlay" type="CanvasLayer" parent="Visual/DebugView"]
+layer = 10
+
+[node name="Text" type="Label" parent="Visual/DebugView/Overlay"]
+offset_left = 12.0
+offset_top = 12.0
+offset_right = 812.0
+offset_bottom = 212.0
+
+[node name="Eye" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.2)
+
+[node name="Gun" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.095, -0.04)
+
+[node name="GunPitch" type="Node3D" parent="Gun"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.055)
+
+[node name="Muzzle" type="Marker3D" parent="Gun/GunPitch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.126)
+
+[node name="Brain" type="Node" parent="."]
+process_physics_priority = 1
+script = ExtResource("3_brain")
+sight_data = ExtResource("4_sight")

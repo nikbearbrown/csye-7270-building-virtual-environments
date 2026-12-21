@@ -1,0 +1,42 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+== 1. The player character's body has the equipment slot component ==
+  PASS  humanoid.tscn has an Equipment node, and its script is HumanEquipment
+  PASS  At the start all four slots are empty
+== 2. Each piece of equipment can only be worn in its own slot ==
+  PASS  The order of the four slots is rig, belt, backpack, safe box
+  PASS  Wearing the rig in the backpack slot -> wrong_slot
+  PASS  The backpack slot is still empty (nothing was changed since it was not worn)
+  PASS  Wearing a screw in the rig slot -> wrong_slot
+  PASS  Wearing in the non-existent hat slot -> no_such_slot
+  PASS  Rig in the rig slot -> worn
+  PASS  Belt in the belt slot -> worn
+  PASS  Backpack in the backpack slot -> worn
+  PASS  Safe box in the safe box slot -> worn
+  PASS  What the rig slot wears is that rig
+  PASS  What the safe box slot wears is that safe box
+== 3. A slot wears only one piece; take it off and wear it again ==
+  PASS  Put on backpack A -> worn
+  PASS  Put on backpack B as well -> slot_taken
+  PASS  The backpack slot is still backpack A
+  PASS  Wearing the same backpack A once more -> slot_taken
+  PASS  Take off the backpack slot, and what is handed out is backpack A
+  PASS  The backpack slot is empty
+  PASS  The backpack A that was taken off has nowhere to stay
+  PASS  Taking off an empty slot once more -> null
+  PASS  Taking off the non-existent hat slot -> null
+  PASS  Now wearing backpack B -> worn
+== 4. One thing is in only one place at a time ==
+  PASS  Put the safe box into the box -> placed
+  PASS  Wearing the safe box that is in the box directly -> already_placed
+  PASS  Take it out of the box
+  PASS  Wear it after taking it out -> worn
+  PASS  Put the worn safe box into the box -> already_placed
+  PASS  Have the worn safe box worn by another person as well -> already_placed
+  PASS  Put it into the box after taking it off -> placed
+== 5. When taken off, what is inside is still there ==
+  PASS  Put a screw into the worn backpack -> placed
+  PASS  After taking it off, (2,3) is still that screw
+  PASS  Wear it again -> worn
+  PASS  After wearing it again, the screw is still there
+== ALL PASS: 34 passed, 0 failed ==
