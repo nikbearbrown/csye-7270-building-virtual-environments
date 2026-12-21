@@ -1,0 +1,58 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  PASS  start: all 11 parts are at max hp
+  PASS  data: head 35, chest 85, abdomen 70, upper arm 60, forearm 50, thigh 70, calf 60
+  PASS  hit: left forearm 50 - 20 = 30 (got 30.0)
+  PASS  hit: one part_damaged(FOREARM_L, 20) (heard [["damaged", 5, 20.0]])
+  PASS  overflow: left forearm goes to 0 (got 0.0)
+  PASS  overflow: the extra 15 is wasted, left upper arm still 60 (got 60.0)
+  PASS  overflow: part_damaged(FOREARM_L, 30) then part_emptied(FOREARM_L) (heard [["damaged", 5, 30.0], ["emptied", 5]])
+  PASS  spill: hit on empty left forearm goes to left upper arm 60 - 10 = 50 (got 50.0)
+  PASS  spill: the signal names the part that really lost hp (heard [["damaged", 3, 10.0]])
+  PASS  spill chain: forearm -> upper arm -> chest, chest 85 - 10 = 75 (got 75.0)
+  PASS  legs: right calf takes its own hit 60 - 5 = 55 (got 55.0)
+  PASS  legs: empty right calf -> right thigh 70 - 7 = 63 (got 63.0)
+  PASS  legs: calf -> thigh -> abdomen 70 - 9 = 61 (got 61.0)
+  PASS  abdomen at 0 is not death
+  PASS  legs: calf -> thigh -> abdomen -> chest 85 - 4 = 81 (got 81.0)
+  PASS  other side untouched: left calf still 60 (got 60.0)
+  PASS  head at 0 is death
+  PASS  head: damaged(HEAD, 35), emptied(HEAD), died, in that order (heard [["damaged", 0, 35.0], ["emptied", 0], ["died"]])
+  PASS  dead: later hits change nothing (chest 85.0, heard [])
+  PASS  chest at 1 is not death
+  PASS  chest at 0 is death
+  PASS  zero or negative damage does nothing (head 35.0, heard [])
+  PASS  bleeding: nobody bleeds at start
+  PASS  bleeding: start_bleeding marks the part, once
+  PASS  bleeding: hp does not drop yet (rate not decided)
+  PASS  treat: stop_bleeding on a part that is not bleeding -> not_bleeding
+  PASS  treat: no medical effect -> not_medical
+  PASS  treat: stop_bleeding on the bleeding forearm -> ok
+  PASS  treat: forearm no longer bleeds, signal said so
+  PASS  treat: dead -> already_dead
+  PASS  bleeding: a dead body does not start bleeding
+  PASS  body: has a Health node with data
+  PASS  body: walking capsule is on layer 2 only and touches world + character bodies (layer 2, mask 3)
+  PASS  body: 15 hitboxes (got 15)
+  PASS  body: every hitbox is on layer 3 only, watches nothing, follows a bone and points at this body's Health
+  PASS  body: the hitboxes cover all 11 parts (got 11)
+  PASS  shot at Hitbox_Head from (0.0, 1.45, -3.0): lands on that hitbox, not on the walking capsule (got Hitbox_Head)
+  PASS  shot at Hitbox_Chest from (0.0, 1.19, -2.99): lands on that hitbox, not on the walking capsule (got Hitbox_Chest)
+  PASS  shot at Hitbox_Abdomen from (0.0, 0.95, -3.0): lands on that hitbox, not on the walking capsule (got Hitbox_Abdomen)
+  PASS  shot at Hitbox_UpperArmL from (-3.11, 1.19, -0.58): lands on that hitbox, not on the walking capsule (got Hitbox_UpperArmL)
+  PASS  shot at Hitbox_UpperArmR from (3.11, 1.16, 0.6): lands on that hitbox, not on the walking capsule (got Hitbox_UpperArmR)
+  PASS  shot at Hitbox_ForearmL from (-0.22, 0.98, -3.11): lands on that hitbox, not on the walking capsule (got Hitbox_ForearmL)
+  PASS  shot at Hitbox_ForearmR from (0.22, 0.96, -2.97): lands on that hitbox, not on the walking capsule (got Hitbox_ForearmR)
+  PASS  shot at Hitbox_HandL from (-2.86, 0.78, -1.67): lands on that hitbox, not on the walking capsule (got Hitbox_HandL)
+  PASS  shot at Hitbox_HandR from (3.27, 0.76, 0.0): lands on that hitbox, not on the walking capsule (got Hitbox_HandR)
+  PASS  shot at Hitbox_ThighL from (-0.12, 0.69, -3.02): lands on that hitbox, not on the walking capsule (got Hitbox_ThighL)
+  PASS  shot at Hitbox_ThighR from (0.12, 0.69, -3.02): lands on that hitbox, not on the walking capsule (got Hitbox_ThighR)
+  PASS  shot at Hitbox_CalfL from (-0.13, 0.32, -2.97): lands on that hitbox, not on the walking capsule (got Hitbox_CalfL)
+  PASS  shot at Hitbox_CalfR from (0.13, 0.32, -2.97): lands on that hitbox, not on the walking capsule (got Hitbox_CalfR)
+  PASS  shot at Hitbox_FootL from (-0.12, 0.08, -3.04): lands on that hitbox, not on the walking capsule (got Hitbox_FootL)
+  PASS  shot at Hitbox_FootR from (0.12, 0.08, -3.04): lands on that hitbox, not on the walking capsule (got Hitbox_FootR)
+  PASS  deliver: hit returns the chest hitbox and chest goes 85 - 10 = 75 (got 75.0)
+  PASS  deliver: a miss does nothing and returns null
+  PASS  drone sight ray passes the hitboxes (nothing between the eye and the chest)
+  PASS  wall: a wall in front stops the bullet before the chest (got Wall)
+test_human_health: 55 PASS, 0 FAIL
