@@ -124,7 +124,7 @@ The real results of every test are in `TEST-REPORT.md` and `HANDOFF.md`.
 | Assignment 3: Blender assets | Chair, computer desk, crates (in the base, buildable with B) |
 | GDD and 3D interaction | `GDD.md`; F interaction, doors, locks, picking up, collision checks for building |
 | Assignment 5: shaders and materials | The crates' wear shader, the tablet screen's glow |
-| Assignment 6: particles | Landing dust after a jump, light dust in the air when the lights are on |
+| Assignment 6: particles | Landing dust after a jump, light dust in the air when the lights are on: only in the test room `maps/test_all/base.tscn`, which the start menu does not reach; the base and the raid map do not have them (GDD F-130, F-131; this row used to read as if they were in the game, found while filming Film 1 on 2026-12-21 and corrected) |
 | Assignment 7: animation tied to player actions | Tablet raise, lower, one hand, both hands; on the start screen, sitting on the steps and standing straight up; walking, running (2026-12-21, the run was made by Codex) |
 | Assignment 9: game AI | The patrol drone's state machine (patrol → suspicious → discovered), really chasing the main character in the raid map |
 
@@ -144,8 +144,10 @@ My own parts are under the MIT licence (`LICENSE`). Exceptions: the main-charact
 
 ## Films
 
-- Film 1 (godot-walkthrough, what the game does): [to fill in: link, file name, SHA-256, which commit it was filmed from]
-- Film 2 (godot-gdd, why things were decided this way, the five supervision capacities): [to fill in]
+Both films were made by Claude Code with the Brutalist pipeline (godot-waikthrough and godot-gdd, walker mode) in an isolated copy of game source `ea8df69b`, with the documents at `b7b10e38`. All gameplay is scripted-input Movie Maker capture, labelled on screen "SCRIPTED INPUT · ea8df69b". Narrator Liam (local Kokoro `am_onyx`).
+
+- Film 1 (godot-walkthrough, what the game does): https://youtu.be/goM0IWB_8t8, `claude-liam-walker-survival-shooting-a10-walkthrough.mp4`, 3840 × 2160, 30 fps, 7:23, SHA-256 `58966d3bcfe2ca374c30713ae41f97b5d4857bd5c00ce1b2ce8969ce6adbf4bb`. Start screen, deploy, the drone (Patrol → Suspicious → Discovered → hiding behind a column → back to Patrol), a Locke unlock that fails (walked out of range) and is done again, extraction, building, saves surviving a restart, dismantling, the thought pad.
+- Film 2 (godot-gdd, why things were decided this way, the five supervision capacities): https://youtu.be/6yeZSrRyJvU, `claude-liam-walker-survival-shooting-a10-gdd.mp4`, 3840 × 2160, 30 fps, 11:10, SHA-256 `aaa14e6d39ed8a4d5254dac82b2cb86b46ac3331928e01008ca5bab8c781e181`. All 21 GDD sections, status labels, save rules, export, the pitch ledger, the five capacities.
 
 ## Files
 

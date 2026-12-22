@@ -163,4 +163,4 @@ The numbers of the two cost scripts and the comparison with Assignment 6 / Assig
 2. The parts I write myself: "What I understand now" in each FRICTIONAL entry (the five supervisory capacities are written, 2026-12-21), and the [to fill in] / [to confirm] items in TEST-REPORT and the GDD.
 3. Pause: not added (my decision, for co-op). Accessibility names on buttons (`accessibility_name`): not added; the report says so plainly (my decision).
 4. Upload to the course repo: translate every file into English (the English SOURCES, the division-of-labour note and the five capacities go in too); `export_presets.cfg` has to be committed to the course repo (the working folder's `.gitignore` ignores it, so it is handled separately when uploading); the exe / pck are over 25 MB and stay out of git.
-5. Two 4K films; tag `zhe-l-a10` (the plain `aN` tags belong to other students); clean-clone check (including teach/); SUBMISSION.md; ZIP.
+5. Two 4K films (done 2026-12-21; file names and SHA-256 in the README "Films" section; YouTube links filled in); tag `zhe-l-a10` (the plain `aN` tags belong to other students); clean-clone check (including teach/); SUBMISSION.md; ZIP.

@@ -208,9 +208,27 @@ Evidence · Assignment 2, commit `f0f1f37`; Assignment 8, tag `zhe-l-a8`; Assign
 
 ---
 
+### 2026-12-21 — The two films
+
+> Organized by Claude from this session and the reports of the two film subagents (written 2026-12-21); I check it before it is final.
+
+- **Date and what I was working on:** 2026-12-21, afternoon. After the upload, the two 4K films: Film 1 shows what the game does (godot-waikthrough), Film 2 covers the GDD and the five capacities (godot-gdd), both in walker mode.
+- **I tried / expected:** I told Claude to work on its own and finish both in one go, following earlier assignments where unsure. I expected the Assignment 9 method (isolated copy, scripted input, native 4K Movie Maker) to be enough.
+- **What happened:**
+  - Both are finished and every gate passes. Film 1: 7:23, SHA-256 `58966d3b…6adbf4bb`, five takes (run1–run4 share one save folder; one more in the test room). Film 2: 11:10, SHA-256 `aaa14e6d…c781e181`, all 21 GDD sections.
+  - The two subagents recorded at the same time and took window focus from each other, and Godot released the held keys: Film 1's first run1 got stuck and every take was re-recorded with nothing else running; Film 2's first take was discarded too, and its second lost focus 15 times, with the driver pressing the keys again and logging each time.
+  - Film 1 caught the drone going Patrol → Suspicious → Discovered → hiding behind a column → back to Patrol; in Film 2's take the drone stayed on Patrol, and the film says so.
+  - Problems found: floating item names ("Screw") draw over the raised tablet; a drone going to check can get stuck on a column; the F3 debug text overlaps the tablet window title and the extraction label a little; the README layers table made the Assignment 6 dust sound like part of the game, but it is only in the test room (corrected).
+  - Said in the films: the lock code was read by the driver from the screen or the game data, not decoded the way a player would; the memo in Film 1 says 7100, which is not that run's code 9685; nobody has listened to check the narration's pronunciation.
+- **What I did:** let Claude finish on its own; uploaded both to YouTube (Film 1 https://youtu.be/goM0IWB_8t8, Film 2 https://youtu.be/6yeZSrRyJvU).
+- **What Claude or another person contributed:** the main Claude Code session (Claude Opus 5.5) started two subagents (Claude Opus 5.5); each recorded in an isolated copy of `ea8df69b`, wrote the narration, passed the Brutalist gates and rendered the master. The main session checked both masters' resolution, length and SHA-256 and looked at frames, corrected the README row, and recorded the films in the README, HANDOFF and this FRICTIONAL.
+- **What I understand now / still do not understand:** [to fill in]
+- **Evidence and next step:** the film records (CAPTURE, FACTCHECK, SHOTLIST, `_qc/`) stay in my local film work folder, not in this repo. Next: tag `zhe-l-a10`, clean-clone check, SUBMISSION.md, ZIP.
+
 ## GitHub pushes
 
 | Date | Commit note |
 |---|---|
 | 2026-12-20 | First A10 upload: CHANGE-BRIEF (before the first prompt that asks an AI to write code) and this FRICTIONAL. |
 | 2026-12-21 | Game source as it will be filmed (`ea8df69b`: godot/, scripts/, teach/ from zhe-l-a9, CLAUDE.md, logs, import and export logs), then the A10 documents translated from my Chinese originals (GDD, TEST-REPORT, PERFORMANCE, HANDOFF, README, LICENSE, SOURCES, CHANGE-BRIEF revisions, this FRICTIONAL with the five capacities, local run summaries). |
+| 2026-12-21 | The two films: README film section (links, file names, SHA-256, game source `ea8df69b`), the corrected Assignment 6 row in the README layers table, HANDOFF, and this FRICTIONAL film entry. Then tag `zhe-l-a10`. |
