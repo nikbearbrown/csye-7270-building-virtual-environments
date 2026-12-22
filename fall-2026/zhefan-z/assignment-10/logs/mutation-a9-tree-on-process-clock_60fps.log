@@ -1,0 +1,33 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+# walk_in: PATROL@0 x83, TELEGRAPH@83 x45, LUNGE@128 x24, RECOVER@152 x40, IDLE@192 x1, PATROL@193 x1, TELEGRAPH@194 x45, LUNGE@239 x21
+# hit_telegraph: TELEGRAPH@0 x21, STAGGER@21 x40, IDLE@61 x1, TELEGRAPH@62 x45, LUNGE@107 x24, RECOVER@131 x40, IDLE@171 x1, PATROL@172 x1, IDLE@173 x5, TELEGRAPH@178 x45, LUNGE@223 x17
+# hit_lunge: TELEGRAPH@0 x45, LUNGE@45 x24, RECOVER@69 x40, IDLE@109 x1, PATROL@110 x1, IDLE@111 x5, TELEGRAPH@116 x24
+# approach: IDLE@0 x24, APPROACH@24 x9, TELEGRAPH@33 x45, LUNGE@78 x24, RECOVER@102 x18
+# behind_rock: PATROL@0 x240
+# ten_hits: PATROL@0 x274, DEAD@274 x86
+# kill_in_telegraph: TELEGRAPH@0 x21, DEAD@21 x39
+# kill_in_lunge: TELEGRAPH@0 x45, LUNGE@45 x5, DEAD@50 x40
+# approach_again: IDLE@0 x24, APPROACH@24 x9, TELEGRAPH@33 x45, LUNGE@78 x24, RECOVER@102 x18
+PASS - every-event-on-its-tick {"late":{}}
+PASS R1 walk-in-telegraph-within-one-tick {"oracle_in_range_and_visible_tick":82,"row":{"dist":109.75,"f":-1,"hp":10,"php":5,"px":328.0,"s":"PATROL","t":82,"vis":true,"x":437.75},"telegraph_tick":83}
+PASS R1 in-range-at-start-telegraph-on-first-tick {"row0":{"dist":140.0,"f":-1,"hp":10,"php":5,"px":360.0,"s":"TELEGRAPH","t":0,"vis":true,"x":500.0}}
+PASS R2 telegraph-lasts-45-ticks {"run":["TELEGRAPH",83,45]}
+PASS R2 lunge-starts-the-next-tick-and-lasts-24 {"run":["LUNGE",128,24]}
+PASS - the-lunge-moves-and-costs-the-player-2-hp {"dx":-180.0,"player_hp_before_after":[5,3]}
+PASS R5 recover-lasts-40-ticks-after-lunge {"run":["RECOVER",152,40]}
+FAIL R3 hit-during-telegraph-staggers-on-the-hit-tick {"before":"TELEGRAPH","hit_tick":20,"on_hit_tick":"TELEGRAPH"}
+PASS R3 that-cycles-lunge-never-starts {"first_lunge":107,"next_telegraph":62}
+FAIL R5 stagger-lasts-40-ticks {"run":["TELEGRAPH",0,21]}
+PASS R3 after-stagger-a-full-45-tick-telegraph-then-lunge {"run":["TELEGRAPH",62,45],"tick_after":"LUNGE"}
+PASS R4 hit-during-lunge-costs-1-hp {"before":"LUNGE","hit_tick":49,"hp":9}
+PASS R4 the-lunge-runs-its-24-ticks-then-recover {"run":["LUNGE",45,24],"tick_after":"RECOVER"}
+PASS R6 visible-beyond-range-approaches {"approach_ticks":9,"states_while_far":["IDLE","APPROACH"],"x_first_last_approach":[498.83,489.5]}
+PASS R6 behind-the-rock-patrols {"ever_visible":false,"states":["PATROL"]}
+PASS R1 within-160-behind-the-rock-no-telegraph {"closest_px":140.75}
+FAIL R7 ten-hits-one-hp-each-then-dead-on-the-tenth {"hit_ticks":[38,58,79,110,139,168,197,226,255,273],"state_before_tenth":"PATROL"}
+PASS R7 dead-once-and-the-room-shows-it {"defeats":1,"text":"THE GREAT WOLF FALLS"}
+FAIL R7 kill-in-telegraph-dead-on-the-hit-tick {"before":"TELEGRAPH","hit_tick":20,"on":"TELEGRAPH"}
+FAIL R7 kill-in-lunge-dead-on-the-hit-tick {"before":"LUNGE","hit_tick":49,"on":"LUNGE"}
+PASS - seeded-pause-same-run-twice {"identical":true,"idle_pause_ticks":24}
+WALKER TESTS: 21 checks / 5 failures

@@ -1,0 +1,296 @@
+{
+ "schema_version": 1,
+ "game": {
+  "name": "walker-magic-zhefan",
+  "build_id": "7e64e3c22fcb6a11855756011881f7032b0fc7a7cdf719339e265dc1052ee32b",
+  "revision": "35bd9807",
+  "build_id_method": "sha256 of the manifest of \"<sha256>  <path>\" lines, LC_ALL=C sorted, for the 547 files of git archive 35bd9807 walker-magic-zhefan (CAPTURE.md)"
+ },
+ "scope": "The A9 great-wolf boss room: the behaviour tree rules R1-R8, the armour and the debug view. NOT a complete walkthrough of walker-magic-zhefan: level 1, the small wolves, pause, the player defeat and R restart, and the Enter transition from level 1 are not in this inventory (CAPTURE.md).",
+ "captures": {
+  "walk-in": {
+   "path": "capture/walk-in.mp4",
+   "sha256": "ef0ea33a247791f419766b4872503ced39b5a94212574870914ecbb6cb464da0",
+   "build_id": "7e64e3c22fcb6a11855756011881f7032b0fc7a7cdf719339e265dc1052ee32b",
+   "method": "scripted-input",
+   "input_log": "capture-src/walk-in-inputs.jsonl",
+   "tick_log": "capture-src/walk-in-ticks.jsonl",
+   "result": "capture-src/walk-in-result.txt",
+   "driver": "capture-src/capture_driver.gd"
+  },
+  "red-gold-jump": {
+   "path": "capture/red-gold-jump.mp4",
+   "sha256": "a6f86e9ac42495873afc00a39cf50934c3c83292ab0eb54b7f88f2c18fe60241",
+   "build_id": "7e64e3c22fcb6a11855756011881f7032b0fc7a7cdf719339e265dc1052ee32b",
+   "method": "scripted-input",
+   "input_log": "capture-src/red-gold-jump-inputs.jsonl",
+   "tick_log": "capture-src/red-gold-jump-ticks.jsonl",
+   "result": "capture-src/red-gold-jump-result.txt",
+   "driver": "capture-src/capture_driver.gd"
+  },
+  "far-hit-chase": {
+   "path": "capture/far-hit-chase.mp4",
+   "sha256": "2da2fed848105bf3ec8f91bee3d2409ce1e5a9ee6e202de4ad29fcd694827eff",
+   "build_id": "7e64e3c22fcb6a11855756011881f7032b0fc7a7cdf719339e265dc1052ee32b",
+   "method": "scripted-input",
+   "input_log": "capture-src/far-hit-chase-inputs.jsonl",
+   "tick_log": "capture-src/far-hit-chase-ticks.jsonl",
+   "result": "capture-src/far-hit-chase-result.txt",
+   "driver": "capture-src/capture_driver.gd"
+  },
+  "sight-chase-lunge-hit": {
+   "path": "capture/sight-chase-lunge-hit.mp4",
+   "sha256": "5af44740c22de71777c33adcdaa3a95ed9fb5e5dea2a8c1a8f77ada792250760",
+   "build_id": "7e64e3c22fcb6a11855756011881f7032b0fc7a7cdf719339e265dc1052ee32b",
+   "method": "scripted-input",
+   "input_log": "capture-src/sight-chase-lunge-hit-inputs.jsonl",
+   "tick_log": "capture-src/sight-chase-lunge-hit-ticks.jsonl",
+   "result": "capture-src/sight-chase-lunge-hit-result.txt",
+   "driver": "capture-src/capture_driver.gd"
+  }
+ },
+ "features": [
+  {
+   "id": "debug-view",
+   "status": "implemented",
+   "rule": "debug view (CHANGE-BRIEF \"Debug view\")",
+   "evidence": [
+    {
+     "capture": "walk-in",
+     "beat_id": "B08",
+     "start_s": 0.0,
+     "action_s": 0.117,
+     "end_s": 1.0,
+     "observation": "F3 pressed on tick 6; from then on the leaf (Patrol (RUNNING)), its path (Root > Patrol), the gold 160 px circle and the line-of-sight ray show above the wolf; tick log debug=true.",
+     "riff": "The view prints the active path, which is what a tree makes cheap."
+    },
+    {
+     "capture": "walk-in",
+     "beat_id": "B07",
+     "start_s": 0.5,
+     "action_s": 1.0,
+     "end_s": 1.5,
+     "observation": "Held frame 60: leaf Patrol (RUNNING), path Root > Patrol, gold circle, ray red up to the rock.",
+     "riff": "Name each element of the view before the action."
+    }
+   ]
+  },
+  {
+   "id": "patrol-out-of-sight",
+   "status": "implemented",
+   "rule": "R6 (not visible: patrol), scenario 2",
+   "evidence": [
+    {
+     "capture": "walk-in",
+     "beat_id": "B07",
+     "start_s": 0.2,
+     "action_s": 1.0,
+     "end_s": 1.85,
+     "observation": "Player behind the rock; ray_blocked=true; state PATROL ticks 0-112.",
+     "riff": "The attack condition fails, so the Selector falls through to Patrol."
+    },
+    {
+     "capture": "walk-in",
+     "beat_id": "B22",
+     "start_s": 0.5,
+     "action_s": 1.0,
+     "end_s": 1.85,
+     "observation": "Held frame 60 again (red ray, Patrol), set against held frame 115 (green ray, Telegraph).",
+     "riff": "Both of PlayerInRange tests on screen."
+    }
+   ]
+  },
+  {
+   "id": "telegraph-in-range",
+   "status": "implemented",
+   "rule": "R1, scenario 1 (in the open)",
+   "evidence": [
+    {
+     "capture": "walk-in",
+     "beat_id": "B09",
+     "start_s": 1.6,
+     "action_s": 1.9,
+     "end_s": 2.6,
+     "observation": "PATROL -> TELEGRAPH on tick 113 as the ray turns green inside the circle; red warning line and eye glow; leaf Telegraph, path Root > Attack branch > Telegraph.",
+     "riff": "Within one decision tick of range and sight."
+    }
+   ]
+  },
+  {
+   "id": "lunge-recover",
+   "status": "implemented",
+   "rule": "R2, R5 (TELEGRAPH 45, LUNGE 24, RECOVER 40; the lunge costs the player 2 HP)",
+   "evidence": [
+    {
+     "capture": "walk-in",
+     "beat_id": "B18",
+     "start_s": 1.9,
+     "action_s": 2.65,
+     "end_s": 3.75,
+     "observation": "TELEGRAPH ticks 113-157 (45), LUNGE 158-181 (24), RECOVER 182-221 (40); player HP 5 -> 3.",
+     "riff": "One Sequence remembering its RUNNING child."
+    },
+    {
+     "capture": "walk-in",
+     "beat_id": "B08",
+     "start_s": 1.5,
+     "action_s": 2.65,
+     "end_s": 5.0,
+     "observation": "Real time: two cycles; player HP 5 -> 3 -> 1.",
+     "riff": "Two lunges, four hearts."
+    }
+   ]
+  },
+  {
+   "id": "stagger",
+   "status": "implemented",
+   "rule": "R3 (hit during TELEGRAPH -> STAGGER on the hit tick; no LUNGE that cycle)",
+   "evidence": [
+    {
+     "capture": "red-gold-jump",
+     "beat_id": "B11",
+     "start_s": 0.05,
+     "action_s": 0.383,
+     "end_s": 1.05,
+     "observation": "A fireball (click on tick 6) lands on tick 22 during TELEGRAPH: white flash, STAGGER ticks 22-61, wolf HP 10 -> 9, ARMOURED appears; no LUNGE in that cycle.",
+     "riff": "The higher-priority branch takes over and the Selector resets the attack branch."
+    },
+    {
+     "capture": "red-gold-jump",
+     "beat_id": "B20",
+     "start_s": 0.2,
+     "action_s": 0.383,
+     "end_s": 1.1,
+     "observation": "Replay: after STAGGER and one IDLE tick, the next TELEGRAPH (tick 63) runs a full 45 ticks.",
+     "riff": "The reset, seen as a full-length wind-up."
+    }
+   ]
+  },
+  {
+   "id": "armoured-telegraph",
+   "status": "implemented",
+   "rule": "R3 revised (the telegraph after a stagger is gold and cannot be staggered)",
+   "evidence": [
+    {
+     "capture": "red-gold-jump",
+     "beat_id": "B12",
+     "start_s": 0.95,
+     "action_s": 1.067,
+     "end_s": 1.8,
+     "observation": "TELEGRAPH from tick 63 with armoured=true for 45 ticks: gold warning line and eye glow, ARMOURED label.",
+     "riff": "Interrupt once, then read the gold."
+    },
+    {
+     "capture": "red-gold-jump",
+     "beat_id": "B24",
+     "start_s": 0.95,
+     "action_s": 2.217,
+     "end_s": 3.0,
+     "observation": "ARMOURED through TELEGRAPH, LUNGE and RECOVER; cleared at tick 172; the TELEGRAPH from tick 173 is red again.",
+     "riff": "The flag, on and off."
+    }
+   ]
+  },
+  {
+   "id": "jump-away",
+   "status": "implemented",
+   "rule": "R3 revised in play: dodge the armoured lunge (A held ticks 66-139, Space 100-129)",
+   "evidence": [
+    {
+     "capture": "red-gold-jump",
+     "beat_id": "B12",
+     "start_s": 1.1,
+     "action_s": 1.683,
+     "end_s": 2.9,
+     "observation": "A held from tick 66 and Space from tick 100; the armoured LUNGE (ticks 108-131) misses; player HP 5 throughout.",
+     "riff": "Readable warning, committed lunge, a dodge."
+    }
+   ]
+  },
+  {
+   "id": "far-hit-chase",
+   "status": "implemented",
+   "rule": "R8 (a hit while patrolling makes it chase at once, even without sight)",
+   "evidence": [
+    {
+     "capture": "far-hit-chase",
+     "beat_id": "B14",
+     "start_s": 0.5,
+     "action_s": 1.317,
+     "end_s": 2.75,
+     "observation": "Player 440 px away behind the rock casting every cooldown; first hit tick 78: PATROL -> CHASE (leaf Chase, path Root > Hit chase branch > Chase), into range, TELEGRAPH at 159, STAGGER at 170.",
+     "riff": "The playtest fix: no more free damage from afar."
+    },
+    {
+     "capture": "far-hit-chase",
+     "beat_id": "B13",
+     "start_s": 0.2,
+     "action_s": 1.317,
+     "end_s": 2.8,
+     "observation": "The same, in real time.",
+     "riff": "The problem, then the change."
+    }
+   ]
+  },
+  {
+   "id": "death",
+   "status": "implemented",
+   "rule": "R7 (each fireball 1 HP; at 0 HP it dies, whatever it was doing)",
+   "evidence": [
+    {
+     "capture": "far-hit-chase",
+     "beat_id": "B15",
+     "start_s": 3.4,
+     "action_s": 4.05,
+     "end_s": 5.3,
+     "observation": "Armoured TELEGRAPH from tick 211; the tenth hit on tick 242: DEAD and \"THE GREAT WOLF FALLS\", before the lunge started.",
+     "riff": "Also the open far-side gap: a still caster wins."
+    }
+   ]
+  },
+  {
+   "id": "sight-chase",
+   "status": "implemented",
+   "rule": "R6 revised (visible beyond 160 px: a seeded pause, then a chase)",
+   "evidence": [
+    {
+     "capture": "sight-chase-lunge-hit",
+     "beat_id": "B16",
+     "start_s": 0.05,
+     "action_s": 0.417,
+     "end_s": 0.9,
+     "observation": "Player in sight beyond 160 px: IDLE (leaf Pause) ticks 0-23, CHASE 24-31, TELEGRAPH from 32.",
+     "riff": "The only randomness is the seeded pause."
+    }
+   ]
+  },
+  {
+   "id": "hit-during-lunge",
+   "status": "implemented",
+   "rule": "R4 (a hit during LUNGE costs HP but does not cancel it)",
+   "evidence": [
+    {
+     "capture": "sight-chase-lunge-hit",
+     "beat_id": "B16",
+     "start_s": 1.2,
+     "action_s": 1.433,
+     "end_s": 1.8,
+     "observation": "A fireball (click on tick 76) lands on tick 85 during LUNGE (77-100): wolf HP 10 -> 9, the leaf stays Lunge, the LUNGE runs 24 ticks; player HP 5 -> 3 on tick 89.",
+     "riff": "A committed action is not cancelled by damage."
+    }
+   ]
+  },
+  {
+   "id": "run-cycle",
+   "status": "planned",
+   "reason": "CHANGE-BRIEF revision 2026-12-08: both wolves keep sliding on one run frame in A9; a run cycle is planned for the final project.",
+   "evidence": []
+  },
+  {
+   "id": "far-side-balance",
+   "status": "planned",
+   "reason": "TEST-REPORT.md Open: a still caster at the far side kills the wolf during its armoured telegraph (far-hit-chase DEAD@242); balancing is left for the final project.",
+   "evidence": []
+  }
+ ]
+}
